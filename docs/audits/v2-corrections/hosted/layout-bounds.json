@@ -1,0 +1,290 @@
+[
+  {
+    "width": 1024,
+    "height": 768,
+    "zoom": 1,
+    "cssWidth": 1024,
+    "mapBottom": 361.625,
+    "tableTop": 398.421875,
+    "headingTop": 415.421875,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 1,
+    "cssWidth": 1280,
+    "mapBottom": 318,
+    "tableTop": 355,
+    "headingTop": 372,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "zoom": 1,
+    "cssWidth": 1440,
+    "mapBottom": 408.5,
+    "tableTop": 445.5,
+    "headingTop": 462.5,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "zoom": 1,
+    "cssWidth": 1920,
+    "mapBottom": 497.875,
+    "tableTop": 534.875,
+    "headingTop": 551.875,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 273,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "zoom": 1,
+    "cssWidth": 390,
+    "mapBottom": -566.875,
+    "tableTop": 390.28125,
+    "headingTop": 407.28125,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 390,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 176,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 176,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "zoom": 1,
+    "cssWidth": 430,
+    "mapBottom": -521.875,
+    "tableTop": 435.078125,
+    "headingTop": 452.078125,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 430,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.390625,
+        "width": 196,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.390625,
+        "width": 196,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 1.25,
+    "cssWidth": 1024,
+    "mapBottom": 265.2249984741211,
+    "tableTop": 302.0249938964844,
+    "headingTop": 318.82501220703125,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.400001525878906,
+        "width": 273.20001220703125,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.400001525878906,
+        "width": 273.20001220703125,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "zoom": 1.5,
+    "cssWidth": 960,
+    "mapBottom": -639.8333740234375,
+    "tableTop": 269,
+    "headingTop": 285.66668701171875,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 960,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.395835876464844,
+        "width": 461,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.395835876464844,
+        "width": 461,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 0.800000011920929,
+    "cssWidth": 1600,
+    "mapBottom": 407.55859375,
+    "tableTop": 444.78515625,
+    "headingTop": 462.03125,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 34.39453125,
+        "width": 272.7734375,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 34.39453125,
+        "width": 272.7734375,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "clippedOptions": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  }
+]

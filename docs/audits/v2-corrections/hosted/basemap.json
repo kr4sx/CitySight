@@ -1,0 +1,68 @@
+[
+  {
+    "theme": "light",
+    "route": "/",
+    "heat": "image",
+    "vectorFeatures": 1083,
+    "totalFeatures": 1121,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  },
+  {
+    "theme": "light",
+    "route": "/analysis",
+    "heat": "image",
+    "vectorFeatures": 1017,
+    "totalFeatures": 3035,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  },
+  {
+    "theme": "light",
+    "route": "/optimise",
+    "heat": "image",
+    "vectorFeatures": 1122,
+    "totalFeatures": 1133,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  },
+  {
+    "theme": "dark",
+    "route": "/",
+    "heat": "image",
+    "vectorFeatures": 999,
+    "totalFeatures": 1037,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  },
+  {
+    "theme": "dark",
+    "route": "/analysis",
+    "heat": "image",
+    "vectorFeatures": 1169,
+    "totalFeatures": 3187,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  },
+  {
+    "theme": "dark",
+    "route": "/optimise",
+    "heat": "image",
+    "vectorFeatures": 991,
+    "totalFeatures": 1002,
+    "screen": {
+      "w": 1440,
+      "h": 940
+    }
+  }
+]

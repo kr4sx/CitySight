@@ -1,0 +1,14 @@
+{
+  "snapshot": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+  "target": 100,
+  "achieved": 93.81674319723712,
+  "upperBound": 93.81674319723712,
+  "cost": 367500,
+  "installations": 49,
+  "gaps": 107,
+  "causes": {
+    "outside_candidate_radius": 1.4975620965095697
+  },
+  "manualCoverage": 92.55387416094564,
+  "walkingUnsupportedCells": 532
+}
