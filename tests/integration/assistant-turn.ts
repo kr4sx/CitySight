@@ -338,8 +338,52 @@ async function main() {
     args: { names: ["planner_inspect"] },
   });
   const looping = await send(initial("loop"));
-  assert.match(looping.text, /bounded planning turn/);
-  assert.equal(providerCalls - n, 8);
+  assert.ok(looping.end?.type === "done" && looping.end.mode === "fallback");
+  assert.equal(providerCalls - n, 1);
+  const budgetRequest =
+    "Optimise the current study area with a budget of 200,000 baht.";
+  act("planner_inspect");
+  const budget = tool(await send(initial(budgetRequest)));
+  assert.equal(budget.name, "planner_inspect");
+  const wire = JSON.parse(lastPayload);
+  assert.ok(
+    wire.messages.some(
+      (m: { role: string; content: string }) =>
+        m.role === "user" && m.content === budgetRequest,
+    ),
+  );
+  assert.ok(
+    wire.tools.some(
+      (t: { function: { name: string } }) =>
+        t.function.name === "planner_settings",
+    ),
+  );
+  assert.ok(
+    wire.tools.some(
+      (t: { function: { name: string } }) =>
+        t.function.name === "planner_generate",
+    ),
+  );
+  assert.ok(
+    !wire.tools.some(
+      (t: { function: { name: string } }) => t.function.name === "select_tools",
+    ),
+  );
+  act("planner_generate");
+  const next = tool(
+    await send({
+      continuation: budget.continuation,
+      context,
+      result: { ok: true, data: { budgetTHB: 200000 } },
+    }),
+  );
+  assert.equal(next.name, "planner_generate");
+  assert.ok(
+    JSON.parse(lastPayload).messages.some(
+      (m: { role: string; content: string }) =>
+        m.role === "tool" && m.content.includes("200000"),
+    ),
+  );
   replyModel = "unexpected-pricing";
   await send(initial("pricing mismatch"));
   assert.ok(calls.some((c) => c.params.p_kind === "pricing_review"));

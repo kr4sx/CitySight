@@ -21,7 +21,6 @@ export interface Turn {
   history: AssistantMessage[];
   calls: number;
   trace: Trace[];
-  tools: string[];
   coordinates: number[][];
 }
 export interface Ticket {

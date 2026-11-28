@@ -361,7 +361,6 @@ export async function handleTurn(request: Request): Promise<Response> {
         calls: 0,
         trace: [],
         coordinates: [],
-        tools: [],
       };
     }
     const headers = new Headers({
@@ -435,7 +434,7 @@ export async function handleTurn(request: Request): Promise<Response> {
             await emitTool({ name: ticket.action.name, args }, true);
             return;
           }
-          while (
+          if (
             turn.calls < MAX_MODEL_CALLS &&
             turn.trace.length < MAX_ACTIONS &&
             Date.now() < turn.expiresAt
@@ -463,10 +462,6 @@ export async function handleTurn(request: Request): Promise<Response> {
                   : answerText(decision.answer);
               done(send, message, "model");
               return;
-            }
-            if (decision.type === "select") {
-              turn.tools = decision.names;
-              continue;
             }
             checkGeography(decision.args, turn, input.context);
             const last = turn.trace.at(-1);
