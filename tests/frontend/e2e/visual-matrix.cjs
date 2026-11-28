@@ -68,18 +68,26 @@ async function fullShot(page,devtools,id,initial) {
   await scroll(0);
   const strips=[{input:await image(),top:0,left:0}];
   let previous=0;
-  const max=Math.max(0,initial.height-initial.visibleHeight);
+  const maximum=()=>page.evaluate(nested=>{
+    const el=nested ? document.querySelector("main") : document.scrollingElement;
+    return Math.max(0,el.scrollHeight-el.clientHeight);
+  },nested);
+  let max=await maximum();
   const stripeBottom = Math.min(h,mainTop + initial.visibleHeight);
   while(previous<max) {
     // Keep the sticky mobile nav in the first capture only.
     const y=await scroll(Math.min(max,previous+Math.max(80,initial.visibleHeight-110)));
     const delta=Math.round(y-previous);
-    if(delta<=0)break;
+    if(delta<=0) {
+      max=await maximum();
+      break;
+    }
     const crop=await sharp(await image()).extract({left:mainLeft,top:stripeBottom-delta,width:Math.min(mainWidth,w-mainLeft),height:delta}).toBuffer();
     strips.push({input:crop,left:mainLeft,top:h+Math.round(previous)});
     previous=y;
+    max=await maximum();
   }
-  assert.ok(previous>=max-2,id+" scroll end unreachable");
+  assert.ok(previous>=max-2,id+" scroll end unreachable ("+previous+" of "+max+")");
   const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
   await sharp({create:{width:w,height:h+Math.round(previous),channels:3,background:bg.includes("rgba")?"#ffffff":bg}}).composite(strips).webp({quality:64,effort:1}).toFile(path.join(output,id+".webp"));
   await scroll(0);
