@@ -10,3 +10,6 @@ playwright-report/
 supabase/.temp/
 
 /public/vendor/maplibre/
+
+/data/bangkok/.prepare.lock
+/data/bangkok/**/*.tmp

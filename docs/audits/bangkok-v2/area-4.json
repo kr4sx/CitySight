@@ -1,0 +1,95 @@
+{
+  "area": "Custom rectangle near Ari",
+  "bbox": [
+    100.54018,
+    13.77531,
+    100.54692,
+    13.78163
+  ],
+  "areaId": "bkk-8d341156eda9780a07597bccd29f01a32c243553e7ce561501e77c8a98aa360c",
+  "snapshotId": "9e2897174e689f00adee8fa1d268b52a168a8f817d6252f1aa22259ec7069e9c",
+  "counts": {
+    "bin": 0,
+    "complaint": 3,
+    "food": 79,
+    "retail": 10,
+    "market": 1,
+    "transit": 6
+  },
+  "studyWays": 292,
+  "observationsWithOriginalTimestamps": {
+    "traffy": 3,
+    "osm": 96
+  },
+  "sources": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T13:27:00.415Z",
+      "recordCount": 388,
+      "attribution": "© OpenStreetMap contributors (ODbL)",
+      "note": "osm-map"
+    },
+    {
+      "id": "traffy",
+      "name": "Traffy Fondue",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T13:26:00.268Z",
+      "recordCount": 3,
+      "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+      "note": "Up to 3,000 recent Bangkok-wide reports, classified and filtered by coordinates; incomplete sample."
+    }
+  ],
+  "provenance": [
+    {
+      "sourceId": "osm",
+      "upstreamTimestamp": null
+    },
+    {
+      "sourceId": "traffy",
+      "upstreamTimestamp": null
+    }
+  ],
+  "persistedAt": "2026-11-28T13:27:45.513Z",
+  "freshUntil": "2026-11-28T14:26:00.268Z",
+  "network": {
+    "unnodedInteriorCrossingPairs": 23,
+    "withBridgeOrTunnelEvidence": 23,
+    "retrievedAt": "2026-11-28T13:27:00.415Z",
+    "adapter": "osm-map",
+    "nodes": 3376,
+    "ways": 732,
+    "walkableWays": 88,
+    "segments": 624,
+    "components": 16,
+    "largestComponentNodes": 411,
+    "wheelchairEvidence": 0,
+    "sidewalkEvidence": 6,
+    "excludedPlacementWays": 692,
+    "ambiguousPassageNodes": 9,
+    "studyBbox": [
+      100.54018,
+      13.77531,
+      100.54692,
+      13.78163
+    ],
+    "routingBbox": [
+      100.537371,
+      13.772582,
+      100.549729,
+      13.784358
+    ],
+    "sha256": "6db2a312a259fdc1df639d484940a08151056ec04e04ffe5dfbb5cf9c5faaf04",
+    "fetchedAt": "2026-11-28T13:27:00.415Z",
+    "upstreamTimestamp": null,
+    "compactAvailable": true,
+    "unavailableReason": null
+  },
+  "jsonBytes": 470973,
+  "gzipBytes": 73488,
+  "coldReadMs": 4.96,
+  "warmReadMeanMs": 0.196,
+  "acquisitionMs": 3575,
+  "complaintFailure": null
+}

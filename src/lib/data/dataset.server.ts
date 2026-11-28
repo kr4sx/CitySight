@@ -15,8 +15,7 @@ export class InvalidQuery extends Error {}
 export function parameters(url: string) {
   const params = new URL(url).searchParams;
   const mode = params.get("mode") ?? "real";
-  if (mode !== "real" && mode !== "demo")
-    throw new InvalidQuery("Expected real or demo mode");
+  if (mode !== "real") throw new InvalidQuery("Only genuine data is available");
   const box = params.has("bbox")
     ? params.get("bbox")!.split(",").map(numeric)
     : DEFAULT_BBOX;
@@ -31,56 +30,16 @@ export function parameters(url: string) {
     n - s > 0.0500000001
   )
     throw new InvalidQuery("Invalid bounding box");
-  if (mode === "demo" && box.toString() !== DEFAULT_BBOX.toString())
-    throw new InvalidQuery("Demo is available only for the pilot");
+  if (
+    w < DEFAULT_BBOX[0] ||
+    s < DEFAULT_BBOX[1] ||
+    e > DEFAULT_BBOX[2] ||
+    n > DEFAULT_BBOX[3]
+  )
+    throw new InvalidQuery(
+      "Use /api/areas/resolve for Bangkok study areas outside the pilot",
+    );
   return { mode, bbox: box as BBox };
-}
-export function demonstration(): UrbanDataset {
-  const source = "demo",
-    date = "2000-01-01T00:00:00.000Z";
-  return {
-    schemaVersion: "1",
-    mode: "demo",
-    areaLabel: DEFAULT_AREA_LABEL,
-    bbox: DEFAULT_BBOX,
-    generatedAt: new Date().toISOString(),
-    sources: [
-      {
-        id: source,
-        name: "Synthetic demonstration",
-        status: "demo",
-        attribution: "BinSight synthetic examples",
-        fetchedAt: date,
-        recordCount: 4,
-      },
-    ],
-    warnings: ["Synthetic demonstration. All four records are illustrative."],
-    features: [
-      {
-        id: "demo:complaint",
-        source,
-        kind: "complaint",
-        complaintSubtype: "overflow",
-        lat: 13.742,
-        lon: 100.53,
-        observedAt: date,
-      },
-      { id: "demo:bin", source, kind: "bin", lat: 13.742, lon: 100.531 },
-      { id: "demo:food", source, kind: "food", lat: 13.742, lon: 100.532 },
-    ],
-    ways: [
-      {
-        id: "demo:way",
-        source,
-        highway: "footway",
-        walkable: true,
-        coordinates: [
-          [100.53, 13.742],
-          [100.532, 13.742],
-        ],
-      },
-    ],
-  };
 }
 export interface Records {
   features: UrbanFeature[];

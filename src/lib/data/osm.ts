@@ -60,10 +60,11 @@ export function plausible(t: Record<string, string>) {
       ].some((value) => /^(yes|both|left|right|separate)$/.test(value)))
   );
 }
-export function query(b: BBox, network: boolean) {
+export function query(b: BBox, network: boolean | "combined") {
   const box = [b[1], b[0], b[3], b[2]].join(",");
   const ways = 'way["highway"~"^(' + highways.join("|") + ')$"](' + box + ");";
-  if (network) return "[out:json][timeout:25];" + ways + "(._;>;);out body;";
+  if (network === true)
+    return "[out:json][timeout:25];" + ways + "(._;>;);out body;";
   const pois = [
     'nwr["amenity"~"^(waste_basket|marketplace|restaurant|fast_food|cafe|food_court|ice_cream)$"]',
     'nwr["shop"~"^(convenience|supermarket|department_store|mall)$"]',
@@ -73,6 +74,11 @@ export function query(b: BBox, network: boolean) {
   ]
     .map((filter) => filter + "(" + box + ");")
     .join("");
+  // Return member nodes once, with IDs and timestamps, for both geometry and routing.
+  if (network === "combined")
+    return (
+      "[out:json][timeout:25];(" + pois + ways + ");(._;>;);out meta center;"
+    );
   return (
     "[out:json][timeout:25];(" +
     pois +
@@ -90,7 +96,7 @@ export interface OsmInput {
 }
 export async function loadOSM<T>(
   bbox: BBox,
-  network: boolean,
+  network: boolean | "combined",
   parse: (input: OsmInput) => T,
   request: Transport = jsonRequest,
 ) {
