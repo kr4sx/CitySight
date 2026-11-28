@@ -61,7 +61,13 @@ async function sample(browser, origin, width) {
   } finally { await context.close(); }
 }
 async function main() {
-  const origin = new URL(process.argv[2]).origin;
+  const target = new URL(process.argv[2]);
+  const origin = target.origin;
+  if (process.env.CITY_CHECK_ACCESS) {
+    assert.equal(target.protocol, "https:");
+    assert.match(target.hostname, /^citysight-[a-z0-9-]+-kris33814-1333\.vercel\.app$/);
+    assert.equal(process.env.CITY_CHECK_ORIGIN, origin);
+  }
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
   try {
     for(const width of [1440,390]) console.log(JSON.stringify(await sample(browser,origin,width)));
