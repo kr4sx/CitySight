@@ -46,10 +46,17 @@ export function street(t: Record<string, string>) {
 }
 export function plausible(t: Record<string, string>) {
   return (
-    !restricted.test(t.foot || t.access) &&
+    !restricted.test(t.foot) &&
+    (!restricted.test(t.access) ||
+      /^(yes|designated|permissive)$/.test(t.foot)) &&
     (/^(yes|designated|permissive)$/.test(t.foot) ||
       /^(footway|pedestrian|path|living_street|steps)$/.test(t.highway) ||
-      /^(yes|both|left|right|separate)$/.test(t.sidewalk))
+      [
+        t.sidewalk,
+        t["sidewalk:left"],
+        t["sidewalk:right"],
+        t["sidewalk:both"],
+      ].some((value) => /^(yes|both|left|right|separate)$/.test(value)))
   );
 }
 export function query(b: BBox, network: boolean) {
@@ -179,9 +186,13 @@ export function parseOSM(input: OsmInput, box: BBox) {
   );
   const features = new Map<string, UrbanFeature>(),
     ways = new Map<string, StreetWay>();
+  let candidates = 0,
+    located = 0;
   for (const r of input.elements) {
     const t = tags(r),
       id = "osm:" + r.type + "/" + r.id;
+    const k = kind(t, r.type);
+    if (k || (r.type === "way" && street(t))) candidates++;
     let geometry: Coordinate[] | undefined;
     if (r.type === "way") {
       const pts = Array.isArray(r.geometry)
@@ -189,10 +200,14 @@ export function parseOSM(input: OsmInput, box: BBox) {
         : Array.isArray(r.nodes)
           ? r.nodes.map((ref) => nodes.get(osmId(ref)))
           : [];
-      if (pts.length >= 2 && pts.every((p): p is Coordinate => !!p) &&
-          pts.some(p => p[0] !== pts[0][0] || p[1] !== pts[0][1]))
+      if (
+        pts.length >= 2 &&
+        pts.every((p): p is Coordinate => !!p) &&
+        pts.some((p) => p[0] !== pts[0][0] || p[1] !== pts[0][1])
+      )
         geometry = pts;
       if (input.adapter === "osm-map" && !geometry) continue;
+      if (geometry && street(t)) located++;
       if (geometry && street(t) && intersects(geometry, box))
         ways.set(id, {
           id,
@@ -202,7 +217,6 @@ export function parseOSM(input: OsmInput, box: BBox) {
           coordinates: geometry,
         });
     }
-    const k = kind(t, r.type);
     if (!k) continue;
     let p = r.type === "node" ? point(r) : point(r.center);
     if (!p && geometry) {
@@ -212,6 +226,7 @@ export function parseOSM(input: OsmInput, box: BBox) {
       );
       p = [sum[0] / geometry.length, sum[1] / geometry.length];
     }
+    if (p) located++;
     if (p && inside(p, box))
       features.set(id, {
         id,
@@ -222,6 +237,8 @@ export function parseOSM(input: OsmInput, box: BBox) {
         observedAt: timestamp(r.timestamp),
       });
   }
+  if (candidates && !located)
+    throw new Error("OSM response has no usable coordinates");
   return { features: [...features.values()], ways: [...ways.values()] };
 }
 export const fetchOSM = (box: BBox, request?: Transport) =>

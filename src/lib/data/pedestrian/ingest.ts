@@ -106,8 +106,14 @@ export function ingest(input: OsmInput): PedestrianSnapshot {
         footDirections,
         binPlacement: placement(
           t,
-          ["footway","pedestrian","path","living_street","residential"].includes(t.highway) &&
-          Object.values(footDirections).every((v) => v === "allowed"),
+          [
+            "footway",
+            "pedestrian",
+            "path",
+            "living_street",
+            "residential",
+          ].includes(t.highway) &&
+            Object.values(footDirections).every((v) => v === "allowed"),
         ),
       });
     }

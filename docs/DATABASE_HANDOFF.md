@@ -4,10 +4,11 @@ Codex 2 owns migration and deployment. On a fresh authorized Supabase project us
 
 1. 20261128104932_binsight_data.sql
 2. 20261128104933_binsight_refresh_scheduler.sql
+3. 20261128110522_binsight_refresh_queue_permissions.sql
 
 The private binsight schema holds source metadata, partitioned observations, indexed fetch footprints, snapshot membership and a token digest. The owner creates the schema, extensions and functions. Browser roles have no private schema access or RPC execution. The server service role can execute only the public BinSight RPCs. Keep the service key on Vercel server-side. Configure SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY. Optionally configure BINSIGHT_REFRESH_TOKEN for operator refresh.
 
-Verify a project-owned HTTPS Vercel hostname and the deployed unauthenticated POST returning 401. Then in an owner SQL session set the psql variable endpoint to the verified full /api/data/refresh URL. Run the first statement for initial ingestion. Schedule the job only after validating that both source timestamps and member counts correspond to the completed request.
+Apply the queue-permissions migration before initial ingestion or scheduling. The tested pg_net version initially grants PUBLIC read and write access to its transient request queue. It stores outbound headers while requests are pending. The follow-up migration reserves queue access for its owner. Review other pg_net consumers in an existing project before rollout. Repeat the permissions test after extension upgrades. Verify a project-owned HTTPS Vercel hostname and the deployed unauthenticated POST returning 401. Then in an owner SQL session set the psql variable endpoint to the verified full /api/data/refresh URL. Run the first statement for initial ingestion. Schedule the job only after validating that both source timestamps and member counts correspond to the completed request.
 
 ```sql
 select binsight.trigger_refresh(:'endpoint');
@@ -43,4 +44,6 @@ where j.jobname = 'binsight-refresh-pilot' order by r.start_time desc limit 10;
 select id, status_code, timed_out, created from net._http_response order by created desc limit 10;
 ```
 
-Migration revision ready for review and initialisation: 5299c1c4efdb8c69dfe716db2443b7003c077d2e.
+The first two migrations were published at 5299c1c4efdb8c69dfe716db2443b7003c077d2e.
+
+Run `psql -X -v ON_ERROR_STOP=1 -f tests/data/scheduler.sql` in an owner session after all three migrations. This checks the Vault token against the digest and checks grants without sending a refresh or displaying credentials. Distribute only pass/fail evidence. For read-only API verification after initial ingestion, run `BINSIGHT_URL="$AUTHORIZED_DEPLOYMENT" npx tsx tests/data/audit.ts` from the checkout. Include the deployment commit in the handoff.

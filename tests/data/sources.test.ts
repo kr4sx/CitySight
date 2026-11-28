@@ -117,3 +117,21 @@ test("single OSM fallback preserves full crossing geometry and excludes incomple
   assert.match(query(DEFAULT_BBOX, false), /out body center;/);
   assert.match(query(DEFAULT_BBOX, false), /out body geom;/);
 });
+test("tags-only Overpass response triggers the bounded fallback", async () => {
+  let calls = 0;
+  const data = await fetchOSM(DEFAULT_BBOX, async () => {
+    calls++;
+    return {
+      elements: [
+        {
+          type: "node",
+          id: 15,
+          tags: { amenity: "restaurant" },
+          ...(calls === 2 ? { lon: 100.53, lat: 13.74 } : {}),
+        },
+      ],
+    };
+  });
+  assert.equal(calls, 2);
+  assert.equal(data.features[0].kind, "food");
+});
