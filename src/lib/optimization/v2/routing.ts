@@ -132,26 +132,46 @@ export function routing(
   }
   type Snap = { e: Edge; t: number; d: number };
   const snaps = new Map<string, Snap | null>();
+  // Only identical local graph positions can resolve a tie. A route elsewhere
+  // in the graph supplies no evidence about the level at this coordinate.
+  function samePosition(a: Snap, b: Snap) {
+    const endpoint = (s: Snap) =>
+      s.t * s.e.len <= 1e-8
+        ? s.e.u
+        : (1 - s.t) * s.e.len <= 1e-8
+          ? s.e.v
+          : null;
+    const u = endpoint(a),
+      v = endpoint(b);
+    if (u !== null && u === v) return true;
+    if (a.e.u === b.e.u && a.e.v === b.e.v)
+      return Math.abs(a.t - b.t) * a.e.len <= 1e-8;
+    if (a.e.u === b.e.v && a.e.v === b.e.u)
+      return Math.abs(a.t + b.t - 1) * a.e.len <= 1e-8;
+    return false;
+  }
   function snap(p: Point) {
     const key = p.join(",");
     if (snaps.has(key)) return snaps.get(key)!;
     const r = options.mode === "walking" ? (options.maxSnapM ?? 35) : 0;
-    let best: Snap | null = null,
-      ambiguous = false;
+    let best: Snap | null = null;
+    const nearby: Snap[] = [];
     for (const e of index.query(p, r)) {
       work.add("distance");
       const { t, d } = nearest(p, e.a, e.b);
       if (d > r) continue;
-      if (!best || d < best.d - 1e-8) {
-        best = { e, t, d };
-        ambiguous = false;
-      } else if (
-        Math.abs(d - best.d) <= 1e-8 &&
-        component(e.u) !== component(best.e.u)
-      )
-        ambiguous = true;
+      const hit = { e, t, d };
+      nearby.push(hit);
+      if (!best || d < best.d) best = hit;
     }
-    if (ambiguous) best = null;
+    const closest = best;
+    if (
+      closest &&
+      nearby.some(
+        (hit) => hit.d - closest.d <= 1e-8 && !samePosition(hit, closest),
+      )
+    )
+      best = null;
     snaps.set(key, best);
     return best;
   }

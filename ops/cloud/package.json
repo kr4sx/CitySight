@@ -2,7 +2,7 @@
   "name": "citysight-cloud-tools",
   "private": true,
   "dependencies": {
-    "supabase": "3.4.0",
-    "vercel": "68.0.0"
+    "@vercel/vc-native-linux-x64": "68.0.0",
+    "supabase": "3.4.0"
   }
 }

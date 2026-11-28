@@ -14,3 +14,6 @@ jobs:
       - run: npm ci
       - name: Build and exercise the production handlers with disposable PostGIS and PostgREST
         run: bash tests/data/local.sh
+
+      - name: Independent planner release gates
+        run: npm run test:release

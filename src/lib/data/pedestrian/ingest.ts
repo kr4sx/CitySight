@@ -1,4 +1,4 @@
-import {placement} from "./placement";
+import { placement } from "./placement";
 import { DEFAULT_BBOX, type BBox } from "../../contracts";
 import {
   osmId,

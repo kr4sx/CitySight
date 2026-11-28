@@ -3,7 +3,7 @@ import type {
   OptimizationResult,
   BinRecommendation,
 } from "../contracts";
-import { affordable } from "./budget";
+import { affordable, installationTotal } from "./budget";
 import { Work, distance, limit } from "./spatial";
 import { surface } from "./v2/surface";
 import { geometry } from "./v2/geometry";
@@ -126,7 +126,10 @@ export function optimize({
     metrics: {
       existingMappedBins: g.existing.length,
       recommendedNewBins: recommendations.length,
-      totalCostTHB: recommendations.length * settings.costPerBinTHB,
+      totalCostTHB: installationTotal(
+        settings.costPerBinTHB,
+        recommendations.length,
+      ),
       baselineCoveragePct: pre.pct,
       proposedCoveragePct: post.pct,
       coverageImprovementPP:

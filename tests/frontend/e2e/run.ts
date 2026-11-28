@@ -1,14 +1,16 @@
 /**
- * Application browser suite on the DEFAULT production build (engine release gates closed).
+ * Application browser suite on a production build with NEXT_PUBLIC_ENGINE_GATES_HOLD=placement,walking,
+ * so the held behaviour (rollback path) is exercised alongside every page.
  * /api/data and the pedestrian network are intercepted with the labelled synthetic fixture;
  * optimisation calls reach the real local engine routes.
  *
- *   npx tsx tests/frontend/e2e/run.ts          (builds with default gates)
+ *   npx tsx tests/frontend/e2e/run.ts          (builds with the hold flag)
  *   E2E_SKIP_BUILD=1 npx tsx tests/frontend/e2e/run.ts
  */
 import type { Browser, Page } from "playwright";
 import { assert, attributionClear, build, builtEnv, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
 
+const HOLD = "placement,walking";
 type M = { getStyle: () => { sources: Record<string, { coordinates?: number[][]; url?: string }> }; getSource: (id: string) => { url?: string; coordinates?: number[][] } | undefined; getLayoutProperty: (l: string, p: string) => string; getLayer: (id: string) => unknown; zoomTo: (z: number, o?: unknown) => void; panBy: (p: [number, number], o?: unknown) => void; getZoom: () => number; project: (ll: [number, number]) => { x: number; y: number } };
 const heatState = (page: Page) => page.evaluate(() => {
   const m = (window as unknown as { __citysightMap: M }).__citysightMap;
@@ -17,9 +19,9 @@ const heatState = (page: Page) => page.evaluate(() => {
 });
 
 async function main() {
-  if (!process.env.E2E_SKIP_BUILD || builtEnv()?.NEXT_PUBLIC_ENGINE_GATES) build({});
+  if (!process.env.E2E_SKIP_BUILD || builtEnv()?.NEXT_PUBLIC_ENGINE_GATES_HOLD !== HOLD) build({ NEXT_PUBLIC_ENGINE_GATES_HOLD: HOLD });
   const { base, stop } = await startServer();
-  console.log("testing fresh production server (default gates)", base);
+  console.log("testing fresh production server (gates held for this suite)", base);
   const browser: Browser = await playwright.chromium.launch();
   const ctl: DataControl = { data: "ok", delayMs: 0, evidence: true, traffy: "ok" };
   const errors: string[] = [];

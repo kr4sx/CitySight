@@ -1,19 +1,13 @@
 /**
- * Engine release gates (docs/DATA_ENGINE_RELEASE_REVIEW.md, tests/integration/engine-release.gate.ts).
- * While a gate is open the frontend holds the affected functionality rather than presenting
- * results that the engine cannot yet compute correctly:
- *  - "placement": excluded structures (bridges, crossings, steps…) can still yield installation
- *    candidates. Generation and manual installation are held when the dataset carries
- *    placement-exclusion evidence that the engine would ignore.
- *  - "walking": tied snaps at grade-separated crossings can resolve to the wrong level.
- *    Walking-distance planning is held.
- * Codex 2 flips these to true (or sets NEXT_PUBLIC_ENGINE_GATES=placement,walking for a build)
- * only for an engine revision on which the release-gate suite passes.
+ * Engine release gates. Both independent placement and walking checks pass in
+ * tests/integration/engine-release.gate.ts on the audited engine revision, so both are open.
+ * A build may re-impose a hold (rollback, or browser tests of held behaviour) with
+ * NEXT_PUBLIC_ENGINE_GATES_HOLD=placement,walking.
  */
-const override = new Set((process.env.NEXT_PUBLIC_ENGINE_GATES ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+const hold = new Set((process.env.NEXT_PUBLIC_ENGINE_GATES_HOLD ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 export const ENGINE_GATES = {
-  placement: false || override.has("placement"),
-  walking: false || override.has("walking"),
+  placement: !hold.has("placement"),
+  walking: !hold.has("walking"),
 } as const;
 export const GATE_COPY = {
   placement:

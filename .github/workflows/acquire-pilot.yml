@@ -1,0 +1,41 @@
+name: Acquire and audit CitySight pilot
+on:
+  push:
+    branches: [integration, ops/acquire-pilot]
+    paths: [.github/workflows/acquire-pilot.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    # A standard hosted runner is free for public repositories. Private projects
+    # can opt in after verifying their existing allowance or billing approval.
+    if: github.repository == 'kr4sx/CitySight' && (github.event.repository.private == false || vars.CITYSIGHT_SOURCE_RUNNER_APPROVED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci
+      - name: Generate the versioned OSM snapshot and run Codex 1's direct audit
+        run: |
+          npx --no-install tsx src/lib/data/pedestrian/publish.ts
+          npx --no-install tsx tests/data/audit.ts --direct --engine
+          sha256sum src/lib/data/pedestrian/siam-chula.v2.json
+      - name: Publish the audited artifact to a review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git add -- src/lib/data/pedestrian/siam-chula.v2.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Capture audited Siam–Chula OSM pilot network'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/data/verified-pilot-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
