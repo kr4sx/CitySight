@@ -30,7 +30,7 @@ function responseFor(page, expected) {
 
 async function tourStoredAreas(page, origin) {
   const results = [];
-  async function verify(response, expected, audit) {
+  async function verify(response, expected, audit, started) {
     assert.equal(
       response.status(),
       200,
@@ -38,6 +38,7 @@ async function tourStoredAreas(page, origin) {
     );
     assert.ok(!response.headers()["x-fixture"]);
     const { dataset: d, network, bbox, snapshotId } = await response.json();
+    const responseDecodedMs = Math.round(performance.now() - started);
     assert.deepEqual(bbox, expected);
     assert.deepEqual(d.bbox, bbox);
     assert.equal(d.mode, "real");
@@ -101,6 +102,8 @@ async function tourStoredAreas(page, origin) {
     results.push({
       name: audit?.area ?? "Hand-drawn subrectangle",
       bbox,
+      responseDecodedMs,
+      overviewMapReadyMs: Math.round(performance.now() - started),
       snapshotId,
       points: d.features.length,
       streets: d.ways.length,
@@ -113,11 +116,12 @@ async function tourStoredAreas(page, origin) {
     });
     return d;
   }
+  const navigationStarted = performance.now();
   const [initial] = await Promise.all([
     responseFor(page, audits[0].bbox),
     page.goto(origin + "/"),
   ]);
-  await verify(initial, audits[0].bbox, audits[0]);
+  await verify(initial, audits[0].bbox, audits[0], navigationStarted);
   let previous;
   for (const a of audits.slice(1)) {
     await page
@@ -131,11 +135,12 @@ async function tourStoredAreas(page, origin) {
     await dialog
       .getByRole("combobox", { name: "Prepared study areas" })
       .selectOption(a.area);
+    const selectionStarted = performance.now();
     const [r] = await Promise.all([
       responseFor(page, a.bbox),
       dialog.getByRole("button", { name: "Use this area" }).click(),
     ]);
-    previous = await verify(r, a.bbox, a);
+    previous = await verify(r, a.bbox, a, selectionStarted);
   }
   const parent = audits.at(-1);
   const [w, s, e, n] = parent.bbox;
@@ -151,11 +156,12 @@ async function tourStoredAreas(page, origin) {
     await dlg
       .getByRole("spinbutton", { name: label, exact: true })
       .fill(String(box[i]));
+  const customStarted = performance.now();
   const [reply] = await Promise.all([
     responseFor(page, box),
     dlg.getByRole("button", { name: "Use this area" }).click(),
   ]);
-  const sub = await verify(reply, box);
+  const sub = await verify(reply, box, undefined, customStarted);
   const subset = previous.features.filter(
     (f) =>
       f.lon >= box[0] && f.lon <= box[2] && f.lat >= box[1] && f.lat <= box[3],
