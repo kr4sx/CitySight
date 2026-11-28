@@ -15,6 +15,11 @@ async function main() {
   assert.equal(snapshotReply.status, 200);
   const area: StudyAreaSnapshot = await snapshotReply.json();
   const fetchMs = Math.round(performance.now() - t0);
+  const etag = snapshotReply.headers.get("etag");
+  assert.ok(etag, "Missing snapshot ETag");
+  const conditional = await fetch(new URL(path, preview), {headers:{"If-None-Match":etag}, redirect:"error"});
+  assert.equal(conditional.status,304);
+  assert.equal(await conditional.text(),"");
   assert.deepEqual(area.bbox, DEFAULT_BBOX);
   assert.equal(area.dataset.mode, "real");
   assert.ok(area.network);
