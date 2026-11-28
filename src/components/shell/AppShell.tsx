@@ -69,6 +69,10 @@ function StatusBar() {
   useEffect(() => setShowSnapshot(false), [snapshotId, path]);
   let body: ReactNode;
   if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading study area…</span>;
+  else if (dataset.status === "error" && dataset.httpStatus === 404)
+    body = <span className="text-muted">Selected rectangle · awaiting a stored snapshot
+      {(path === "/reports" || path === "/scenarios") && <Link href="/optimise" className="ml-2 font-semibold underline">Prepare in planner</Link>}
+    </span>;
   else if (dataset.status === "error")
     body = (
       <span className="flex flex-wrap items-center gap-x-2 text-critical">

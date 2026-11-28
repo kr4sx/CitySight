@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useAppState } from "../state/AppState";
+import { DatasetUnavailable } from "../shell/DatasetGate";
 import { SourceEvidenceCards } from "./SourceEvidenceCards";
 import { describeSources } from "./provenance";
 import { Button, Notice, PageHeader, Spinner } from "../ui";
@@ -19,6 +20,7 @@ export function DataSourcesPage() {
       live = false;
     };
   }, []);
+  if (dataset.status === "error" && dataset.httpStatus === 404) return <DatasetUnavailable />;
   const evidence = data ? hasPlacementExclusions(data.ways) : false;
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
