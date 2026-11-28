@@ -181,7 +181,7 @@ export function colourise(field: { width: number; height: number; data: Float32A
   return px;
 }
 
-/** FNV-1a over cell identity, scores quantised to 1e-6, scale and tone. */
+/** Raster identity includes geography: cell indices can repeat in another study area. */
 export function heatKey(cells: HeatCell[], scale: number, tone: HeatTone): string {
   let h = 0x811c9dc5;
   const mix = (s: string) => {
@@ -190,8 +190,8 @@ export function heatKey(cells: HeatCell[], scale: number, tone: HeatTone): strin
       h = Math.imul(h, 0x01000193) >>> 0;
     }
   };
-  for (const c of cells) mix(c.id + "=" + Math.round(c.value * 1e6) + ";");
-  mix(`|${Math.round(scale * 1e6)}|${tone}`);
+  for (const c of cells) mix(`${c.id}@${c.lon},${c.lat}=${c.value};`);
+  mix(`|${scale}|${tone}`);
   return `${cells.length}:${h.toString(16)}`;
 }
 

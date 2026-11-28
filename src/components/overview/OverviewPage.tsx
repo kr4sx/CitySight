@@ -160,7 +160,7 @@ function Overview({ data }: { data: UrbanDataset }) {
               </div>
             )}
             {surface.status === "loading" && (
-              <div className="float-panel absolute top-3 left-3 p-2">
+              <div className="float-panel pointer-events-none absolute top-3 left-3 p-2">
                 <Spinner label="Computing demand surface…" size={14} />
               </div>
             )}

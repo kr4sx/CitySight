@@ -48,3 +48,12 @@ export function saveCamera(id: string, camera: Camera) {
     /* Camera persistence is optional in storage-restricted browsers. */
   }
 }
+
+/** Return this view to automatic study-area framing. Other views retain their own camera. */
+export function clearCamera(id: string) {
+  const views = cameras();
+  if (Object.prototype.hasOwnProperty.call(views, id)) {
+    delete views[id];
+    writePreference(key, views);
+  }
+}

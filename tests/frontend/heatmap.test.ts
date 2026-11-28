@@ -77,6 +77,7 @@ test("the engine's own Gaussian surface is rendered without a second smoothing p
   assert.ok(rasterMax <= engineMax + 1e-6, "raster never exceeds engine maximum");
   assert.ok(rasterMax > engineMax * 0.95, "peak preserved (no blur)");
   assert.equal(heatKey(cells, 0.2, "light"), heatKey(cells.map((c) => ({ ...c })), 0.2, "light"), "camera-independent cache key");
+  assert.notEqual(heatKey(cells, 0.2, "light"), heatKey(cells.map(c => ({ ...c, lon: c.lon + 0.01 })), 0.2, "light"), "the same demand pattern in another neighbourhood has different image coordinates");
 });
 
 test("colour ramp fades to transparency at low demand and caps alpha", () => {

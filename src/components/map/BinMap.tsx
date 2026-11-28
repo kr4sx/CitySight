@@ -1,8 +1,9 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Map as MLMap, LayerSpecification, StyleSpecification, GeoJSONSourceSpecification, ImageSource, GeoJSONSource, MapMouseEvent } from "maplibre-gl";
+import { Scan } from "lucide-react";
 import type { BBox } from "@/lib/contracts";
-import { cameraKey, readCamera, saveCamera } from "./camera";
+import { cameraKey, clearCamera, readCamera, saveCamera } from "./camera";
 import type { HeatImage } from "./heatmap";
 
 export type Appearance = "light" | "dark" | "focus";
@@ -57,6 +58,22 @@ function fallbackStyle(appearance: Appearance): StyleSpecification {
   return { version: 8, sources: {}, layers: [{ id: "cs-plain", type: "background", paint: { "background-color": appearance === "light" ? "#EFECE4" : "#1b2420" } }] };
 }
 
+/** Keep application-owned sources in the incoming style so MapLibre can diff a deliberate
+ * basemap change without discarding the resident GeoJSON workers or demand texture. */
+function keepOverlays(previous: StyleSpecification | undefined, next: StyleSpecification): StyleSpecification {
+  if (!previous?.layers.some(layer => layer.id === "cs-anchor-overlay")) return next;
+  const sources = Object.fromEntries(Object.entries(previous.sources).filter(([id]) => /^(cs-|pl-)/.test(id)));
+  const overlays = previous.layers.filter(layer =>
+    ANCHORS.some(a => a === layer.id) || ("source" in layer && typeof layer.source === "string" && layer.source in sources));
+  const split = overlays.findIndex(layer => layer.id === "cs-anchor-streets") + 1;
+  let nextLabel = next.layers.length;
+  for (let i = next.layers.length - 1; i >= 0 && next.layers[i].type === "symbol"; i--) nextLabel = i;
+  return {
+    ...next, sources: { ...next.sources, ...sources },
+    layers: [...next.layers.slice(0, nextLabel), ...overlays.slice(0, split), ...next.layers.slice(nextLabel), ...overlays.slice(split)],
+  };
+}
+
 interface MapCtx {
   map: MLMap | null;
   ml: ML | null;
@@ -65,41 +82,82 @@ interface MapCtx {
 const Ctx = createContext<MapCtx>({ map: null, ml: null, epoch: 0 });
 export const useMapContext = () => useContext(Ctx);
 
-const alive = (map: MLMap | null): map is MLMap => {
-  if (!map) return false;
-  try {
-    return !!map.getStyle();
-  } catch {
-    return false;
-  }
-};
+// getStyle() serialises the entire style, including source data. The canvas is enough
+// to establish whether an effect still owns a live map, even while tiles are loading.
+const alive = (map: MLMap | null): map is MLMap => !!map?.getCanvas().isConnected;
+const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Adds (per style epoch) a GeoJSON source plus layers; updates data in place afterwards. */
+function sameProperty(a: unknown, b: unknown) {
+  return a === b || (typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
+}
+function updateLayer(map: MLMap, before: LayerSpecification, after: LayerSpecification) {
+  for (const kind of ["paint", "layout"] as const) {
+    const previous = (before[kind] ?? {}) as Record<string, unknown>;
+    const next = (after[kind] ?? {}) as Record<string, unknown>;
+    for (const field of new Set([...Object.keys(previous), ...Object.keys(next)])) {
+      if (sameProperty(previous[field], next[field])) continue;
+      // Object.keys widens the valid keys from the typed layer spec to string.
+      if (kind === "paint") {
+        type Args = Parameters<MLMap["setPaintProperty"]>;
+        map.setPaintProperty(after.id, field as Args[1], next[field] as Args[2]);
+      } else {
+        type Args = Parameters<MLMap["setLayoutProperty"]>;
+        map.setLayoutProperty(after.id, field as Args[1], next[field] as Args[2]);
+      }
+    }
+  }
+  if ("filter" in before || "filter" in after) {
+    const a = "filter" in before ? before.filter : undefined;
+    const b = "filter" in after ? after.filter : undefined;
+    if (!sameProperty(a, b)) map.setFilter(after.id, b ?? null);
+  }
+  if (before.minzoom !== after.minzoom || before.maxzoom !== after.maxzoom)
+    map.setLayerZoomRange(after.id, after.minzoom ?? 0, after.maxzoom ?? 24);
+}
+
+/** Own sources for the component lifetime. Visibility, paint and geometry change in place. */
 export function useGeoJsonLayers(id: string, data: GeoJSON.FeatureCollection | null, layers: LayerSpecification[], anchor: Anchor, extra?: Partial<GeoJSONSourceSpecification>) {
   const { map, epoch } = useMapContext();
-  const dataRef = useRef(data);
-  dataRef.current = data;
+  const installed = useRef(new Map<string, LayerSpecification>());
+  const lastData = useRef<GeoJSON.FeatureCollection | null>(null);
+  const lastSource = useRef<GeoJSONSource | undefined>(undefined);
   useEffect(() => {
-    if (!alive(map)) return;
-    const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
-    if (!map.getSource(id)) map.addSource(id, { type: "geojson", data: dataRef.current ?? empty, ...extra });
-    for (const l of layers) if (!map.getLayer(l.id)) map.addLayer(l, map.getLayer(anchor) ? anchor : undefined);
     return () => {
-      if (!alive(map)) return;
-      try {
-        for (const l of layers) if (map.getLayer(l.id)) map.removeLayer(l.id);
+      if (alive(map)) {
+        for (const layerId of installed.current.keys()) if (map.getLayer(layerId)) map.removeLayer(layerId);
         if (map.getSource(id)) map.removeSource(id);
-      } catch {
-        /* map torn down */
       }
+      installed.current.clear();
+      lastSource.current = undefined;
+      lastData.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, epoch, id, layers, anchor]);
+  }, [map, id]);
   useEffect(() => {
-    if (!alive(map)) return;
-    const src = map.getSource(id) as GeoJSONSource | undefined;
-    src?.setData(data ?? { type: "FeatureCollection", features: [] });
-  }, [map, epoch, id, data]);
+    if (!alive(map) || !map.getLayer(anchor)) return;
+    const payload = data ?? EMPTY;
+    let source = map.getSource(id) as GeoJSONSource | undefined;
+    if (!source) {
+      map.addSource(id, { type: "geojson", ...extra, data: payload });
+      source = map.getSource(id) as GeoJSONSource;
+    } else if (lastSource.current !== source || lastData.current !== payload) {
+      source.setData(payload);
+    }
+    lastSource.current = source;
+    lastData.current = payload;
+    const remaining = new Set(layers.map(layer => layer.id));
+    for (const layerId of installed.current.keys()) {
+      if (remaining.has(layerId)) continue;
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      installed.current.delete(layerId);
+    }
+    for (const layer of layers) {
+      const previous = installed.current.get(layer.id);
+      if (previous && previous.type !== layer.type && map.getLayer(layer.id)) map.removeLayer(layer.id);
+      if (!map.getLayer(layer.id)) map.addLayer(layer, anchor);
+      else if (previous && previous !== layer) updateLayer(map, previous, layer);
+      installed.current.set(layer.id, layer);
+    }
+  }, [map, epoch, id, data, layers, anchor, extra]);
 }
 
 /** One georeferenced image source; the URL/corners change only when the cache key changes. */
@@ -136,8 +194,10 @@ export function useHeatLayer(id: string, image: HeatImage | null, opacity: numbe
   useEffect(() => {
     if (!alive(map) || !map.getLayer(id + "-layer")) return;
     map.setPaintProperty(id + "-layer", "raster-opacity", opacity);
-    map.setLayoutProperty(id + "-layer", "visibility", visible ? "visible" : "none");
-  }, [map, epoch, id, opacity, visible, image?.key]);
+  }, [map, epoch, id, opacity]);
+  useEffect(() => {
+    if (alive(map) && map.getLayer(id + "-layer")) map.setLayoutProperty(id + "-layer", "visibility", visible ? "visible" : "none");
+  }, [map, epoch, id, visible]);
   useEffect(
     () => () => {
       if (!alive(map)) return;
@@ -167,6 +227,14 @@ export interface BinMapProps {
   onMap?: (map: MLMap | null) => void;
 }
 
+const frameEvent = { citysightFrame: true };
+
+function fitStudyArea(map: MLMap, bounds: BBox) {
+  const el = map.getContainer();
+  const padding = Math.min(24, Math.max(8, Math.floor(Math.min(el.clientWidth, el.clientHeight) * 0.04)));
+  map.fitBounds([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { padding, duration: 0 }, frameEvent);
+}
+
 export function BinMap({ bbox, appearance, attribution, className = "", label, pickLayers = [], onPick, interactive = true, areaNavigator = false, children, onMap }: BinMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<MapCtx>({ map: null, ml: null, epoch: 0 });
@@ -176,6 +244,7 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
   const activeBox = useRef(bbox);
   activeBox.current = bbox;
   const currentCameraKey = useRef("");
+  const automaticFrame = useRef(true);
   const pickRef = useRef({ pickLayers, onPick });
   pickRef.current = { pickLayers, onPick };
   const attributionKey = attribution.join(" · ");
@@ -189,19 +258,25 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
       const ml: ML = await import("maplibre-gl");
       // MapLibre 6 resolves its worker next to the bundled chunk; serve the pinned, self-contained worker asset instead.
       if (!ml.getWorkerUrl().includes(MAPLIBRE_WORKER)) ml.setWorkerUrl(new URL(MAPLIBRE_WORKER, window.location.origin).href);
-      const first = appearanceRef.current;
-      const probed = await probeStyle(STYLE_URL[first]);
+      let first = appearanceRef.current;
+      let probed = await probeStyle(STYLE_URL[first]);
+      while (!disposed && first !== appearanceRef.current) {
+        first = appearanceRef.current;
+        probed = await probeStyle(STYLE_URL[first]);
+      }
       if (disposed || !container.current) return;
       setBasemap(probed ? "ok" : "unavailable");
       const style = probed ? (first === "focus" ? subdue(probed) : probed) : fallbackStyle(first);
       const bounds = activeBox.current;
       currentCameraKey.current = cameraKey(bounds);
       const previous = areaNavigator ? undefined : readCamera(currentCameraKey.current);
+      automaticFrame.current = !previous;
       const map = new ml.Map({
         container: container.current,
         style,
         ...(previous ? previous : { bounds: [[bounds[0], bounds[1]], [bounds[2], bounds[3]]] as [[number, number], [number, number]] }),
         fitBoundsOptions: { padding: 24 },
+        trackResize: false,
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
@@ -237,21 +312,33 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
         cb(f ? { layer: f.layer.id, id: String(f.properties?.id ?? "") } : null, [e.lngLat.lng, e.lngLat.lat], e);
       });
       map.on("mousemove", (e) => {
+        if (map.isMoving() || e.originalEvent.buttons) return;
         const ids = pickRef.current.pickLayers.filter((id) => map.getLayer(id));
         if (!ids.length) return;
         const hit = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: ids }).length > 0;
         map.getCanvas().style.cursor = hit ? "pointer" : "";
       });
-      if (!areaNavigator) map.on("moveend", () => {
-        if (mapRef.current !== map) return;
+      if (!areaNavigator) map.on("moveend", (event) => {
+        if (mapRef.current !== map || (event as {citysightFrame?: boolean}).citysightFrame) return;
+        automaticFrame.current = false;
         const { lng, lat } = map.getCenter();
         saveCamera(currentCameraKey.current, { center: [lng, lat], zoom: map.getZoom() });
       });
       mapRef.current = map;
       // Read-only handle for browser tests (projecting engine coordinates to screen positions).
       if (!areaNavigator) (window as unknown as { __citysightMap?: MLMap }).__citysightMap = map;
+      // ResizeObserver also delivers once after mounting. Track content dimensions so that
+      // loading states, React commits and equal-size layout callbacks cannot refit or save a camera.
+      let lastWidth = 0, lastHeight = 0;
       observer = new ResizeObserver(() => {
-        if (alive(map)) map.resize();
+        const element = container.current;
+        if (!element || disposed || mapRef.current !== map) return;
+        const { clientWidth: width, clientHeight: height } = element;
+        if (width === 0 || height === 0 || (width === lastWidth && height === lastHeight)) return;
+        lastWidth = width;
+        lastHeight = height;
+        map.resize(frameEvent);
+        if (automaticFrame.current && !areaNavigator) fitStudyArea(map, activeBox.current);
       });
       observer.observe(container.current);
     })();
@@ -283,11 +370,12 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
     map.stop();
     currentCameraKey.current = key;
     const previous = readCamera(key);
-    if (previous) map.jumpTo(previous);
-    else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 24, duration: 0 });
+    automaticFrame.current = !previous;
+    if (previous) map.jumpTo(previous, frameEvent);
+    else fitStudyArea(map, b);
   }, [bboxKey, areaNavigator]);
 
-  // Appearance change: swap the basemap; overlays re-add on the next style epoch.
+  // A deliberate basemap change diffs the base layers and retains the resident overlays.
   useEffect(() => {
     if (appearanceRef.current === appearance) return;
     appearanceRef.current = appearance;
@@ -297,7 +385,7 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
     probeStyle(STYLE_URL[appearance]).then((probed) => {
       if (cancelled || !alive(map)) return;
       setBasemap(probed ? "ok" : "unavailable");
-      map.setStyle(probed ? (appearance === "focus" ? subdue(probed) : probed) : fallbackStyle(appearance), { diff: false });
+      map.setStyle(probed ? (appearance === "focus" ? subdue(probed) : probed) : fallbackStyle(appearance), { diff: true, transformStyle: keepOverlays });
     });
     return () => {
       cancelled = true;
@@ -307,13 +395,23 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
   return (
     <div className={`${/\b(absolute|fixed)\b/.test(className) ? "" : "relative"} isolate overflow-hidden bg-ivory-deep select-none ${className}`}>
       <div ref={container} className="h-full w-full" role="region" aria-label={label} />
+      {!areaNavigator && interactive && state.map && <button type="button" aria-label="Fit study area" title="Fit study area" onClick={() => {
+        const map = mapRef.current;
+        if (!map) return;
+        map.stop();
+        automaticFrame.current = true;
+        clearCamera(currentCameraKey.current);
+        fitStudyArea(map, activeBox.current);
+      }} className="cs-fit-area">
+        <Scan size={16} aria-hidden="true" />
+      </button>}
       {basemap === "unavailable" && (
         <p className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md bg-surface/95 px-2.5 py-1 text-[11px] text-muted shadow-sm">
           Basemap unavailable — data layers shown on a plain background
         </p>
       )}
       {!state.map && (
-        <div className="absolute inset-0 grid place-items-center text-[13px] text-muted" aria-hidden="true">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center text-[13px] text-muted" aria-hidden="true">
           Loading map…
         </div>
       )}

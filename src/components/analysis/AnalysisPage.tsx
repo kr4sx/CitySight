@@ -211,7 +211,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
             <CoverageLayer data={coverage} visible={vis.coverage} appearance={appearance} />
             <DataLayers dataset={data} visibility={vis} selectedId={feature?.id ?? null} appearance={appearance} />
           </BinMap>
-          {!detail && <div className="float-panel absolute top-3 left-3 z-10 hidden w-[240px] p-3 md:block">{legend}</div>}
+          {!detail && <div className="float-panel pointer-events-none absolute top-3 left-3 z-10 hidden w-[240px] p-3 md:block">{legend}</div>}
           {detail && <div className="float-panel absolute top-3 left-3 z-10 hidden max-h-[calc(100%-60px)] w-[290px] overflow-y-auto p-3 md:block">{detail}</div>}
           {surface.status === "loading" && (
             <div className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md bg-surface/95 px-2.5 py-1 shadow-sm">

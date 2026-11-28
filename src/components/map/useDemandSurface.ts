@@ -28,7 +28,7 @@ export function useDemandSurface(dataset: UrbanDataset | null, options: SurfaceO
       const v2 = await probeV2();
       if (cancelled) return;
       if (!v2) {
-        setState({ status: v1 ? "ready" : "loading", source: "v1-grid", surface: null, cells: [], error: null });
+        setState({ status: "loading", source: "v1-grid", surface: null, cells: [], error: null });
         return;
       }
       try {
@@ -41,7 +41,7 @@ export function useDemandSurface(dataset: UrbanDataset | null, options: SurfaceO
     return () => {
       cancelled = true;
     };
-  }, [dataset, key, token, v1]);
+  }, [dataset, key, token]);
   const fallbackCells = useMemo<HeatCell[]>(() => (v1 ? v1.cells.map((c) => ({ id: c.id, lon: c.lon, lat: c.lat, value: c.score })) : []), [v1]);
   const out = state.source === "v1-grid" ? { ...state, status: v1 ? ("ready" as const) : ("loading" as const), cells: fallbackCells } : state;
   return { ...out, retry: () => setToken((t) => t + 1) };
