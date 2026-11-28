@@ -1,6 +1,6 @@
 # Bangkok study areas
 
-The integration branch is `integration/citysight-v2`. Codex 1 owns provider acquisition, persistence, geographical rate limits and topology. Codex 2 owns the browser, planner and hosted release. The current production pilot remains available during development.
+The integration branch is `integration-citysight-v2`. Git reserves the requested `integration/` prefix because the published `integration` branch already exists. Codex 1 owns provider acquisition, persistence, geographical rate limits and topology. Codex 2 owns the browser, planner and hosted release. The current production pilot remains available during development.
 
 The shared TypeScript response is `StudyAreaSnapshot` in `src/lib/study-area.ts`. The browser reads `GET /api/areas/resolve?bbox=west,south,east,north`. A successful response pairs a real UrbanDataset with matching compact pedestrian topology or an explicit null when walking is unavailable. Both geographical components use the requested WGS84 rectangle. An opaque, immutable snapshotId identifies the exact observations, source timestamps, topology and policy in the response. Application code must check the selected rectangle and ignore superseded responses. No client-supplied provider URL, credential or refresh switch is accepted.
 
