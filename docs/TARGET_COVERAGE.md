@@ -37,3 +37,7 @@ The following local calculations used the genuine stored Siam–Chula snapshot (
 | Walking, movable | 80% | 39.16% | 18 | 147,500 | Target infeasible on candidates |
 
 For a local repeat, save the actual UrbanDataset and the corresponding compact network JSON. Use `npx --no-install tsx tests/optimization/target-audit.ts dataset.json network.json`. It also checks a 100% target in both policies and distance models. Later snapshot and model epochs can change the demand distribution.
+
+## Corrective release audit
+
+The target response now includes the relaxed coverage ceiling and the specific certificate when available. For unreachable targets, the engine first seeks the best coverage found and then tries to use fewer additions for that coverage. In bounded fixed-bin cases it can certify the minimum count for complete coverage of the attainable union. Opt-in exact evaluation includes positive uncovered-cell diagnoses and both the sampled-site union and the union extended to any manually submitted positions. On the reproduced 100% pilot target the corrected solver uses 49 additions to cover the same 839 cells as the original 62. [Reproduction, method and per-cell evidence](audits/coverage-gap/README.md)

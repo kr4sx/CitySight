@@ -39,6 +39,11 @@ export function nearest(p: Coordinate, a: Coordinate, b: Coordinate) {
 }
 export class Work {
   private counts = { distance: 0, route: 0, search: 0, kernel: 0, sample: 0 };
+  // Generation can return the best completed step before consuming the budget
+  // needed to exactly evaluate and explain its output.
+  get searchNearlySpent() {
+    return this.counts.search > 35e6 || this.counts.distance > 8e6 || this.counts.route > 12e6;
+  }
   get kernelVisits() {
     return this.counts.kernel;
   }

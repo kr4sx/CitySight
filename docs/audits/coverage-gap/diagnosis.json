@@ -1,0 +1,110 @@
+{
+  "snapshotId": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+  "scenario": {
+    "targetCoveragePct": 100,
+    "coverageRadiusM": 150,
+    "surface": {
+      "method": "gaussian",
+      "weights": {
+        "complaint": 0.4,
+        "food": 0.25,
+        "market": 0.15,
+        "retail": 0.1,
+        "transit": 0.1
+      },
+      "bandwidthM": 75
+    },
+    "distance": {
+      "mode": "straight_line"
+    },
+    "policy": {
+      "mode": "add",
+      "budgetTHB": 1500000,
+      "installationCostTHB": 7500,
+      "maxNewBins": 100
+    }
+  },
+  "sources": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T13:24:57.786Z",
+      "recordCount": 1561,
+      "attribution": "© OpenStreetMap contributors (ODbL)",
+      "note": "osm-map"
+    },
+    {
+      "id": "traffy",
+      "name": "Traffy Fondue",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T13:25:15.165Z",
+      "recordCount": 32,
+      "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+      "note": "Up to 3,000 recent Pathum Wan reports, classified and filtered by coordinates; incomplete sample."
+    }
+  ],
+  "candidates": 531,
+  "cells": 957,
+  "positiveCells": 946,
+  "coverablePositiveCells": 839,
+  "uncoveredPositiveCells": 107,
+  "totalDemand": 24.219632861446193,
+  "uncoveredDemand": 1.4975620965095686,
+  "partition": {
+    "outside_candidate_radius": 1.4975620965095697
+  },
+  "withinRadiusOfExcludedGeometry": 107,
+  "withinRadiusOfRelaxedWay": 14,
+  "independentUpperBoundPct": 93.81674319723712,
+  "reportedCoveragePct": 93.81674319723712,
+  "correctedCoveragePct": 93.81674319723712,
+  "oldZeroExclusiveAdditions": [
+    "new:2",
+    "new:17",
+    "new:25",
+    "new:33"
+  ],
+  "reported": {
+    "count": 67,
+    "totalTHB": 465000,
+    "metrics": {
+      "coveragePct": 93.81674319723712,
+      "improvementPP": 76.89796659025544,
+      "reachableDemandPct": 100,
+      "weightedMeanDistanceM": 86.67162519522502,
+      "uncoveredHighDemandCells": 6,
+      "overlappingDemand": 17.086260756654752,
+      "overlappingDemandPct": 70.54715013394511
+    }
+  },
+  "corrected": {
+    "count": 54,
+    "totalTHB": 367500,
+    "metrics": {
+      "coveragePct": 93.81674319723712,
+      "improvementPP": 76.89796659025544,
+      "reachableDemandPct": 100,
+      "weightedMeanDistanceM": 90.0769709705312,
+      "uncoveredHighDemandCells": 6,
+      "overlappingDemand": 14.672967432798602,
+      "overlappingDemandPct": 60.582947382970595
+    },
+    "target": {
+      "requestedPct": 100,
+      "achievedPct": 93.81674319723712,
+      "fallbackMinimumCertified": true,
+      "certificate": "site_union",
+      "upperBoundPct": 93.81674319723712,
+      "baselinePct": 16.918776606981677,
+      "status": "infeasible_on_candidates",
+      "lowerBoundNewBins": 7,
+      "retained": 5,
+      "relocated": 0,
+      "installed": 49,
+      "installationTHB": 367500,
+      "relocationTHB": 0,
+      "totalTHB": 367500
+    }
+  }
+}

@@ -219,5 +219,52 @@ export function routing(
       );
     });
   }
-  return { network, snap, distances, targetDistances };
+  // One shortest-path tree for all candidate sources. Include interior-to-interior
+  // travel on the same edge; a path via either endpoint may be substantially longer.
+  function nearestSources(origins: Point[], targets: Point[]) {
+    if (!origins.length) return targets.map(() => Infinity);
+    if (options.mode === "straight_line") {
+      work.add("distance", origins.length * targets.length);
+      return targets.map(p => {
+        let best = Infinity;
+        for (const other of origins) best = Math.min(best, distance(p, other));
+        return best;
+      });
+    }
+    const costs = new Float64Array(adj.length).fill(Infinity);
+    const sourcesByEdge = new Map<Edge, Snap[]>();
+    const heap = new Queue();
+    function update(node: number, d: number) {
+      if (d < costs[node]) {
+        costs[node] = d;
+        heap.push([d, node]);
+      }
+    }
+    for (const point of origins) {
+      const from = snap(point);
+      if (!from) continue;
+      const bucket = sourcesByEdge.get(from.e) ?? [];
+      bucket.push(from);
+      sourcesByEdge.set(from.e, bucket);
+      update(from.e.u, from.d + from.t * from.e.len);
+      update(from.e.v, from.d + (1 - from.t) * from.e.len);
+    }
+    for (let item = heap.pop(); item; item = heap.pop()) {
+      const [d,node] = item;
+      work.add("route");
+      if (costs[node] !== d) continue;
+      work.add("route", adj[node].length);
+      for (const [next,len] of adj[node]) update(next, d + len);
+    }
+    return targets.map(p => {
+      const to = snap(p);
+      if (!to) return Infinity;
+      let best = Math.min(costs[to.e.u] + to.t * to.e.len, costs[to.e.v] + (1-to.t) * to.e.len);
+      const local = sourcesByEdge.get(to.e) ?? [];
+      work.add("distance", local.length);
+      for (const from of local) best = Math.min(best, from.d + Math.abs(from.t-to.t)*to.e.len);
+      return best + to.d;
+    });
+  }
+  return { network, snap, distances, targetDistances, nearestSources };
 }

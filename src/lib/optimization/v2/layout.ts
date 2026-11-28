@@ -1,3 +1,4 @@
+import { diagnoseCoverage } from "./diagnostics";
 import type { Context } from "./context";
 import type {
   LayoutBin,
@@ -190,7 +191,7 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
   const total = installation + relocation,
     budget = Math.round(policy.budgetTHB * 100);
   if (total > budget) issue("budget", [], "Layout exceeds budget.");
-  return {
+  const evaluation: LayoutEvaluation = {
     layout: result,
     issues,
     feasible: !issues.some((i) => i.severity === "error"),
@@ -206,4 +207,6 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
       utilizationPct: budget ? (100 * total) / budget : null,
     },
   };
+  if (c.scenario.coverageDiagnostics) evaluation.coverageDiagnostics = diagnoseCoverage(c, evaluation);
+  return evaluation;
 }

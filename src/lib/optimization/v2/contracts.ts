@@ -39,6 +39,7 @@ export type LayoutPolicy =
 
 export interface PlanningScenario {
   targetCoveragePct?: number;
+  coverageDiagnostics?: boolean;
   surface?: SurfaceOptions;
   distance: DistanceOptions;
   policy: LayoutPolicy;
@@ -133,7 +134,24 @@ export interface LayoutMetrics {
   overlappingDemandPct: number | null;
 }
 
+export type CoverageGapReason = "unsupported_snap" | "no_candidates" | "disconnected" | "outside_candidate_radius"
+  | "original_only" | "separation" | "installation_limit" | "budget_limit" | "available_site";
+export interface CoverageGap {
+  reason: CoverageGapReason;
+  nearestCandidateDistanceM: number | null;
+  candidateCanCover: boolean;
+  eligibleAfterSeparation: boolean;
+  screenedWayNearby: boolean;
+}
+export interface CoverageDiagnostics {
+  screenedUpperBoundPct: number | null;
+  upperBoundPct: number | null;
+  candidateCount: number;
+  uncoveredDemand: number;
+  causes: Partial<Record<CoverageGapReason, number>>;
+}
 export interface LayoutEvaluation {
+  coverageDiagnostics?: CoverageDiagnostics;
   highDemandThreshold: number | null;
   layout: EvaluatedBin[];
   feasible: boolean;
@@ -141,11 +159,14 @@ export interface LayoutEvaluation {
   costs: { installationTHB: number; relocationTHB: number; totalTHB: number; budgetTHB: number; utilizationPct: number | null };
   baseline: LayoutMetrics;
   metrics: LayoutMetrics;
-  cells: { id: string; distanceM: number | null; covered: boolean | null; coveringBins: number; status: "reachable" | "unreachable" | "unsupported" }[];
+  cells: { id: string; gap?: CoverageGap; distanceM: number | null; covered: boolean | null; coveringBins: number; status: "reachable" | "unreachable" | "unsupported" }[];
 }
 
 export interface TargetCoverageResult {
   requestedPct: number;
+  upperBoundPct?: number | null;
+  fallbackMinimumCertified?: boolean;
+  certificate?: "site_union" | "budget_bound" | "installation_bound" | null;
   achievedPct: number | null;
   baselinePct: number | null;
   status: "met" | "infeasible_on_candidates" | "heuristic_shortfall" | "undefined";
@@ -168,7 +189,7 @@ export type PlanningResponse = BaseResponse & (
   | { operation: "demand"; surface: DemandSurface }
   | { operation: "prepare"; surface: DemandSurface; network: NetworkSummary; candidates: CandidateSite[] }
   | { operation: "generate"; surface: DemandSurface; network: NetworkSummary; evaluation: LayoutEvaluation;
-      plan: { target?: TargetCoverageResult; method: string; requestedTotal: number | null; achievedTotal: number; stopReason: "target_reached" | "no_marginal_gain" | "constraints" | "routing_unsupported" } }
+      plan: { target?: TargetCoverageResult; method: string; requestedTotal: number | null; achievedTotal: number; stopReason: "target_reached" | "no_marginal_gain" | "constraints" | "routing_unsupported" | "budget_exhausted" | "installation_limit" | "work_limit" | "no_eligible_sites" | "step_limit" } }
   | { operation: "evaluate"; network: NetworkSummary; evaluation: LayoutEvaluation }
   | { operation: "compare"; alternatives: { id: string; network: NetworkSummary; evaluation: LayoutEvaluation }[];
       /** One record per alternative after the first, which is the comparison reference. */

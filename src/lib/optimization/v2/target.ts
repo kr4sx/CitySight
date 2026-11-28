@@ -22,13 +22,16 @@ export function coveredMass(c: Context, counts: Counts) {
 export interface TargetBounds {
   lowerBound: number;
   impossible: boolean;
+  upperBoundPct: number | null;
+  fallbackMinimumCertified?: boolean;
+  certificate: NonNullable<TargetCoverageResult["certificate"]> | null;
 }
 
 export function targetBounds(
   c: Context, baseline: Counts, required: number, sites: LayoutBin[], memberships: Memberships,
 ): TargetBounds {
   const baselineMass = coveredMass(c, baseline);
-  if (reaches(baselineMass, required)) return { lowerBound: 0, impossible: false };
+
   const union = baseline.slice();
   let largestGain = 0;
   for (const site of sites) {
@@ -52,11 +55,13 @@ export function targetBounds(
   const lowerBound = ratio === Infinity ? 151 : Math.min(151, Math.max(0, Math.ceil(ratio - tolerance) - movable));
   const installLimit = p.mode === "ideal" ? p.totalBins : p.maxNewBins;
   const affordable = Math.floor(Math.round(p.budgetTHB * 100) / Math.round(p.installationCostTHB * 100));
-  return {
-    lowerBound,
-    impossible: !reaches(coveredMass(c, union), required)
-      || lowerBound > Math.min(installLimit, affordable, 150 - c.g.existing.length),
-  };
+  const unionMass = coveredMass(c, union);
+  const certificate = !reaches(unionMass,required) ? "site_union"
+    : lowerBound > Math.min(installLimit, 150 - c.g.existing.length) ? "installation_bound"
+    : lowerBound > affordable ? "budget_bound" : null;
+  return {lowerBound, impossible: certificate !== null, certificate,
+    upperBoundPct: c.model.scenarioTotal ? 100 * unionMass / c.model.scenarioTotal : null};
+
 }
 
 export function targetResult(c: Context, evaluation: LayoutEvaluation, bounds: TargetBounds): TargetCoverageResult {
@@ -66,7 +71,7 @@ export function targetResult(c: Context, evaluation: LayoutEvaluation, bounds: T
   const known = achievedPct !== null;
   const met = known && evaluation.feasible && reaches(achievedPct, requestedPct);
   return {
-    requestedPct, achievedPct,
+    requestedPct, achievedPct, fallbackMinimumCertified: !met && evaluation.feasible && bounds.fallbackMinimumCertified === true, certificate: known && !met ? bounds.certificate : null, upperBoundPct: bounds.upperBoundPct,
     // A known, positive surface with an empty observed inventory has zero mapped coverage.
     baselinePct: known ? evaluation.baseline.coveragePct ?? 0 : null,
     status: !known ? "undefined" : met ? "met" : bounds.impossible ? "infeasible_on_candidates" : "heuristic_shortfall",

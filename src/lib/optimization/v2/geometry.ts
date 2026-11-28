@@ -219,5 +219,30 @@ export function geometry(
     }
     return best;
   }
-  return { plane, existing, ways, tags, sites, placement };
+  let rejected: Buckets<Segment> | undefined;
+  function screenedWayNearby(p: Point, radius: number) {
+    // Proximity is evidence of screening only. It does not establish that the
+    // excluded facility would be installable or cover this cell on foot.
+    if (!rejected) {
+      rejected = new Buckets<Segment>(96);
+      for (const w of d.ways) {
+        if (unavailable.has(w.source) || w.walkable && siteClasses.has(w.highway) &&
+          !blockedWays.has(w.id) && tags.get(w.id)?.pedestrianAccess !== "restricted") continue;
+        for (let i = 1; i < w.coordinates.length; ++i) {
+          const s = clip({a:plane.project(w.coordinates[i-1]), b:plane.project(w.coordinates[i])}, plane.width, plane.height);
+          if (s) indexSegment(rejected, s, plane, work);
+        }
+      }
+    }
+    for (const node of blockedNodes.query(p, radius)) {
+      work.add("distance");
+      if (distance(p,node) <= radius) return true;
+    }
+    for (const s of rejected.query(p,radius)) {
+      work.add("distance");
+      if (nearest(p,s.a,s.b).d <= radius) return true;
+    }
+    return false;
+  }
+  return { plane, existing, ways, tags, sites, placement, screenedWayNearby };
 }

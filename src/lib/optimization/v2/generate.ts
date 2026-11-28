@@ -1,4 +1,5 @@
-import { coveredMass, reaches, requiredMass, targetBounds } from "./target";
+import { compactFullUnion, reCover } from "./re-cover";
+import { coveredMass, reaches, requiredMass, targetBounds, type TargetBounds } from "./target";
 import type { Context } from "./context";
 import type { LayoutBin, PlanningResponse } from "./contracts";
 type Plan = Extract<PlanningResponse, { operation: "generate" }>["plan"];
@@ -58,13 +59,14 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
     installed = 0,
     reason: Plan["stopReason"] = "constraints",
     serial = 0;
-  let bounds = { lowerBound: 0, impossible: false };
+  let bounds: TargetBounds = { lowerBound: 0, impossible: false, upperBoundPct: null, certificate: null };
   if (c.routes.network.status === "unsupported") reason = "routing_unsupported";
   else {
     layout.forEach((b) => adjust(b, 1));
     if (required !== null && c.model.scenarioTotal > 0 && (p.mode !== "relocate" || allowMoves))
       bounds = targetBounds(c, counts, required, sites, memberships);
     for (let step = 0; step < stepCap; step++) {
+      if (c.work.searchNearlySpent) { reason = "work_limit"; break; }
       const covered = required === null ? 0 : coveredMass(c, counts);
       if (required !== null && (c.model.scenarioTotal === 0 || reaches(covered, required))) break;
       const movable =
@@ -78,7 +80,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
               .filter((i) => i >= 0)
           : [];
       let best: Choice | undefined;
-      let zero = false;
+      let zero = false, budgetBlocked = false, truncated = false;
       for (const at of [-1, ...movable]) {
         const old = layout[at];
         if (
@@ -94,6 +96,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
             if (!counts[j]) lost += cells[j].demand;
         }
         for (const s of sites) {
+          if (c.work.searchNearlySpent) { truncated = true; break; }
           c.work.add("search");
           if (
             !c.inArea(s) || !allowed(s) ||
@@ -105,7 +108,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
           const b: LayoutBin = old ? { ...old, coordinate: s.coordinate } : s;
           if (old && c.metric(b.coordinate, old.coordinate) <= 0.01) continue;
           const delta = c.cost(b) - (old ? c.cost(old) : 0);
-          if (spent + delta > budget) continue;
+          if (spent + delta > budget) { budgetBlocked = true; continue; }
           c.work.add("search", layout.length);
           if (
             layout.some(
@@ -140,15 +143,20 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
                   price <=
               budget;
           }
-          const reusesBin = required !== null && old !== undefined;
+          const reusesBin = required !== null && !bounds.impossible && old !== undefined;
           const merit = required === null ? gain : Math.min(gain, required - covered);
           const choice = { at, b, merit, delta, reserved, reusesBin };
           if (prefer(choice, best, required !== null)) best = choice;
         }
         if (old) adjust(old, 1);
+        if (truncated) break;
       }
+      if (truncated) { reason = "work_limit"; break; }
       if (!best) {
-        reason = zero ? "no_marginal_gain" : "constraints";
+        reason = !c.g.sites.length && !ideal ? "no_eligible_sites"
+          : layout.length >= 150 || (!ideal && installed >= countLimit) ? "installation_limit"
+          : budgetBlocked && budget - spent < price ? "budget_exhausted"
+          : zero ? "no_marginal_gain" : "constraints";
         break;
       }
       const { at, b, delta } = best;
@@ -166,8 +174,20 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
       }
       adjust(b, 1);
       spent += delta;
+      if (step+1 === stepCap) reason = !ideal && installed >= countLimit ? "installation_limit" : "step_limit";
     }
-    if (required !== null && c.model.scenarioTotal > 0 && reaches(coveredMass(c, counts), required)) {
+    if (required !== null && c.model.scenarioTotal > 0) {
+      const attained = coveredMass(c, counts);
+      const met = reaches(attained, required);
+      const sufficient = (mass: number) => met ? reaches(mass, required) : mass >= attained;
+      if (!met && !c.work.searchNearlySpent && layout.length > c.g.existing.length + 1) {
+        const alternate = reCover(c, layout, counts, memberships);
+        if (alternate) {
+          layout.splice(0,layout.length,...alternate);
+          counts.fill(0);
+          layout.forEach(b => adjust(b,1));
+        }
+      }
       // Delete redundant new installations, then try returning charged relocations home.
       // Each accepted change monotonically reduces (installation count, expenditure).
       let changed: boolean;
@@ -177,7 +197,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
           const b = layout[i];
           if (b.existingBinId) continue;
           adjust(b, -1);
-          if (reaches(coveredMass(c, counts), required)) {
+          if (sufficient(coveredMass(c, counts))) {
             layout.splice(i, 1);
             changed = true;
           } else adjust(b, 1);
@@ -190,7 +210,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
           if (invalid) continue;
           adjust(b, -1);
           adjust(original, 1);
-          if (reaches(coveredMass(c, counts), required)) {
+          if (sufficient(coveredMass(c, counts))) {
             layout[i] = original;
             changed = true;
           } else {
@@ -199,8 +219,18 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
           }
         }
       } while (changed);
-      reason = "target_reached";
-    } else if (required === null && (ideal ? layout.length : installed) === countLimit)
+      if (!c.work.searchNearlySpent && (!met && bounds.certificate === "site_union" || targetPct === 100)) {
+        const compact = compactFullUnion(c,layout,counts,memberships);
+        if (compact) {
+          bounds.fallbackMinimumCertified = !met && compact.proven;
+          layout.splice(0, layout.length, ...compact.layout);
+          counts.fill(0);
+          layout.forEach(b => adjust(b, 1));
+        }
+      }
+      if (met) reason = "target_reached";
+      else if (!ideal && countLimit === 0 && reason === "constraints") reason = "installation_limit";
+    } else if (required === null && ideal && layout.length === countLimit)
       reason = "target_reached";
   }
   const plan: Plan = {
@@ -233,7 +263,7 @@ export function generate(c: Context) {
   };
   const primary = search(c, memberships, true);
   const target = c.scenario.targetCoveragePct;
-  if (target === undefined || c.scenario.policy.mode !== "relocate" ||
+  if (target === undefined || c.work.searchNearlySpent || c.scenario.policy.mode !== "relocate" ||
       !primary.layout.some(b => c.action(b) === "relocate")) return primary;
   const retained = search(c, memberships, false);
   const required = requiredMass(c.model.scenarioTotal, target);
