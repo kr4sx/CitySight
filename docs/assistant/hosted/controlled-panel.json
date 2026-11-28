@@ -1,0 +1,27 @@
+{
+  "mock": "Assistant model-turn stream; genuine application and engine",
+  "passed": [
+    "Grounded workspace inspection and non-overlay keyboard-accessible launcher",
+    "Actual prepared selection, landmark lookup and bounding rectangle",
+    "Sequential budget settings, generation and exact re-evaluation; card values match actual engine response",
+    "Real installation priorities",
+    "Selected-site advice from mapped evidence, saved report and real CSV download",
+    "Target objective, verified walking routes, movable existing bins and demand addition",
+    "Two actual optimisation runs, saved layouts and visible scenario comparison",
+    "Human confirmation and denial; exact cached action; unsigned acquisition blocked and no external acquisition issued",
+    "Changed confirmation parameters and stale tool calls after a real manual planner edit rejected without execution",
+    "Provider failure, cancellation and subsequent recovery",
+    "Mobile dark mode, Escape focus restoration, retained tab history"
+  ],
+  "snapshot": {
+    "area": "Siam–Chula pilot area, Bangkok",
+    "id": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+    "features": 410,
+    "streets": 1183
+  },
+  "engine": {
+    "coveragePct": 39.03745077393931,
+    "costTHB": 15000,
+    "layoutSize": 7
+  }
+}

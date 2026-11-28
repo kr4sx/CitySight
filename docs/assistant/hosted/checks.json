@@ -1,0 +1,14 @@
+{
+  "ordinaryTests": 129,
+  "passed": 129,
+  "skipped": 0,
+  "independentReleaseGates": 3,
+  "independentGatesPassed": 3,
+  "disposablePostGIS": true,
+  "disposablePostgREST": true,
+  "typecheck": "passed",
+  "nextProductionBuild": "passed",
+  "lockfileAuditKnownVulnerabilities": 0,
+  "liveBrowser": "Chromium",
+  "disabledBrowserRoutes": 6
+}

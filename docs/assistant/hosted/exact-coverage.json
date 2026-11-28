@@ -1,0 +1,10 @@
+{
+  "costTHB": 22500,
+  "coveragePct": 46.0759978896216,
+  "baselinePct": 16.918776606981677,
+  "actions": {
+    "retain": 5,
+    "install": 3,
+    "relocate": 0
+  }
+}

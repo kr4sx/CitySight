@@ -1,0 +1,258 @@
+{
+  "origin": "https://citysight-fiq4nhgwu-kris33814-1333.vercel.app",
+  "checks": [
+    "Pilot real records, paired topology and Gaussian heatmap",
+    "budget objective with fixed inventory",
+    "budget objective with movable inventory",
+    "target objective with fixed inventory",
+    "target objective with movable inventory",
+    "Manual relocation snapped to an eligible site and retained the observed identity",
+    "Walking, signed painting, exact reload and reopening target workspace with dark theme",
+    "Six dark-mode desktop pages, saved scenario comparison, provenance CSV, plan CSV and PDF",
+    "Mobile layout, confirmed area switch, area persisted through reload, independent planner settings and pilot reset",
+    "Six complete Bangkok acquisitions and one drawn subarea matched stored evidence"
+  ],
+  "dataCounts": {
+    "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9": {
+      "bbox": [
+        100.527,
+        13.738,
+        100.542,
+        13.751
+      ],
+      "points": 410,
+      "streets": 1183,
+      "sources": [
+        {
+          "id": "osm",
+          "status": "cached",
+          "count": 1561,
+          "retrieved": "2026-11-28T13:24:57.786Z"
+        },
+        {
+          "id": "traffy",
+          "status": "cached",
+          "count": 32,
+          "retrieved": "2026-11-28T13:25:15.165Z"
+        }
+      ],
+      "networkWays": 2281
+    },
+    "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1": {
+      "bbox": [
+        100.557,
+        13.733,
+        100.565,
+        13.741
+      ],
+      "points": 222,
+      "streets": 450,
+      "sources": [
+        {
+          "id": "osm",
+          "status": "cached",
+          "count": 670,
+          "retrieved": "2026-11-28T13:25:19.287Z"
+        },
+        {
+          "id": "traffy",
+          "status": "cached",
+          "count": 2,
+          "retrieved": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "networkWays": 1047
+    }
+  },
+  "storedAreas": [
+    {
+      "name": "Siam–Chula pilot area, Bangkok",
+      "bbox": [
+        100.527,
+        13.738,
+        100.542,
+        13.751
+      ],
+      "responseDecodedMs": 826,
+      "overviewMapReadyMs": 3028,
+      "snapshotId": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+      "points": 410,
+      "streets": 1183,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 1561,
+          "fetchedAt": "2026-11-28T13:24:57.786Z"
+        },
+        {
+          "id": "traffy",
+          "count": 32,
+          "fetchedAt": "2026-11-28T13:25:15.165Z"
+        }
+      ],
+      "routingWays": 2281
+    },
+    {
+      "name": "Asok",
+      "bbox": [
+        100.557,
+        13.733,
+        100.565,
+        13.741
+      ],
+      "responseDecodedMs": 303,
+      "overviewMapReadyMs": 1060,
+      "snapshotId": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+      "points": 222,
+      "streets": 450,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 670,
+          "fetchedAt": "2026-11-28T13:25:19.287Z"
+        },
+        {
+          "id": "traffy",
+          "count": 2,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 1047
+    },
+    {
+      "name": "Silom",
+      "bbox": [
+        100.529,
+        13.724,
+        100.537,
+        13.732
+      ],
+      "responseDecodedMs": 1718,
+      "overviewMapReadyMs": 2738,
+      "snapshotId": "e7a9d091a1bc474ad53cf381e29eb1b76051f6bcf80046cc1e29663c6e1ef5d8",
+      "points": 300,
+      "streets": 523,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 813,
+          "fetchedAt": "2026-11-28T13:26:29.119Z"
+        },
+        {
+          "id": "traffy",
+          "count": 10,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 1518
+    },
+    {
+      "name": "Chatuchak",
+      "bbox": [
+        100.548,
+        13.797,
+        100.556,
+        13.805
+      ],
+      "responseDecodedMs": 1124,
+      "overviewMapReadyMs": 2109,
+      "snapshotId": "ef2a10e78a0c96997cf9d54c6c762e01affaa06ecf454729bfe5e8b12f81fe0a",
+      "points": 72,
+      "streets": 424,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 496,
+          "fetchedAt": "2026-11-28T13:26:56.856Z"
+        },
+        {
+          "id": "traffy",
+          "count": 0,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 765
+    },
+    {
+      "name": "Custom rectangle near Ari",
+      "bbox": [
+        100.54018,
+        13.77531,
+        100.54692,
+        13.78163
+      ],
+      "responseDecodedMs": 910,
+      "overviewMapReadyMs": 1756,
+      "snapshotId": "9e2897174e689f00adee8fa1d268b52a168a8f817d6252f1aa22259ec7069e9c",
+      "points": 99,
+      "streets": 292,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 388,
+          "fetchedAt": "2026-11-28T13:27:00.415Z"
+        },
+        {
+          "id": "traffy",
+          "count": 3,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 732
+    },
+    {
+      "name": "Min Buri",
+      "bbox": [
+        100.727,
+        13.81,
+        100.735,
+        13.818
+      ],
+      "responseDecodedMs": 1174,
+      "overviewMapReadyMs": 2377,
+      "snapshotId": "82fc820f0933d85924c423a884dc297ac43a0ab0119c2c58ed1b6e049f86d58c",
+      "points": 24,
+      "streets": 223,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 246,
+          "fetchedAt": "2026-11-28T13:27:26.769Z"
+        },
+        {
+          "id": "traffy",
+          "count": 1,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 536
+    },
+    {
+      "name": "Hand-drawn subrectangle",
+      "bbox": [
+        100.728,
+        13.811,
+        100.734,
+        13.817
+      ],
+      "responseDecodedMs": 575,
+      "overviewMapReadyMs": 1455,
+      "snapshotId": "3acab79be62f6a15fd4f63e9dfeb0252ffe71ccbadfb59c25f157cf38c622c27",
+      "points": 15,
+      "streets": 119,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 134,
+          "fetchedAt": "2026-11-28T13:27:26.769Z"
+        },
+        {
+          "id": "traffy",
+          "count": 0,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 536
+    }
+  ]
+}

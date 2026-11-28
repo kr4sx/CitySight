@@ -1,0 +1,9 @@
+{
+  "dashboard": {
+    "mappedBins": 5,
+    "selectedId": "osm:node/6187323385",
+    "classicCostTHB": 15000,
+    "classicCoveragePct": 45.67522068345022,
+    "resetDeclined": true
+  }
+}

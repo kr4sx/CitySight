@@ -1,0 +1,22 @@
+{
+  "applicationCommitPrefix": "8abed2e7",
+  "turns": [
+    {
+      "message": "In the current planner, use grid demand with food weighted at 0.6. Leave the other factors unchanged and identify the highest demand cells.",
+      "state": "done",
+      "fallback": false,
+      "status": "Complete",
+      "answer": "The completed dashboard actions and their returned results are shown above.",
+      "actions": [
+        {
+          "name": "planner_demand",
+          "ok": true
+        },
+        {
+          "name": "planner_demand",
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

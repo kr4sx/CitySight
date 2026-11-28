@@ -1,0 +1,19 @@
+{
+  "project": "citysight",
+  "ledger": "20261128160756",
+  "sha256": "8279cc15c6d17894675a253de11d52b7d757d15519fd277ada9cb6cec9a0be25",
+  "rls_tables": 3,
+  "restricted_rpcs": 4,
+  "usage": {
+    "modelCalls": 0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "settledCalls": 0,
+    "anomalousCalls": 0,
+    "settledNanoUSD": 0,
+    "accountedNanoUSD": 0,
+    "allowanceNanoUSD": 5000000000,
+    "unresolvedNanoUSD": 0,
+    "pricingReviewRequired": false
+  }
+}

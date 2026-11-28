@@ -1,0 +1,32 @@
+[
+  {
+    "message": "Use the current study area. Set the maximum number of new bins to 3 with a budget of 22500 baht. Generate the budget-constrained layout and show coverage and total cost.",
+    "state": "done",
+    "fallback": false,
+    "status": "Complete",
+    "answer": "The mapped baseline covers 16.918776606981677%. Modelled coverage is 46.0759978896216%. Evaluated expenditure is THB 22500. The evaluated layout includes 3 new, 5 retained and 0 relocated bins. Proposed sites require field verification.",
+    "actions": [
+      {
+        "name": "planner_settings",
+        "ok": true
+      },
+      {
+        "name": "planner_generate",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "message": "Which bin should we install first, and why? Use the evaluated installation priorities for the current plan.",
+    "state": "done",
+    "fallback": false,
+    "status": "Complete",
+    "answer": "Through installation rank 1, the evaluated phase costs THB 7500 and covers 30.446980722366032% of modelled demand. The installation table identifies the sites and their field checks.",
+    "actions": [
+      {
+        "name": "planner_priorities",
+        "ok": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "applicationCommitPrefix": "e9fa1120",
+  "turns": [
+    {
+      "message": "Use the exact Bangkok study rectangle [100.4970, 13.7190, 100.4990, 13.7210]. Check storage first; if this area is missing, ask me for confirmation, acquire it, select it and show its source counts.",
+      "state": "done",
+      "fallback": false,
+      "status": "Complete",
+      "answer": "The completed dashboard actions and their returned results are shown above.",
+      "actions": [
+        {
+          "name": "area_check",
+          "ok": true
+        },
+        {
+          "name": "area_acquire",
+          "ok": true
+        },
+        {
+          "name": "area_sources",
+          "ok": true
+        },
+        {
+          "name": "area_navigate",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "snapshot": {
+    "snapshotId": "26af650fe1e46be54a52fe9f5f4719a216e7de1d32cc564f13a1a00b0bff9ab5",
+    "bbox": [
+      100.497,
+      13.719,
+      100.499,
+      13.721
+    ],
+    "points": 2,
+    "streets": 14,
+    "sources": [
+      {
+        "id": "osm",
+        "recordCount": 16,
+        "fetchedAt": "2026-11-28T16:27:17.895Z",
+        "attribution": "© OpenStreetMap contributors (ODbL)"
+      },
+      {
+        "id": "traffy",
+        "recordCount": 0,
+        "fetchedAt": "2026-11-28T16:27:11.687Z",
+        "attribution": "Traffy Fondue and Bangkok Metropolitan Administration"
+      }
+    ],
+    "confirmed": 1
+  }
+}

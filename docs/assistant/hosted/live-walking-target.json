@@ -1,0 +1,19 @@
+[
+  {
+    "message": "Aim for 50% walking coverage with existing bins fixed. Allow up to five new installations. Generate the layout and explain the target status.",
+    "state": "done",
+    "fallback": false,
+    "status": "Complete",
+    "answer": "The mapped baseline covers 1.6512263111476277%. Modelled coverage is 20.021196068176987%. Evaluated expenditure is THB 37500. The evaluated layout includes 5 new, 5 retained and 0 relocated bins. The requested target is 50%. The screened-site coverage upper bound is 50.29651211890973%. The installation lower bound exceeds the permitted installation count. Proposed sites require field verification.",
+    "actions": [
+      {
+        "name": "planner_settings",
+        "ok": true
+      },
+      {
+        "name": "planner_generate",
+        "ok": true
+      }
+    ]
+  }
+]

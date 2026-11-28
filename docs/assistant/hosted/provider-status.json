@@ -1,0 +1,39 @@
+{
+  "checkedAt": "2026-11-28T16:32:45.693Z",
+  "preview": {
+    "id": "dpl_DDavC5aXUPqnz5hrgn1HLUboe3FK",
+    "url": "citysight-fiq4nhgwu-kris33814-1333.vercel.app",
+    "sha": "8abed2e762b7d9d8fbffcc306d5ca06974886039"
+  },
+  "anonymousPreviewStatus": 302,
+  "productionSha": "ee529f2508b6c6a83bdedcc7c3bc0ea1b1527dc7",
+  "productionAssistantStatus": 404,
+  "supabaseMigration": "20261128160756",
+  "openAIKey": {
+    "scope": "project Preview",
+    "type": "sensitive"
+  },
+  "temporaryTestKeys": 0,
+  "usage": {
+    "modelCalls": 116,
+    "inputTokens": 562886,
+    "outputTokens": 5454,
+    "settledCalls": 116,
+    "anomalousCalls": 0,
+    "settledNanoUSD": 233880800,
+    "accountedNanoUSD": 233880800,
+    "allowanceNanoUSD": 5000000000,
+    "unresolvedNanoUSD": 0,
+    "pricingReviewRequired": false
+  },
+  "database": {
+    "active_work": 0,
+    "cron_jobs": 0,
+    "queued": 0,
+    "custom_snapshots": 6
+  },
+  "verifiedStoredArea": {
+    "snapshot_id": "26af650fe1e46be54a52fe9f5f4719a216e7de1d32cc564f13a1a00b0bff9ab5",
+    "payload_bytes": 19600
+  }
+}

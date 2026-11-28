@@ -1,5 +1,11 @@
 # CitySight integration status
 
+## Protected planning assistant, 28 November 2026
+
+The feature branch serves 40 dashboard tools on protected Vercel deployment `dpl_DDavC5aXUPqnz5hrgn1HLUboe3FK`, application commit `8abed2e762b7d9d8fbffcc306d5ca06974886039`. OpenAI, the hosted optimiser, confirmed acquisition, genuine cached data, six dashboard pages and the persistent USD 5 allowance have been exercised. The public site runs `ee529f2`. [Assistant preview and verification](assistant/RELEASE.md) · [Capability matrix](assistant/CAPABILITIES.md)
+
+## Combined V2 baseline
+
 The combined preview runs `2e730163a5929ca731f40912dd5b0a6a55ff8dab`. It includes the revised acquisition limits, installation priorities and site-specific bin recommendations. The public application serves `ee529f2508b6c6a83bdedcc7c3bc0ea1b1527dc7`. The hosted migration and browser acceptance passed, including a new Bangkok acquisition followed by quota-free reuse. [Combined preview](https://citysight-9c94g63lv-kris33814-1333.vercel.app/optimise) · [Public planner](https://citysight.vercel.app/optimise) · [Hosted results, capacity and screenshots](DEMO_ACQUISITION.md#hosted-acceptance-on-28-november-2026)
 
 ## Earlier integration milestones

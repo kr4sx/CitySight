@@ -1,0 +1,42 @@
+{
+  "applicationCommitPrefix": "8abed2e7",
+  "turns": [
+    {
+      "message": "Find Siam Paragon, then show the study rectangle for 500 metres around it. Do not acquire data.",
+      "state": "done",
+      "fallback": false,
+      "status": "Complete",
+      "answer": "The bounded planning turn has ended. The completed dashboard actions and their returned results are shown above.",
+      "actions": [
+        {
+          "name": "area_search",
+          "ok": true
+        },
+        {
+          "name": "area_radius",
+          "ok": true
+        },
+        {
+          "name": "area_select_cached",
+          "ok": true
+        },
+        {
+          "name": "area_search",
+          "ok": true
+        },
+        {
+          "name": "area_radius",
+          "ok": true
+        },
+        {
+          "name": "area_select_cached",
+          "ok": true
+        },
+        {
+          "name": "area_search",
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

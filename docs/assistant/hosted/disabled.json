@@ -1,0 +1,12 @@
+{
+  "pagesWithoutAssistant": [
+    "/",
+    "/analysis",
+    "/optimise",
+    "/scenarios",
+    "/reports",
+    "/data-sources"
+  ],
+  "turn": 404,
+  "places": 404
+}

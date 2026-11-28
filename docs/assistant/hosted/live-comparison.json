@@ -1,0 +1,43 @@
+{
+  "applicationCommitPrefix": "8abed2e7",
+  "turns": [
+    {
+      "message": "Compare budgets of 15000 and 30000 baht in this area. Keep other assumptions the same and save both alternatives.",
+      "state": "done",
+      "fallback": false,
+      "status": "Complete",
+      "answer": "Budget 15000 THB achieved 39.03745077393931% modelled coverage at THB 15000. Budget 30000 THB achieved 52.00460196825563% modelled coverage at THB 30000.",
+      "actions": [
+        {
+          "name": "scenario_run_comparison",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "message": "Open the report for the higher budget scenario and export its versioned site CSV.",
+      "state": "done",
+      "fallback": false,
+      "status": "Complete",
+      "answer": "The completed dashboard actions and their returned results are shown above.",
+      "actions": [
+        {
+          "name": "scenario_list",
+          "ok": true
+        },
+        {
+          "name": "scenario_report",
+          "ok": true
+        },
+        {
+          "name": "scenario_report",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "export": {
+    "bytes": 6261,
+    "format": "CSV"
+  }
+}
