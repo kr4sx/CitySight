@@ -74,7 +74,7 @@ export function ScenariosPage() {
               </article>;
             })}
           </section>
-          <div className="card mt-3 overflow-x-auto">
+          <div className="card relative mt-3 overflow-x-auto">
             <table className="w-full min-w-[1100px] text-left text-[13px]">
               <thead className="border-b border-line bg-ivory text-[11px] tracking-wide text-muted uppercase">
                 <tr>
