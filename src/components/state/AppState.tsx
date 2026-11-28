@@ -89,7 +89,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (box.success) selectBox(box.data);
     const classic = classicSettings.safeParse(s.v1Settings);
     if (classic.success) setV1Settings(classic.data);
-    if (Array.isArray(s.scenarios)) setScenarios(s.scenarios.filter(validScenario));
+    if (Array.isArray(s.scenarios)) {
+      setScenarios(s.scenarios.filter(validScenario).filter(record => USING_FIXTURE_API || !record.dataset.fixture));
+    }
     if (typeof s.selectedScenarioId === "string") selectScenario(s.selectedScenarioId);
     if (Object.keys(s).length) { markRestored(); setRestored(true); }
     setHydrated(true);
