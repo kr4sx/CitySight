@@ -12,7 +12,19 @@ export async function POST(request: Request) {
       throw new InputError("Initial acquisition is disabled on this deployment.",403);
     if (request.headers.get("origin") !== url.origin || request.headers.get("x-citysight-area-action") !== "initial")
       throw new InputError("Confirm the rectangle in CitySight to request its initial acquisition.",403);
-    if (request.body || url.search.length>100 || url.searchParams.size!==1) throw new InputError("Supply one bounding box.");
+    if (url.search.length>100 || url.searchParams.size!==1) throw new InputError("Supply one bounding box.");
+    if (Number(request.headers.get("content-length")) > 0) throw new InputError("Send the rectangle in the URL only.");
+    // Vercel supplies an empty ReadableStream on a bodyless POST.
+    if (request.body) {
+      const reader = request.body.getReader();
+      try {
+        const first = await reader.read();
+        if (!first.done) {
+          await reader.cancel();
+          throw new InputError("Send the rectangle in the URL only.");
+        }
+      } finally { reader.releaseLock(); }
+    }
     const bbox = parseArea(url.searchParams.get("bbox"));
     try { await resolveStudyArea(bbox); }
     catch (e) {
