@@ -16,6 +16,7 @@ export const editorSettings = z.object({
   targetCoveragePct: z.number().min(0).max(100).optional(), targetBudgetTHB: money.nullable().optional(),
   budgetTHB: money.nullable(), installCostTHB: money.positive(), relocationCostTHB: money,
   maxNewBins: z.number().int().min(0).max(150), totalBins: z.number().int().min(0).max(150).nullable(), fixedBinIds: strings.max(150),
+  minSeparationM: z.number().min(20).max(200).optional(),
   coverageRadiusM: z.number().min(1).max(1500), distanceMode: z.enum(["euclidean","network"]), accessibility: z.enum(["any","step_free"]),
   demand: z.object({ weights, method: z.enum(["grid","kde"]), bandwidthM: z.number().min(15).max(300).nullable(),
     adjustments: z.array(z.object({ id: z.string(), lon: z.number(), lat: z.number(), radiusM: z.number().min(15).max(500), delta: z.number().min(-5).max(5), profile: z.enum(["gaussian","flat"]) })).max(32) }),

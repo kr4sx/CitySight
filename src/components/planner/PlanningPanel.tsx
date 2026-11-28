@@ -1,5 +1,6 @@
 "use client";
 import type { Dispatch } from "react";
+import { useAssistantEnabled } from "../assistant/Enabled";
 import { Loader2, Sparkles } from "lucide-react";
 import type { DemandWeights, PlanningSettingsV2 } from "@/lib/contracts-v2";
 import { Button, Disclosure, NumberField, Segmented, Slider } from "../ui";
@@ -44,6 +45,7 @@ export function PlanningPanel({
   generationError: string | null;
   generateHeld: string | null;
 }) {
+  const assistantEnabled = useAssistantEnabled();
   const set = (patch: Partial<PlanningSettingsV2>) => dispatch({ type: "settings", patch });
   const w = settings.demand.weights;
   const preset = presetFor(w);
@@ -110,6 +112,7 @@ export function PlanningPanel({
 
         <Disclosure title="Coverage and distance" defaultOpen summary={`${settings.coverageRadiusM} m · ${settings.distanceMode === "network" ? "walking" : "straight-line"}`}>
           <Slider label="Coverage radius" min={25} max={600} step={5} value={settings.coverageRadiusM} onChange={(coverageRadiusM) => set({ coverageRadiusM })} format={(v) => `${v} m`} />
+          {(assistantEnabled || settings.minSeparationM !== undefined) && <Slider label="Minimum bin separation" min={20} max={200} step={1} value={settings.minSeparationM ?? 20} onChange={(minSeparationM) => set({ minSeparationM })} format={(v) => `${v} m`} />}
           <div>
             <p className="field-label mb-1">Distance</p>
             <Segmented

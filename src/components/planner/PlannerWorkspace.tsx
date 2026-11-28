@@ -8,7 +8,7 @@ import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
 import { useTheme } from "../shell/ThemeToggle";
 import { useAreaPreference } from "../state/preferences";
 import { useAppState } from "../state/AppState";
-import { stampDataset, type SavedV2, type ReportRow } from "../state/scenarios";
+import { buildSnapshot } from "./snapshot";
 import { BinMap, type Appearance } from "../map/BinMap";
 import { DataLayers, attributionFor, DEFAULT_VISIBILITY, STREET_CLASSES } from "../map/layers";
 import { HeatLegend } from "../map/MapControls";
@@ -19,7 +19,10 @@ import { formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, 
 import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseGates";
 import { MAX_ADJUSTMENTS, walkingEligible, type CompactNetwork, type PlannerBin, type PlannerResult } from "./api-v2";
 import { usePlanner } from "./usePlanner";
-import { isModified, wireRecommended, resultStatus, type EditBin, type PlannerAction, type PlannerState } from "./state";
+import { useAssistantEnabled } from "../assistant/Enabled";
+import { usePlannerAssistant } from "../assistant/planner-bridge";
+import { ScenarioPlannerBridge } from "../assistant/ScenarioBridge";
+import { isModified, resultStatus, type EditBin, type PlannerAction, type PlannerState } from "./state";
 import { InstallationPriorities, SiteDetails } from "./InstallationPriorities";
 import { PlannerOverlay, canDrag, dabAt } from "./PlannerOverlay";
 import { PlanningPanel } from "./PlanningPanel";
@@ -203,62 +206,6 @@ function BinInspector({ bin, edit, state, dispatch, onClose, map, candidates, on
 }
 
 /* ---------------------------------------------------------------------- save */
-function buildSnapshot(name: string, data: UrbanDataset, state: PlannerState, result: PlannerResult, fixture: boolean, validity: ReturnType<typeof recommendationValidity>): SavedV2 {
-  const e = result.evaluation, s = state.settings;
-  const byId = new Map(e.installation?.steps.map(step => [step.id,step]));
-  const rows: ReportRow[] = result.bins
-    .filter((b) => b.action !== "retain")
-    .map((b): ReportRow => ({ installation: byId.get(b.id), rank: b.rank, id: b.id, lon: b.lon, lat: b.lat, action: b.action, costTHB: b.costTHB, marginalDemandCovered: byId.has(b.id) ? byId.get(b.id)!.marginalPP * result.surface.scenarioTotal / 100 : null, coveredDemand: b.coveredDemand ?? null, exclusiveDemand: b.uniqueDemandCovered, siteStatus: "requires_field_verification", reasons: b.reasons, originalLon: b.originalLon, originalLat: b.originalLat }))
-    .sort((a,b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
-  const counts = { retain: 0, install: 0, relocate: 0 };
-  for (const b of e.layout) counts[b.action]++;
-  const warnings = [...result.warnings, ...validity.reasons.map((r) => "Not a valid recommendation: " + r), ...e.issues.map((i) => `${i.severity}: ${i.message}`)];
-  return {
-    kind: "v2",
-    id: `v2:${Date.now().toString(36)}`,
-    name,
-    savedAt: new Date().toISOString(),
-    dataset: stampDataset(data, fixture),
-    planningMode: s.mode,
-    distanceMode: s.distanceMode === "network" ? "walking" : "straight_line",
-    coverageRadiusM: s.coverageRadiusM,
-    manuallyModified: isModified(state),
-    modelVersion: "V2 engine (contract version 2)",
-    warnings: [...new Set(warnings)],
-    demand: { method: result.surface.method, bandwidthM: result.surface.bandwidthM, weights: result.surface.normalizedWeights, adjustments: s.demand.adjustments.length, observedTotal: result.surface.observedTotal, scenarioTotal: result.surface.scenarioTotal },
-    report: {
-      rows,
-      metrics: {
-        existingMappedBins: state.observed.length,
-        newInstallations: counts.install,
-        relocations: counts.relocate,
-        totalBins: e.layout.length,
-        totalCostTHB: e.costs.totalTHB,
-        budgetTHB: s.objective === "target" && s.targetBudgetTHB == null ? null : e.costs.budgetTHB,
-        baselineCoveragePct: e.baseline.coveragePct,
-        proposedCoveragePct: e.metrics.coveragePct,
-        coverageImprovementPP: e.metrics.improvementPP,
-        baselineMeanDistanceM: e.baseline.weightedMeanDistanceM,
-        proposedMeanDistanceM: e.metrics.weightedMeanDistanceM,
-        reachableDemandPct: e.metrics.reachableDemandPct,
-        baselineUncoveredHighDemandCells: e.baseline.uncoveredHighDemandCells,
-        proposedUncoveredHighDemandCells: e.metrics.uncoveredHighDemandCells,
-        feasible: e.feasible,
-      },
-    },
-    settings: structuredClone(s),
-    ...(result.plan?.target && !isModified(state) ? { targetSearch: result.plan.target } : {}),
-    evaluatedLayout: e.layout,
-    recommendedLayout: wireRecommended(state),
-    metrics: e.metrics,
-    baseline: e.baseline,
-    recommendationMetrics: result.recommendedEvaluation?.metrics ?? (state.recommended && !isModified(state) ? e.metrics : null),
-    costs: e.costs,
-    issues: e.issues,
-    network: result.network,
-  };
-}
-
 /* ---------------------------------------------------------------------- workspace */
 function ToolButton({ active, onClick, label, children, disabled }: { active: boolean; onClick: () => void; label: string; children: ReactNode; disabled?: boolean }) {
   return (
@@ -270,8 +217,9 @@ function ToolButton({ active, onClick, label, children, disabled }: { active: bo
 
 export function PlannerWorkspace({ data, network }: { data: UrbanDataset; network: CompactNetwork | null }) {
   const { fixture, saveScenario } = useAppState();
+  const assistantEnabled = useAssistantEnabled();
   const networkAvailable = walkingEligible(data, network);
-  const { state, dispatch, generate, retry, observed } = usePlanner(data, network);
+  const { state, dispatch, generate, generateForCurrent, retry, observed } = usePlanner(data, network);
   const [map, setMap] = useState<MLMap | null>(null);
   const [phase, setPhase] = useState<number | null>(null);
   const [tool, setTool] = useState<BrushTool>("select");
@@ -348,6 +296,30 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const editingHeld = placementHeld;
   const brushActive = tool !== "select";
 
+  const selectBin = (id: string) => {
+    const bin = state.layout.find(b => b.id === id);
+    if (!bin) return;
+    if (bin.kind === "new") setShowProposed(true); else setShowExisting(true);
+    setTool("select");
+    dispatch({ type:"select", id });
+    map?.easeTo({center:[bin.lon,bin.lat],duration:350});
+  };
+  usePlannerAssistant({
+    dataset:data,network,settings:s,state,dispatch,generateForCurrent,brush,tool,setBrush,setTool,
+    phase,setPhase,walkingReason,placementHeld,validity,inspection,selectBin,
+    selectCell:id=>{
+      const cell=cells.find(c=>c.id===id);
+      if(cell){
+        setClasses({...classes,[cell.classification]:true});
+        map?.easeTo({center:[cell.lon,cell.lat],duration:350});
+      }
+      setCellId(id);
+    },
+    showCandidates:()=>setShowCandidates(true),
+    showDemand:()=>{setShowHeat(true);setDemandView("scenario");},
+    showInspection:()=>setInspectorOpen(true),
+  });
+
   const legend = (
     <HeatLegend
       scale={heatScale}
@@ -372,7 +344,8 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const canSave = !!exactBasis;
 
   return (
-    <div className="cs-planner-page">
+    <div className="cs-planner-page" data-assistant-revision={assistantEnabled ? state.editSeq : undefined}>
+      <ScenarioPlannerBridge data={data} network={network} state={state} dispatch={dispatch}/>
     <div className="cs-planner">
       {/* header */}
       <header className="cs-work-header flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ivory px-4 py-3 sm:px-6">
@@ -578,13 +551,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
       {inspectorOpen && <CoverageInspection cells={cells} exact={inspection?.exact} error={inspection?.error} show={classes} setShow={setClasses} selected={selectedCell} onSelect={setCellId} walking={walking}/>}
       <InstallationPriorities phase={phase} setPhase={setPhase} evaluation={exactBasis?.evaluation} selected={state.selectedId} ideal={state.settings.mode === "ideal"}
         budget={state.settings.objective === "target" ? state.settings.targetBudgetTHB ?? null : state.settings.budgetTHB}
-        onSelect={id => {
-          const bin = state.layout.find(b => b.id === id);
-          if (!bin) return;
-          if (bin.kind === "new") setShowProposed(true); else setShowExisting(true);
-          setTool("select"); dispatch({ type: "select", id });
-          map?.easeTo({center:[bin.lon,bin.lat], duration:350});
-        }}/>
+        onSelect={selectBin}/>
       {/* selectable layout list */}
       <section className="border-t border-line bg-surface px-4 py-4 sm:px-6" aria-labelledby="layout-list">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

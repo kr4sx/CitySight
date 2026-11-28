@@ -90,6 +90,7 @@ export function toScenario(s: PlanningSettingsV2, observedBinIds: string[]): Pla
     distance: s.distanceMode === "network" ? { mode: "walking", profile: "pedestrian", maxSnapM: 35 } : { mode: "straight_line" },
     policy,
     coverageRadiusM: s.coverageRadiusM,
+    ...(s.minSeparationM === undefined ? {} : { minSeparationM: s.minSeparationM }),
   };
 }
 export function toWireLayout(layout: { id: string; lon: number; lat: number; existingBinId?: string }[]): LayoutBin[] {
@@ -244,6 +245,9 @@ export function demandSurface(dataset: UrbanDataset, surface: SurfaceOptions): P
     const r = await call<"demand">({ version: "2", operation: "demand", ...spatial, surface });
     return r.surface;
   });
+}
+export function preparePlan(inp: PlannerInputs, signal: AbortSignal) {
+  return call<"prepare">({version:"2", operation:"prepare", ...request(inp)}, signal);
 }
 function candidateSites(inp: PlannerInputs): Promise<ViewCandidate[]> {
   const s = inp.settings;

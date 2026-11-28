@@ -21,6 +21,7 @@ export interface EditBin {
 export interface Snapshot {
   layout: EditBin[];
   adjustments: DemandAdjustment[];
+  planner?: Pick<PlannerState, "settings" | "recommended" | "nextNewId">;
 }
 export interface PlannerState {
   settings: PlanningSettingsV2;
@@ -42,6 +43,8 @@ export interface PlannerState {
   selectedId: string | null;
   notice: string | null;
   nextNewId: number;
+  /** Transient acknowledgement of an assistant edit against a specific revision. */
+  appliedEditMark?: string;
 }
 export const HISTORY_LIMIT = 100;
 
@@ -85,6 +88,7 @@ export function initPlanner(observed: EditBin[], settings: PlanningSettingsV2 = 
 }
 
 export type PlannerAction =
+  | { type: "openSaved"; from: number; restored: PlannerState; result: PlannerResult }
   | { type: "settings"; patch: Partial<PlanningSettingsV2> }
   | { type: "demand"; patch: Partial<PlanningSettingsV2["demand"]> }
   | { type: "commitLayout"; layout: EditBin[]; select?: string | null; notice?: string | null }
@@ -104,9 +108,13 @@ export type PlannerAction =
   | { type: "generateSuccess"; from: number; result: PlannerResult }
   | { type: "generateFailure"; from: number; error: string }
   | { type: "select"; id: string | null }
-  | { type: "notice"; notice: string | null };
+  | { type: "notice"; notice: string | null }
+  | { type: "guardedEdit"; from: number; action: PlannerAction; mark: string };
 
 const snap = (s: PlannerState): Snapshot => ({ layout: s.layout, adjustments: s.settings.demand.adjustments });
+function fullSnap(s: PlannerState): Snapshot {
+  return {...snap(s), planner:{settings:s.settings, nextNewId:s.nextNewId, recommended:s.recommended ? {...s.recommended,result:undefined} : null}};
+}
 function pushEdit(s: PlannerState, next: Partial<PlannerState> & { layout?: EditBin[] }, adjustments?: DemandAdjustment[]): PlannerState {
   const past = [...s.past, snap(s)].slice(-HISTORY_LIMIT);
   const settings = adjustments ? { ...s.settings, demand: { ...s.settings.demand, adjustments } } : s.settings;
@@ -116,6 +124,13 @@ const sameLayout = (a: EditBin[], b: EditBin[]) => a.length === b.length && a.ev
 
 export function plannerReducer(s: PlannerState, a: PlannerAction): PlannerState {
   switch (a.type) {
+    case "guardedEdit":
+      return a.from !== s.editSeq ? s : { ...plannerReducer(s, a.action), appliedEditMark: a.mark };
+    case "openSaved": {
+      if (a.from !== s.editSeq) return s;
+      const seq = s.editSeq + 1;
+      return { ...a.restored, observed:s.observed, editSeq:seq, result:a.result, resultSeq:seq, past:[...s.past,fullSnap(s)].slice(-HISTORY_LIMIT), future:[], notice:"Saved layout opened and evaluated at its saved coordinates." };
+    }
     case "settings": {
       const settings = { ...s.settings, ...a.patch };
       if (a.patch.mode && a.patch.mode !== s.settings.mode) {
@@ -151,12 +166,12 @@ export function plannerReducer(s: PlannerState, a: PlannerAction): PlannerState 
     case "undo": {
       const prev = s.past[s.past.length - 1];
       if (!prev) return s;
-      return { ...s, layout: prev.layout, settings: { ...s.settings, demand: { ...s.settings.demand, adjustments: prev.adjustments } }, past: s.past.slice(0, -1), future: [snap(s), ...s.future].slice(0, HISTORY_LIMIT), editSeq: s.editSeq + 1, errorSeq: null };
+      return { ...s, ...prev.planner, layout: prev.layout, settings: prev.planner?.settings ?? { ...s.settings, demand: { ...s.settings.demand, adjustments: prev.adjustments } }, past: s.past.slice(0, -1), future: [prev.planner ? fullSnap(s) : snap(s), ...s.future].slice(0, HISTORY_LIMIT), editSeq: s.editSeq + 1, errorSeq: null };
     }
     case "redo": {
       const next = s.future[0];
       if (!next) return s;
-      return { ...s, layout: next.layout, settings: { ...s.settings, demand: { ...s.settings.demand, adjustments: next.adjustments } }, past: [...s.past, snap(s)].slice(-HISTORY_LIMIT), future: s.future.slice(1), editSeq: s.editSeq + 1, errorSeq: null };
+      return { ...s, ...next.planner, layout: next.layout, settings: next.planner?.settings ?? { ...s.settings, demand: { ...s.settings.demand, adjustments: next.adjustments } }, past: [...s.past, next.planner ? fullSnap(s) : snap(s)].slice(-HISTORY_LIMIT), future: s.future.slice(1), editSeq: s.editSeq + 1, errorSeq: null };
     }
     case "resetBin": {
       const bin = s.layout.find((b) => b.id === a.id);

@@ -83,6 +83,7 @@ export interface PlanningSettingsV2 {
   /** Relocation mode: ids of mapped bins (UrbanFeature.id) that must stay in place. */
   fixedBinIds: string[];
   coverageRadiusM: number;
+  minSeparationM?: number;
   distanceMode: DistanceMode;
   accessibility: AccessibilityProfile;
   demand: DemandModelSettings;

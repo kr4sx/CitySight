@@ -72,22 +72,30 @@ export function usePlanner(dataset: UrbanDataset, network: CompactNetwork | null
     return () => clearTimeout(timer);
   }, [editSeq, resultSeq, errorSeq, generatingFrom, inputs]);
 
-  const generate = useCallback(() => {
+  const generateForCurrent = useCallback(async (signal?: AbortSignal) => {
+    signal?.throwIfAborted();
     const s = latest.current;
     genAbort.current?.abort();
     evalAbort.current?.abort();
     inFlight.current = null;
     const ac = new AbortController();
     genAbort.current = ac;
+    const generationSignal = signal ? AbortSignal.any([signal, ac.signal]) : ac.signal;
     const from = s.editSeq;
     dispatch({ type: "generateStart" });
-    generatePlan(inputs(s), ac.signal)
-      .then((result) => mounted.current && dispatch({ type: "generateSuccess", from, result }))
-      .catch((e) => {
-        if (!isAbort(e) && mounted.current) dispatch({ type: "generateFailure", from, error: describeError(e) });
-      });
+    try {
+      const result = await generatePlan(inputs(s), generationSignal);
+      generationSignal.throwIfAborted();
+      if (!mounted.current) throw new Error("The planner closed during optimisation.");
+      dispatch({ type: "generateSuccess", from, result });
+      return result;
+    } catch (error) {
+      if (mounted.current && genAbort.current === ac)
+        dispatch({ type: "generateFailure", from, error: generationSignal.aborted ? "Generation cancelled." : describeError(error) });
+      throw error;
+    }
   }, [inputs]);
-
+  const generate = useCallback(() => { void generateForCurrent().catch(() => {}); }, [generateForCurrent]);
   const retry = useCallback(() => dispatch({ type: "retry" }), []);
-  return { state, dispatch, generate, retry, observed };
+  return { state, dispatch, generate, generateForCurrent, retry, observed };
 }
