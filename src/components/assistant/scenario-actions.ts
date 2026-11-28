@@ -18,6 +18,14 @@ export interface ScenarioEditor {
   snapshotId:string;
 }
 
+export function checkedSavedRevision(list:SavedScenario[], id:string, savedAt:string, snapshotId:string|null, bbox:number[]) {
+  const saved=list.find(s=>s.id===id);
+  if(!saved || saved.savedAt!==savedAt) throw new Error("The specified saved revision is unavailable. List current plans and review the intended record.");
+  if(!snapshotId || saved.dataset.snapshotId!==snapshotId || saved.dataset.bbox.join(",")!==bbox.join(","))
+    throw new Error("This change requires the exact active area and snapshot of the saved plan.");
+  return saved;
+}
+
 export function savedResult(name:string,editor:ScenarioEditor,state:PlannerState,result:PlannerResult) {
   const ways=state.settings.distanceMode==="network" && editor.network ? editor.network.ways : editor.data.ways;
   const validity=recommendationValidity(result,state.settings,ENGINE_GATES,hasPlacementExclusions(ways));

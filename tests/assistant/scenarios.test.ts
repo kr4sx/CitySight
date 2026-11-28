@@ -7,7 +7,7 @@ import { plan } from "@/lib/optimization/v2/service";
 import { expandReference } from "@/lib/optimization/v2/resolve-reference";
 import { handle, planning } from "@/lib/optimization/request";
 import { scenarioSchemas } from "@/lib/assistant/scenario-tools";
-import { openSaved, runVariants } from "@/components/assistant/scenario-actions";
+import { checkedSavedRevision, openSaved, runVariants } from "@/components/assistant/scenario-actions";
 import { comparisonResult, freshName, variantSettings } from "@/components/assistant/scenario-comparison";
 import { initPlanner, plannerReducer } from "@/components/planner/state";
 import { observedBins } from "@/components/planner/usePlanner";
@@ -46,6 +46,10 @@ test("three real Siam–Chula budget scenarios match engine results and reopen t
   assert.equal(new Set(plans.map(p=>p.id)).size,3);
   assert.deepEqual(plans.map(p=>p.name),["Budget (2)","Budget (3)","Budget (4)"]);
   assert.equal(requests.filter(op=>op==="generate").length,3);
+  const saved=plans[0];
+  assert.equal(checkedSavedRevision(plans,saved.id,saved.savedAt,editor.snapshotId,snapshot.bbox),saved);
+  assert.throws(()=>checkedSavedRevision(plans,saved.id,"prior revision",editor.snapshotId,snapshot.bbox),/revision/);
+  assert.throws(()=>checkedSavedRevision(plans,saved.id,saved.savedAt,"other snapshot",snapshot.bbox),/active area/);
   const comparison=comparisonResult(plans);
   assert.equal(comparison.intervals.length,2);assert.equal(comparison.warnings.length,0);
   for(const [i,p] of plans.entries()) {

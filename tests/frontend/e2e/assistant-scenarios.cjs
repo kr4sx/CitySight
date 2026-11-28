@@ -11,19 +11,22 @@ async function assistantScenarioFlows(page,origin) {
   });
   await page.route("**/api/assistant/turn",async route=>{
     const request=route.request().postDataJSON();
-    if(request.message) {
-      await route.fulfill({contentType:"application/x-ndjson",body:JSON.stringify({type:"tool",...action,continuation:"test-controlled",requiresConfirmation:false})+"\n"});
+    const confirmed=["scenario_delete","scenario_overwrite"].includes(action.name);
+    if(request.message || request.decision==="confirm") {
+      await route.fulfill({contentType:"application/x-ndjson",body:JSON.stringify({type:"tool",...action,continuation:"test-controlled",requiresConfirmation:confirmed && !request.decision})+"\n"});
     } else {
       await route.fulfill({contentType:"application/x-ndjson",body:JSON.stringify({type:"done",mode:"model",message:"Completed the dashboard action."})+"\n"});
-      if(!request.result?.ok) rejectTurn(new Error(request.result?.error??"Missing tool result"));
+      if(request.decision==="cancel") resolveTurn({cancelled:true});
+      else if(!request.result?.ok) rejectTurn(new Error(request.result?.error??"Missing tool result"));
       else resolveTurn(request.result.data);
     }
   });
-  async function ask(message,name,args) {
+  async function ask(message,name,args,decision) {
     action={name,args};
     const done=new Promise((resolve,reject)=>{resolveTurn=resolve;rejectTurn=reject;});
     const input=page.getByRole("textbox",{name:"Planning request"});
     await input.fill(message);await input.press("Enter");
+    if(decision) await page.getByRole("button",{name:decision==="accept"?"Confirm action":"Decline",exact:true}).click();
     return Promise.race([done,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(new Error(name+" response timed out")),70000);timer.unref();})]);
   }
   await page.goto(origin+"/optimise");
@@ -52,6 +55,21 @@ async function assistantScenarioFlows(page,origin) {
   assert.ok(list.plans.some(p=>p.id===restored.backupId));
   const comparison=await ask("Compare the saved alternatives in reverse order.","scenario_compare_saved",{ids:[second.id,first.id]});
   assert.deepEqual(comparison.rows.map(p=>p.id),[second.id,first.id]);
+  const stored=list.plans.find(p=>p.id===first.id);
+  const changes={id:stored.id,savedAt:stored.savedAt};
+  const declined=await ask("Delete the lower-budget plan.","scenario_delete",changes,"decline");
+  assert.ok(declined.cancelled);
+  const stillThere=await ask("List saved plans.","scenario_list",{offset:null});
+  assert.ok(stillThere.plans.some(p=>p.id===stored.id));
+  const replacement=await ask("Replace that plan with the current higher-budget layout.","scenario_overwrite",changes,"accept");
+  assert.equal(replacement.updated.id,first.id);assert.equal(replacement.updated.coveragePct,second.coveragePct);
+  assert.notEqual(replacement.updated.savedAt,stored.savedAt);
+  const backup=(await ask("List saved plans.","scenario_list",{offset:null})).plans.find(p=>p.id===replacement.backupId);
+  assert.equal(backup.coveragePct,first.coveragePct);
+  const deletion=await ask("Delete the old backup.","scenario_delete",{id:backup.id,savedAt:backup.savedAt},"accept");
+  assert.equal(deletion.removed.id,backup.id);
+  const remaining=(await ask("List saved plans.","scenario_list",{offset:null})).plans;
+  assert.ok(!remaining.some(p=>p.id===backup.id));
   return {rows:res.rows.map(p=>({id:p.id,coveragePct:p.coveragePct,costTHB:p.costTHB})),restoredCoveragePct:restored.coveragePct,csvBytes:Buffer.byteLength(csv)};
 }
 module.exports={assistantScenarioFlows};

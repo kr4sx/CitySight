@@ -9,7 +9,7 @@ import type { CompactNetwork } from "../planner/api-v2";
 import { resultStatus, type PlannerState, type PlannerAction } from "../planner/state";
 import { exportScenario } from "../reports/exports";
 import { comparisonResult, freshName, scenarioRow } from "./scenario-comparison";
-import { openSaved, runVariants, savedResult, type ScenarioEditor } from "./scenario-actions";
+import { checkedSavedRevision, openSaved, runVariants, savedResult, type ScenarioEditor } from "./scenario-actions";
 import { registerAssistantTools } from "./bus";
 import { useAssistantEnabled } from "./Enabled";
 
@@ -31,6 +31,13 @@ export default function ScenarioBridge() {
         const sorted=[...current.current.allScenarios].reverse(), start=offset??0;
         const plans=sorted.slice(start,start+5).map(s=>({id:s.id,name:s.name,area:s.dataset.areaLabel,bbox:s.dataset.bbox,snapshotId:s.dataset.snapshotId??null,savedAt:s.savedAt,costTHB:s.report.metrics.totalCostTHB,coveragePct:s.report.metrics.proposedCoveragePct}));
         return {plans,total:sorted.length,nextOffset:start+plans.length<sorted.length?start+plans.length:null};
+      },
+      scenario_delete(args,signal) {
+        const {id,savedAt}=scenarioSchemas.scenario_delete.parse(args),state=current.current;
+        const saved=checkedSavedRevision(state.allScenarios,id,savedAt,state.snapshotId,state.bbox);
+        signal.throwIfAborted();state.deleteScenario(id);
+        if(state.comparisonIds.includes(id)) state.setComparisonIds(state.comparisonIds.filter(selected=>selected!==id));
+        return {removed:{id,name:saved.name,savedAt},path:"/scenarios"};
       },
       scenario_compare_saved(args,signal) {
         const {ids}=scenarioSchemas.scenario_compare_saved.parse(args);
@@ -91,6 +98,17 @@ export function ScenarioPlannerBridge(props:{data:UrbanDataset;network:CompactNe
         const {name}=scenarioSchemas.scenario_save.parse(args), e=await evaluatedEditor(signal);checked(e,signal);
         const record=currentPlan(e,freshName(name,names()));live.current.app.saveScenario(record);
         return {saved:scenarioRow(record),storageAvailable:live.current.app.storageAvailable,path:"/scenarios"};
+      },
+      async scenario_overwrite(args,signal) {
+        const {id,savedAt}=scenarioSchemas.scenario_overwrite.parse(args), e=await evaluatedEditor(signal),state=live.current.app;
+        const saved=checkedSavedRevision(state.allScenarios,id,savedAt,e.snapshotId,e.data.bbox);
+        if(saved.kind!=="v2") throw new Error("An active V2 plan can only replace another V2 scenario.");
+        checked(e,signal);
+        const replacement=currentPlan(e,saved.name);
+        const backup={...saved,id:replacement.id,name:freshName("Previous version of "+saved.name,names())};
+        state.saveScenario(backup);
+        state.saveScenario({...replacement,id:saved.id});
+        return {updated:scenarioRow({...replacement,id:saved.id}),backupId:backup.id,backupName:backup.name,storageAvailable:state.storageAvailable,path:"/scenarios"};
       },
       async scenario_run_comparison(args,signal) {
         const {variants}=scenarioSchemas.scenario_run_comparison.parse(args),e=editor();
