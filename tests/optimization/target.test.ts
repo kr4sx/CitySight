@@ -148,6 +148,8 @@ test("positive tiny brush demand cannot be rounded into a satisfied target with 
   s.surface = { method: "grid", adjustments: [{ center: [0.00022,0.00022], radiusM: 25, intensity: 1e-14 }] };
   const tiny = run({ ...dataset, features: [] }, s).result;
   assert.equal(tiny.installed, 1); assert.equal(tiny.status, "met");
+  const subnormal = run(dataset, scenario(Number.MIN_VALUE)).result;
+  assert.equal(subnormal.installed, 1); assert.equal(subnormal.status, "met");
 });
 
 test("target API rejects values outside the percent range and combining target mode with ideal regression mode", () => {

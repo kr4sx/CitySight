@@ -1,4 +1,4 @@
-import { coveredMass, reaches, targetBounds } from "./target";
+import { coveredMass, reaches, requiredMass, targetBounds } from "./target";
 import type { Context } from "./context";
 import type { LayoutBin, PlanningResponse } from "./contracts";
 type Plan = Extract<PlanningResponse, { operation: "generate" }>["plan"];
@@ -29,7 +29,7 @@ function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves:
     budget = Math.round(p.budgetTHB * 100),
     price = Math.round(p.installationCostTHB * 100);
   const targetPct = c.scenario.targetCoveragePct;
-  const required = targetPct === undefined ? null : c.model.scenarioTotal * (targetPct / 100);
+  const required = targetPct === undefined ? null : requiredMass(c.model.scenarioTotal, targetPct);
   const cells = c.model.cells, counts = new Uint16Array(cells.length);
   const adjust = (b: LayoutBin, delta: number) => {
     for (const j of memberships(b)) counts[j] += delta;
@@ -236,7 +236,7 @@ export function generate(c: Context) {
   if (target === undefined || c.scenario.policy.mode !== "relocate" ||
       !primary.layout.some(b => c.action(b) === "relocate")) return primary;
   const retained = search(c, memberships, false);
-  const required = c.model.scenarioTotal * (target / 100);
+  const required = requiredMass(c.model.scenarioTotal, target);
   const met = reaches(primary.mass, required), fixedMet = reaches(retained.mass, required);
   const preference = (layout: LayoutBin[]) => {
     const installed = layout.filter(b => !b.existingBinId).length;

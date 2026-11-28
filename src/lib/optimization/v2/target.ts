@@ -4,6 +4,11 @@ import type { LayoutBin, LayoutEvaluation, TargetCoverageResult } from "./contra
 type Memberships = (site: LayoutBin) => number[];
 type Counts = Uint16Array;
 
+export function requiredMass(total: number, pct: number) {
+  if (total === 0 || pct === 0) return 0;
+  return Math.max(Number.MIN_VALUE, total * (pct / 100));
+}
+
 /** Relative tolerance on positive mass. Zero must never meet a positive target. */
 export function reaches(actual: number, required: number) {
   return actual >= required || (actual > 0 && required - actual <= required * 64 * Number.EPSILON);
