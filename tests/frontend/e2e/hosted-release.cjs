@@ -47,6 +47,14 @@ async function prepareContext(browser, storageState) {
 function watch(page) {
   page.setDefaultTimeout(60000);
   page.on("pageerror", error => errors.push(error.name));
+  page.on("dialog", async d => {
+    if (d.type() === "confirm" && d.message().startsWith("Return moved bins to their mapped locations?")) {
+      await d.accept();
+    } else {
+      errors.push("Unexpected native dialog");
+      await d.dismiss();
+    }
+  });
   page.on("response", response => {
     const url = new URL(response.url());
     if (url.origin !== origin || !url.pathname.startsWith("/api/")) return;
