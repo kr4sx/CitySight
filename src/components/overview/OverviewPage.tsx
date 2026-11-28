@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Layers, MapPin, Store, MessageSquare, Trash2, ScanLine } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
+import { useTheme, type Theme } from "../shell/ThemeToggle";
 import { useAppState } from "../state/AppState";
 import { DatasetGate } from "../shell/DatasetGate";
 import { BinMap, useHeatLayer } from "../map/BinMap";
@@ -16,13 +17,14 @@ import { Button, Notice, ProvenanceTag, Spinner } from "../ui";
 
 const SURFACE = { method: "gaussian" as const, bandwidthM: 75 };
 
-function Heat({ cells, scale }: { cells: { id: string; lon: number; lat: number; value: number }[]; scale: number | null }) {
-  const image = useMemo(() => renderHeatImage(cells, scale, "light"), [cells, scale]);
+function Heat({ cells, scale, tone }: { tone: Theme; cells: { id: string; lon: number; lat: number; value: number }[]; scale: number | null }) {
+  const image = useMemo(() => renderHeatImage(cells, scale, tone), [cells, scale, tone]);
   useHeatLayer("cs-heat", image, 0.85, true);
   return null;
 }
 
 function Overview({ data }: { data: UrbanDataset }) {
+  const tone = useTheme();
   const { baseline, retryBaseline, v1Settings } = useAppState();
   const v1 = baseline.status === "ready" ? baseline.value : null;
   const surface = useDemandSurface(data, SURFACE, v1);
@@ -76,9 +78,7 @@ function Overview({ data }: { data: UrbanDataset }) {
       value: osmMissing ? "—" : formatInt(counts.bins),
       note: osmMissing
         ? "Inventory unavailable"
-        : data.mode === "demo"
-          ? "Synthetic demonstration baskets"
-          : "Public baskets in OpenStreetMap",
+        : "Public baskets in OpenStreetMap",
     },
     {
       icon: MessageSquare,
@@ -144,15 +144,15 @@ function Overview({ data }: { data: UrbanDataset }) {
           <div className="cs-overview-map relative">
             <BinMap
               bbox={data.bbox}
-              appearance="light"
+              appearance={tone}
               attribution={attributionFor(data)}
               label="Map of modelled demand, observed complaints and mapped bins"
               className="absolute inset-0"
               pickLayers={[pointLayerId("complaint"), pointLayerId("bin")]}
               onPick={(hit) => setSelected(hit?.id ?? null)}
             >
-              <Heat cells={surface.cells} scale={scale} />
-              <DataLayers dataset={data} visibility={DEFAULT_VISIBILITY} selectedId={selected} appearance="light" />
+              <Heat tone={tone} cells={surface.cells} scale={scale} />
+              <DataLayers dataset={data} visibility={DEFAULT_VISIBILITY} selectedId={selected} appearance={tone} />
             </BinMap>
             {feature && (
               <div className="float-panel absolute top-3 right-14 z-10 hidden w-[260px] p-3 md:block">
@@ -169,7 +169,7 @@ function Overview({ data }: { data: UrbanDataset }) {
             <HeatLegend
               compact
               scale={scale}
-              tone="light"
+              tone={tone}
               method={surface.source === "v1-grid" ? "grid" : "gaussian"}
               scaleNote={
                 surface.source === "v1-grid"
@@ -216,7 +216,7 @@ function Overview({ data }: { data: UrbanDataset }) {
           <div
             className="cs-ring"
             style={{
-              background: coverage == null ? "var(--color-line)" : `conic-gradient(var(--color-forest) ${coverage}%, #dbe6c9 0)`,
+              background: coverage == null ? "var(--color-line)" : `conic-gradient(var(--color-forest) ${coverage}%, var(--color-graph-rest) 0)`,
             }}
           >
             <div>
@@ -310,9 +310,7 @@ function Overview({ data }: { data: UrbanDataset }) {
               <small title={formatDateTime(s.fetchedAt)}>
                 {s.status === "unavailable"
                   ? "Unavailable"
-                  : s.status === "demo"
-                    ? "Synthetic"
-                    : `${formatAge(s.fetchedAt) ?? "Undated"} · ${formatInt(s.recordCount)} records`}
+                  : `${formatAge(s.fetchedAt) ?? "Undated"} · ${formatInt(s.recordCount)} records`}
               </small>
             </div>
           ))}
@@ -363,7 +361,7 @@ function OverviewLoading() {
 }
 
 export function OverviewPage() {
-  const { data, mode } = useAppState();
+  const { data } = useAppState();
   return (
     <div className="cs-overview">
       <header className="cs-hero">
@@ -375,7 +373,7 @@ export function OverviewPage() {
           <p>Explore the demand for public bins and see where new sites could improve coverage.</p>
           <span className="cs-study">
             <MapPin size={14} />
-            {data?.areaLabel ?? (mode === "demo" ? "Synthetic demonstration" : "Siam–Chula, Bangkok")}
+            {data?.areaLabel ?? "Selected study area, Bangkok"}
           </span>
         </div>
       </header>

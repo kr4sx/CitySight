@@ -1,0 +1,52 @@
+import type { BBox, Coordinate } from "@/lib/contracts";
+
+import { readPreference, writePreference } from "../state/workspace-store";
+
+interface Camera {
+  center: Coordinate;
+  zoom: number;
+}
+const key = "cameras";
+const maximumViews = 24;
+export function cameraKey(bbox: BBox) {
+  return [
+    window.location.pathname,
+    window.location.search,
+    bbox.join(","),
+  ].join("|");
+}
+function cameras(): Record<string, Camera> {
+  const parsed = readPreference(key);
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, Camera>)
+    : {};
+}
+export function readCamera(id: string): Camera | undefined {
+  try {
+    const c = cameras()[id];
+    if (
+      c &&
+      Array.isArray(c.center) &&
+      c.center.length === 2 &&
+      c.center.every(Number.isFinite) &&
+      Math.abs(c.center[0]) <= 180 &&
+      Math.abs(c.center[1]) <= 85 &&
+      Number.isFinite(c.zoom) &&
+      c.zoom >= 11 &&
+      c.zoom <= 19
+    )
+      return c;
+  } catch {
+    /* An unavailable or damaged browser store leaves the map at the study box. */
+  }
+}
+export function saveCamera(id: string, camera: Camera) {
+  try {
+    const previous = cameras();
+    delete previous[id];
+    const entries = Object.entries(previous).slice(1 - maximumViews);
+    writePreference(key, Object.fromEntries([...entries, [id, camera]]));
+  } catch {
+    /* Camera persistence is optional in storage-restricted browsers. */
+  }
+}

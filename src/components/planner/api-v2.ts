@@ -44,34 +44,7 @@ export interface CompactNetwork {
   ways: StreetWay[];
   topology: WayTopology[];
 }
-let networkHead: Promise<boolean> | null = null;
-export function probeNetwork(): Promise<boolean> {
-  if (!networkHead) {
-    networkHead = fetch(apiUrl("/api/data/pedestrian-network/v2/planning"), { method: "HEAD" })
-      .then((r) => r.ok)
-      .catch(() => false);
-    networkHead.then((ok) => {
-      if (!ok) networkHead = null;
-    });
-  }
-  return networkHead;
-}
-let networkPromise: Promise<CompactNetwork> | null = null;
-export function loadNetwork(): Promise<CompactNetwork> {
-  if (!networkPromise) {
-    networkPromise = fetch(apiUrl("/api/data/pedestrian-network/v2/planning")).then(async (r) => {
-      if (!r.ok) throw new ApiFailure(`Pedestrian network unavailable (HTTP ${r.status})`, r.status);
-      const n = (await r.json()) as CompactNetwork;
-      if (n?.schemaVersion !== "2" || !Array.isArray(n.ways) || !Array.isArray(n.topology) || n.ways.length !== n.topology.length) throw new ApiFailure("Pedestrian network has an unexpected shape.", r.status);
-      return n;
-    });
-    networkPromise.catch(() => {
-      networkPromise = null;
-    });
-  }
-  return networkPromise;
-}
-/** Walking is offered only for the real pilot with a verified topology (risk F39: never for demo). */
+/** Only topology verified for the same study rectangle may be used for walking. */
 export function walkingEligible(dataset: UrbanDataset, net: CompactNetwork | null): boolean {
   return !!net && dataset.mode === "real" && dataset.sources.some((s) => s.id === "osm" && s.status !== "unavailable") && net.studyBbox.join(",") === dataset.bbox.join(",");
 }
@@ -257,7 +230,7 @@ export interface PlannerInputs {
 const observedIds = (d: UrbanDataset) => d.features.filter((f) => f.kind === "bin" && !d.sources.some((s) => s.id === f.source && s.status === "unavailable")).map((f) => f.id);
 function request(inp: PlannerInputs) {
   const walking = inp.settings.distanceMode === "network";
-  if (walking && !walkingEligible(inp.dataset, inp.network)) throw new ApiFailure("Walking distance needs the real pilot dataset and its pedestrian network.", 0);
+  if (walking && !walkingEligible(inp.dataset, inp.network)) throw new ApiFailure("Walking distance requires the verified pedestrian network for this study area.", 0);
   const datasetRef = snapshotReference(inp.dataset, walking);
   const spatial = datasetRef ? { datasetRef } : wireDataset(inp.dataset, inp.network, walking);
   return { ...spatial, scenario: toScenario(inp.settings, observedIds(inp.dataset)) };
