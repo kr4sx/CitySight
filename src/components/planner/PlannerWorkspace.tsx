@@ -73,10 +73,10 @@ function MetricsStrip({ state, result, onRetry, validity, inspectionOpen, toggle
           {target?.upperBoundPct != null && <p>Screened-site coverage ceiling <strong>{formatPct(target.upperBoundPct,2)}</strong> before spending, count and separation limits.</p>}
           <p>{target ? targetConclusion(target) : e.metrics.coveragePct === null ? "Coverage is unavailable." :
             e.feasible && e.metrics.coveragePct + 1e-10 >= targetPct ? "This evaluated layout reaches the target." : "This evaluated layout does not meet the target and constraints."}</p>
-          {target && target.status !== "met" && target.status !== "undefined" && <p>The returned layout is the best feasible coverage found within this search. Its bin count does not establish a minimum for the unmet target.</p>}
+          {target && target.status !== "met" && target.status !== "undefined" && <p>{target.fallbackMinimumCertified ? "The returned layout reaches the screened-site ceiling with the fewest additional installations for that attainable coverage." : "The returned layout shows the best feasible coverage found in this search. Its bin count applies to that achieved coverage."}</p>}
           <p>{counts.retain} retained · {counts.relocate} relocated · {counts.install} new · {e.layout.length} total</p>
           <p>Installations {formatTHB(e.costs.installationTHB, true)} · relocation {formatTHB(e.costs.relocationTHB, true)} · required budget {formatTHB(e.costs.totalTHB, true)}</p>
-          {target?.lowerBoundNewBins != null && <p className="text-muted">
+          {target?.lowerBoundNewBins != null && target.status !== "infeasible_on_candidates" && <p className="text-muted">
             Lower bound on new installations: {target.lowerBoundNewBins}.
             {target.status === "met" && e.feasible && counts.install === target.lowerBoundNewBins ? " This layout attains that bound." : ""}
           </p>}
