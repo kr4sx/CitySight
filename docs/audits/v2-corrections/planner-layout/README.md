@@ -38,6 +38,8 @@ All nine corrected sizes had equal-width, equal-height objective options, one li
 
 The original engine recommended 62 new bins alongside five existing bins at THB 465,000. The corrected engine recommended 49 new bins alongside the same five at THB 367,500. Both layouts covered 93.81674319723712% of modelled demand in this scenario.
 
+A subsequent local production build of the frozen release `6759a68bc5b32d43cb6e34c95e4f1d08af722cc8` passed the 1280 × 720 geometry and area-switch checks again. At 390 px the 640 px table occupied a 358 px keyboard-focusable viewport. Pressing Right Arrow scrolled it 40 px while focus stayed in the named table region. [Recorded interaction](final-keyboard-and-area.json)
+
 ## Reproduction
 
 Use an isolated production build and a Chromium installation with Playwright Core. For the original revision set `CITYSIGHT_LAYOUT_BASELINE=1` to record the failures. The corrected build asserts the results. Setting `NODE_USE_ENV_PROXY=1` lets the harness retrieve public basemap tiles through the environment's configured HTTPS proxy.
