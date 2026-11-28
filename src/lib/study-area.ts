@@ -19,3 +19,14 @@ export function validStudyBox(box: readonly number[]): box is BBox {
     && e <= BANGKOK_EXTENT[2] && n <= BANGKOK_EXTENT[3] && e > w && n > s
     && e-w <= MAX_AREA_SPAN+1e-10 && n-s <= MAX_AREA_SPAN+1e-10;
 }
+
+/** Confirm a genuine resolver response belongs to the exact rectangle before publishing it to the workspace. */
+export function matchingSnapshot(s: StudyAreaSnapshot | null, box: BBox): s is StudyAreaSnapshot {
+  const d = s?.dataset;
+  return !!(s && s.schemaVersion === "1" && typeof s.snapshotId === "string" && s.snapshotId &&
+    Array.isArray(s.bbox) && s.bbox.join(",") === box.join(",") && d?.schemaVersion === "1" && d.mode === "real" &&
+    Array.isArray(d.bbox) && d.bbox.join(",") === box.join(",") && Array.isArray(d.features) && Array.isArray(d.ways) &&
+    Array.isArray(d.sources) && d.sources.every(src => src && src.status !== "demo") &&
+    d.sources.some(src => src.fetchedAt && src.status !== "unavailable") &&
+    (!s.network || (Array.isArray(s.network.studyBbox) && s.network.studyBbox.join(",") === box.join(","))));
+}

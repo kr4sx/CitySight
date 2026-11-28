@@ -37,14 +37,17 @@ export function useTheme(): Theme {
   return theme;
 }
 
+export function applyTheme(theme: Theme) {
+  try { localStorage.setItem(THEME_KEY, theme); } catch { /* Apply the setting for this visit. */ }
+  document.documentElement.dataset.theme = theme;
+  window.dispatchEvent(new Event(THEME_CHANGED));
+}
+
 export function ThemeToggle() {
   const current = useTheme();
   const dark = current === "dark";
   function toggle() {
-    const next = dark ? "light" : "dark";
-    try { localStorage.setItem(THEME_KEY, next); } catch { /* Apply the setting for this visit. */ }
-    document.documentElement.dataset.theme = next;
-    window.dispatchEvent(new Event(THEME_CHANGED));
+    applyTheme(dark ? "light" : "dark");
   }
   return <button type="button" className="cs-theme-toggle" aria-label="Dark theme" title={dark ? "Use light theme" : "Use dark theme"} aria-pressed={dark} onClick={toggle}>{dark ? <Moon size={17} /> : <Sun size={17} />}</button>;
 }

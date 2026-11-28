@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       if (!(e instanceof InputError && e.status===404)) throw e;
       // Vercel supplies this value. Global DB quotas still apply independently of client identity.
       const client = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim().slice(0,64) || "shared";
-      await acquireInitialArea(bbox,client);
+      await acquireInitialArea(bbox,client,request.headers.get("x-citysight-complete-sources") === "required");
     }
     return Response.json({ready:true},{headers:{"Cache-Control":"no-store"}});
   } catch (e) {

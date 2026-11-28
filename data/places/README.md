@@ -1,0 +1,8 @@
+# Bangkok landmark and neighbourhood search
+
+The assistant searches this offline gazetteer. Lookup does not send the user's question to a geocoding service. Coordinates identify source-reported points. Administrative centroids, landmarks and prepared study rectangles have different meanings.
+
+- GeoNames records are from the Thailand daily export. CitySight selects Thai records with Bangkok administrative code 40 inside its navigation envelope. The index retains each source ID, primary name, aliases, longitude, latitude, feature code and record modification date. GeoNames data is licensed under CC BY 4.0. Changes include this geographical subset and compact field order. [Thailand dump](https://download.geonames.org/export/dump/TH.zip) · [GeoNames attribution and licence](https://www.geonames.org/about.html) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- The Siam Paragon point and Thai label come from the Earth's P625 coordinate statement and labels of Wikidata Q972334 under CC0. The index records the original Wikidata revision. [Siam Paragon source](https://www.wikidata.org/wiki/Special:EntityData/Q972334.json) · [Wikidata licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
+- The checked-in index records when both inputs were retrieved and the SHA-256 digest of the GeoNames download. Rebuild it with `python scripts/build-assistant-gazetteer.py TH.zip Q972334.json <retrieved-at-UTC>`.
+- Place search uses verified offline names and aliases. It does not provide address-level geocoding. Search returns ambiguous results for clarification. Every proposed planning rectangle undergoes CitySight's existing server-side Bangkok containment and span checks.

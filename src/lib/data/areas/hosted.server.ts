@@ -23,7 +23,7 @@ export async function readHostedArea(bbox: BBox): Promise<PreparedSnapshot | nul
   return snap;
 }
 
-export async function acquireInitialArea(bbox: BBox, client: string) {
+export async function acquireInitialArea(bbox: BBox, client: string, requireComplete = false) {
   const secret =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret) throw new InputError("Area acquisition is unavailable.", 503);
@@ -58,6 +58,10 @@ export async function acquireInitialArea(bbox: BBox, client: string) {
     const label = "Bangkok · " + bbox.map((n) => n.toFixed(5)).join(", ");
     const acquisition = await acquire(bbox, label);
     backoffs = acquisition.backoffs;
+    if (requireComplete && acquisition.complaintFailure) {
+      if (backoffs.traffy) throw new AreaPolicyError({state:"throttled",reason:"provider",provider:"traffy",retryAfterSeconds:backoffs.traffy});
+      throw new InputError("Traffy Fondue was unavailable. This request requires both sources; no new snapshot was stored.",503);
+    }
     const { snapshot } = prepare(
       acquisition.dataset,
       acquisition.raw,
