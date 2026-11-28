@@ -1,0 +1,196 @@
+import { InputError, Work, distance, nearest } from "../spatial";
+import {
+  Buckets,
+  indexSegment,
+  siteClasses,
+  type geometry,
+  type Point,
+} from "./geometry";
+import type { DistanceOptions, NetworkSummary } from "./contracts";
+type Edge = { a: Point; b: Point; u: number; v: number; len: number };
+export class Queue {
+  private items: [number, number][] = [];
+  push(item: [number, number]) {
+    let i = this.items.length;
+    this.items.push(item);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.items[p][0] <= item[0]) break;
+      this.items[i] = this.items[p];
+      i = p;
+    }
+    this.items[i] = item;
+  }
+  pop() {
+    const root = this.items[0],
+      tail = this.items.pop();
+    if (!tail || !this.items.length) return root;
+    let i = 0;
+    while (i * 2 + 1 < this.items.length) {
+      let c = i * 2 + 1;
+      if (c + 1 < this.items.length && this.items[c + 1][0] < this.items[c][0])
+        c++;
+      if (this.items[c][0] >= tail[0]) break;
+      this.items[i] = this.items[c];
+      i = c;
+    }
+    this.items[i] = tail;
+    return root;
+  }
+}
+export function routing(
+  g: ReturnType<typeof geometry>,
+  options: DistanceOptions,
+  work: Work,
+) {
+  const network: NetworkSummary = {
+    status: "not_requested",
+    nodes: 0,
+    links: 0,
+    components: 0,
+    waysWithNodeIds: 0,
+    routedWays: 0,
+  };
+  const ids = new Map<string, number>(),
+    coords: Point[] = [],
+    adj: [number, number][][] = [],
+    parent: number[] = [],
+    index = new Buckets<Edge>(96);
+  const component = (i: number) => {
+    while (i !== parent[i]) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  const node = (id: string, p: Point) => {
+    const old = ids.get(id);
+    if (old !== undefined) {
+      if (distance(coords[old], p) > 0.25)
+        throw new InputError("Inconsistent shared node coordinates");
+      return old;
+    }
+    const i = coords.length;
+    coords.push(p);
+    ids.set(id, i);
+    adj.push([]);
+    parent.push(i);
+    return i;
+  };
+  if (options.mode === "walking") {
+    for (const w of g.ways) {
+      const t = g.tags.get(w.id);
+      if (
+        (!siteClasses.has(w.highway) && w.highway !== "steps") ||
+        t?.pedestrianAccess === "restricted"
+      )
+        continue;
+      if (
+        options.profile === "wheelchair" &&
+        (t?.wheelchair !== "yes" ||
+          w.highway === "steps" ||
+          t.sidewalk === "no" ||
+          (["residential", "living_street"].includes(w.highway) &&
+            t.sidewalk !== "yes"))
+      )
+        continue;
+      const vertices = w.coordinates.map((c, i) =>
+        node(
+          t ? "node:" + t.nodeIds[i] : JSON.stringify([w.id, i]),
+          g.plane.project(c),
+        ),
+      );
+      let used = false;
+      for (let i = 1; i < vertices.length; i++) {
+        const u = vertices[i - 1],
+          v = vertices[i],
+          a = coords[u],
+          b = coords[v],
+          len = distance(a, b);
+        if (!len) continue;
+        used = true;
+        adj[u].push([v, len]);
+        adj[v].push([u, len]);
+        parent[component(u)] = component(v);
+        indexSegment(index, { u, v, a, b, len }, g.plane, work);
+        network.links++;
+      }
+      if (used) {
+        network.routedWays++;
+        if (t) network.waysWithNodeIds++;
+      }
+    }
+    network.nodes = coords.length;
+    network.components = new Set(parent.map((_, i) => component(i))).size;
+    network.status = !network.links
+      ? "unsupported"
+      : !network.waysWithNodeIds
+        ? "geometry_only"
+        : network.waysWithNodeIds === network.routedWays
+          ? "node_topology"
+          : "partial_topology";
+  }
+  type Snap = { e: Edge; t: number; d: number };
+  const snaps = new Map<string, Snap | null>();
+  function snap(p: Point) {
+    const key = p.join(",");
+    if (snaps.has(key)) return snaps.get(key)!;
+    const r = options.mode === "walking" ? (options.maxSnapM ?? 35) : 0;
+    let best: Snap | null = null,
+      ambiguous = false;
+    for (const e of index.query(p, r)) {
+      work.add("distance");
+      const { t, d } = nearest(p, e.a, e.b);
+      if (d > r) continue;
+      if (!best || d < best.d - 1e-8) {
+        best = { e, t, d };
+        ambiguous = false;
+      } else if (
+        Math.abs(d - best.d) <= 1e-8 &&
+        component(e.u) !== component(best.e.u)
+      )
+        ambiguous = true;
+    }
+    if (ambiguous) best = null;
+    snaps.set(key, best);
+    return best;
+  }
+  function distances(origin: Point, targets: Point[]) {
+    work.add("distance", targets.length);
+    if (options.mode === "straight_line")
+      return targets.map((p) => distance(origin, p));
+    const from = snap(origin);
+    if (!from) return targets.map(() => Infinity);
+    const costs = new Float64Array(coords.length).fill(Infinity),
+      q = new Queue();
+    function update(i: number, d: number) {
+      if (d < costs[i]) {
+        costs[i] = d;
+        q.push([d, i]);
+      }
+    }
+    update(from.e.u, from.t * from.e.len);
+    update(from.e.v, (1 - from.t) * from.e.len);
+    for (let entry = q.pop(); entry; entry = q.pop()) {
+      const [d, i] = entry;
+      work.add("route");
+      if (d !== costs[i]) continue;
+      work.add("route", adj[i].length);
+      for (const [j, len] of adj[i]) update(j, d + len);
+    }
+    return targets.map((p) => {
+      const to = snap(p);
+      if (!to) return Infinity;
+      return (
+        from.d +
+        to.d +
+        Math.min(
+          costs[to.e.u] + to.t * to.e.len,
+          costs[to.e.v] + (1 - to.t) * to.e.len,
+          from.e === to.e ? Math.abs(from.t - to.t) * to.e.len : Infinity,
+        )
+      );
+    });
+  }
+  return { network, snap, distances };
+}
