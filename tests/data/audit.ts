@@ -5,8 +5,12 @@ import type { WayTopology } from "../../src/lib/optimization/v2/contracts";
 import { networkStatistics } from "../../src/lib/data/pedestrian/statistics";
 import { coordinate, inside, timestamp } from "../../src/lib/data/provider";
 import { intersects } from "../../src/lib/data/osm";
+import { directDataset, directNetwork } from "./direct-audit";
+import { auditPilotEngine } from "./pilot-engine-audit";
+const direct = process.argv.includes("--direct");
 const origin = process.env.BINSIGHT_URL;
-if (!origin) throw Error("Set BINSIGHT_URL to the authorized deployment");
+if (!direct && !origin)
+  throw Error("Set BINSIGHT_URL to the authorized deployment");
 async function get(path: string) {
   const r = await fetch(new URL(path, origin), {
     redirect: "error",
@@ -16,7 +20,9 @@ async function get(path: string) {
   return r.json();
 }
 async function main() {
-  const data: UrbanDataset = await get("/api/data?mode=real");
+  const data: UrbanDataset = direct
+    ? await directDataset()
+    : await get("/api/data?mode=real");
   assert.equal(data.schemaVersion, "1");
   assert.equal(data.mode, "real");
   assert.deepEqual(data.bbox, DEFAULT_BBOX);
@@ -83,8 +89,12 @@ async function main() {
       warnings: data.warnings,
     }),
   );
-  const full = await get("/api/data/pedestrian-network/v2"),
-    compact = await get("/api/data/pedestrian-network/v2/planning");
+  const { full, compact } = direct
+    ? await directNetwork()
+    : {
+        full: await get("/api/data/pedestrian-network/v2"),
+        compact: await get("/api/data/pedestrian-network/v2/planning"),
+      };
   assert.deepEqual(full.ways, compact.ways);
   assert.deepEqual(full.topology, compact.topology);
   assert.equal(compact.mode, "real");
@@ -95,6 +105,10 @@ async function main() {
     compact.topology.map((t: WayTopology) => [t.wayId, t]),
   );
   assert.equal(ts.size, full.ways.length);
+  const details = new Map(raw.ways.map((w) => ["osm:way/" + w.id, w.nodeIds]));
+  assert.equal(details.size, full.ways.length);
+  for (const t of ts.values())
+    assert.deepEqual(t.nodeIds, details.get(t.wayId));
   for (const w of full.ways)
     assert.deepEqual(
       w.coordinates,
@@ -108,6 +122,8 @@ async function main() {
     data.sources.every((s) => s.status === "cached" || s.status === "live"),
     "Missing successful source snapshot",
   );
+  if (process.argv.includes("--engine"))
+    await auditPilotEngine(data, raw, direct ? undefined : origin);
 }
 main().catch((e) => {
   console.error(e.message);
