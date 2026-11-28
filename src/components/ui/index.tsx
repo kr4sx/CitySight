@@ -19,16 +19,17 @@ export function Button({ variant = "secondary", size = "md", className = "", chi
   );
 }
 
-export function Segmented<T extends string>({ label, value, options, onChange, size = "md", disabled }: {
+export function Segmented<T extends string>({ label, value, options, onChange, size = "md", disabled, fit }: {
   label: string;
   value: T;
   options: { value: T; label: string; disabled?: boolean; title?: string }[];
   onChange: (v: T) => void;
   size?: "sm" | "md";
+  fit?: "objective";
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="cs-segmented flex w-full rounded-lg bg-ivory-deep p-0.5">
+    <div role="radiogroup" aria-label={label} data-fit={fit} className="cs-segmented flex w-full rounded-lg bg-ivory-deep p-0.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -40,7 +41,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
             title={o.title}
             disabled={disabled || o.disabled}
             onClick={() => onChange(o.value)}
-            className={`flex-1 rounded-md px-2 ${size === "sm" ? "h-7 text-[12px]" : "h-8 text-[13px]"} font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`min-w-0 flex-1 rounded-md px-2 py-1 leading-tight ${size === "sm" ? "min-h-7 text-[12px]" : "min-h-8 text-[13px]"} font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
               active ? "bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-muted hover:text-ink"
             }`}
           >

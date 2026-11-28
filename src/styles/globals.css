@@ -1072,3 +1072,35 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   .cs-context-bar { gap: 6px 10px; }
   .cs-context-bar > [aria-live] { flex: 1 0 100%; }
 }
+
+/* The workspace's content determines its row height. MapLibre fills only the
+   independently sized viewport; additional metrics and tools push the table down. */
+.cs-planner-page, .cs-planner, .cs-configuration, .cs-planning-panel { min-inline-size: 0; }
+.cs-planner-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cs-planning-surface { grid-row: 1; container: planning-surface / inline-size; }
+.cs-planning-map {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  block-size: clamp(22rem, 60svh, 45rem);
+}
+.cs-planning-panel {
+  display: flex;
+  flex-direction: column;
+}
+.cs-segmented[data-fit="objective"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.4rem), 1fr));
+  gap: 2px;
+}
+.cs-segmented[data-fit="objective"] button { min-block-size: 2.15rem; }
+.cs-configuration input, .cs-configuration label { min-inline-size: 0; }
+.cs-planning-panel > :last-child button { min-block-size: 2.5rem; height: auto; white-space: normal; }
+@media (min-width: 1024px) {
+  .cs-planner-body { grid-template-columns: minmax(17rem, 19.375rem) minmax(0, 1fr); }
+  .cs-planning-surface { grid-column: 2; }
+  .cs-configuration { grid-column: 1; grid-row: 1; contain: size; }
+  .cs-planning-panel { block-size: 100%; }
+  .cs-planning-fields { flex: 1 1 0%; min-block-size: 0; overflow-y: auto; }
+  .cs-planning-panel > :last-child { flex: none; }
+}

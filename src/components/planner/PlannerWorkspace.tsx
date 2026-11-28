@@ -354,8 +354,8 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const canSave = !!result && resultStatus(state) === "current";
 
   return (
-    <div className="lg:h-full">
-    <div className="cs-planner flex flex-col lg:h-full">
+    <div className="cs-planner-page">
+    <div className="cs-planner">
       {/* header */}
       <header className="cs-work-header flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ivory px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
@@ -382,8 +382,8 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="cs-configuration order-2 border-line bg-surface lg:order-1 lg:w-[310px] lg:shrink-0 lg:border-r">
+      <div className="cs-planner-body">
+        <aside className="cs-configuration border-line bg-surface lg:border-r" aria-label="Planning settings">
           <PlanningPanel
             settings={s}
             dispatch={dispatch}
@@ -404,7 +404,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
           />
         </aside>
 
-        <section className="order-1 flex min-w-0 flex-1 flex-col lg:order-2">
+        <section className="cs-planning-surface min-w-0">
           <MetricsStrip state={state} result={result} onRetry={retry} validity={validity} />
           {/* toolbar — outside the map so it never intercepts map gestures */}
           <div className="cs-map-tools flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
@@ -489,7 +489,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             </div>
           )}
 
-          <div className="relative h-[62dvh] min-h-[440px] lg:h-auto lg:min-h-[500px] lg:flex-1">
+          <div className="cs-planning-map">
             <BinMap bbox={data.bbox} appearance={appearance} attribution={attributionFor(data)} label="Planning map. Bins are focusable buttons; use the inspector to move them by keyboard." className="absolute inset-0" onMap={setMap} pickLayers={[]}
               onPick={() => { if (tool === "select" && !draggingId) dispatch({ type: "select", id: null }); }}>
               <DataLayers dataset={data} visibility={{ ...DEFAULT_VISIBILITY, bin: false, complaint: false }} selectedId={null} appearance={appearance} />

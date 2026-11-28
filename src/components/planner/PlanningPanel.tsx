@@ -52,8 +52,8 @@ export function PlanningPanel({
   const norm = result?.surface.normalizedWeights;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="cs-planning-panel">
+      <div className="cs-planning-fields">
         <section className="cs-plan-mode border-b border-line px-4 py-4">
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" className="h-4 w-4 accent-forest" checked={settings.mode === "expansion"}
@@ -67,7 +67,7 @@ export function PlanningPanel({
             {settings.mode === "expansion" ? "New bins can be added alongside the mapped inventory." : "Mapped bins can move at the relocation cost. Additional bins incur the installation cost."}
           </p>
           <p className="field-label mb-1.5 mt-4">Planning objective</p>
-          <Segmented label="Planning objective" value={target ? "target" : "budget"} onChange={objective => set({ objective })}
+          <Segmented fit="objective" label="Planning objective" value={target ? "target" : "budget"} onChange={objective => set({ objective })}
             options={[{ value: "budget", label: "Maximise coverage" }, { value: "target", label: "Reach a target" }]} />
           <p className="mt-1 text-xs text-muted">{target
             ? "Seek the fewest new installations to reach the specified share of modelled demand. Expenditure is a secondary preference."
