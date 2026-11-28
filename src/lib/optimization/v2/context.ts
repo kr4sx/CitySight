@@ -3,14 +3,14 @@ import { Work, distance, inside } from "../spatial";
 import type { WayTopology, PlanningScenario, LayoutBin } from "./contracts";
 import { geometry } from "./geometry";
 import { routing } from "./routing";
-import { surface } from "./surface";
+import { cachedSurface } from "./cache";
 export function context(
   dataset: UrbanDataset,
   topology: WayTopology[],
   scenario: PlanningScenario,
   work: Work,
 ) {
-  const model = surface(dataset, scenario.surface, work),
+  const model = cachedSurface(dataset, scenario.surface, work),
     g = geometry(dataset, topology, scenario.policy.mode === "add", work),
     routes = routing(g, scenario.distance, work);
   const points = model.cells.map((c) => g.plane.project(c.coordinate)),

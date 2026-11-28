@@ -1,6 +1,6 @@
 import { Work, limit } from "../spatial";
 import type { PlanningRequest, PlanningResponse } from "./contracts";
-import { surface } from "./surface";
+import { cachedSurface } from "./cache";
 import { context } from "./context";
 import { evaluate } from "./layout";
 import { generate } from "./generate";
@@ -15,7 +15,7 @@ export function plan(r: PlanningRequest): PlanningResponse {
     return {
       ...base,
       operation: r.operation,
-      surface: surface(r.dataset, r.surface, work),
+      surface: cachedSurface(r.dataset, r.surface, work),
     };
   const make = (s: typeof r.scenario) =>
     context(r.dataset, r.topology ?? [], s, work);
@@ -42,20 +42,15 @@ export function plan(r: PlanningRequest): PlanningResponse {
       ...base,
       operation: r.operation,
       alternatives,
-      deltas: alternatives
-        .slice(1)
-        .map(({ id, evaluation: e }) => ({
-          id,
-          coveragePP: delta(
-            e.metrics.coveragePct,
-            reference.metrics.coveragePct,
-          ),
-          meanDistanceM: delta(
-            e.metrics.weightedMeanDistanceM,
-            reference.metrics.weightedMeanDistanceM,
-          ),
-          costTHB: e.costs.totalTHB - reference.costs.totalTHB,
-        })),
+      deltas: alternatives.slice(1).map(({ id, evaluation: e }) => ({
+        id,
+        coveragePP: delta(e.metrics.coveragePct, reference.metrics.coveragePct),
+        meanDistanceM: delta(
+          e.metrics.weightedMeanDistanceM,
+          reference.metrics.weightedMeanDistanceM,
+        ),
+        costTHB: e.costs.totalTHB - reference.costs.totalTHB,
+      })),
     };
   }
   const c = make(r.scenario),

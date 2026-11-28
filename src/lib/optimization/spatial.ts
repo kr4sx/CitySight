@@ -39,6 +39,9 @@ export function nearest(p: Coordinate, a: Coordinate, b: Coordinate) {
 }
 export class Work {
   private counts = { distance: 0, route: 0, search: 0, kernel: 0, sample: 0 };
+  get kernelVisits() {
+    return this.counts.kernel;
+  }
   add(kind: keyof Work["counts"], n = 1) {
     this.counts[kind] += n;
     limit(
