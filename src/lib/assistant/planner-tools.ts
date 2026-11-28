@@ -10,6 +10,19 @@ const weight = z.number().min(0).max(1).nullable();
 
 export const plannerSchemas = {
   planner_inspect: z.strictObject({}),
+  planner_display: z.strictObject({
+    basemap: z.enum(["theme", "light", "dark", "focus"]).nullable(),
+    demandView: z.enum(["scenario", "observed"]).nullable(),
+    opacity: z.number().min(0.2).max(1).nullable(),
+    showHeat: z.boolean().nullable(),
+    showExisting: z.boolean().nullable(),
+    showProposed: z.boolean().nullable(),
+    showCandidates: z.boolean().nullable(),
+    showCoverage: z.boolean().nullable(),
+    showAdjustments: z.boolean().nullable(),
+    inspectionOpen: z.boolean().nullable(),
+    rescaleHeat: z.boolean().nullable(),
+  }),
   planner_settings: z.strictObject({
     mode: z.enum(["expansion", "relocation"]).nullable(),
     objective: z.enum(["budget", "target"]).nullable(),
@@ -86,6 +99,8 @@ export const plannerSchemas = {
 };
 export type PlannerToolName = keyof typeof plannerSchemas;
 const descriptions: Record<PlannerToolName, string> = {
+  planner_display:
+    "Set or inspect the live planning map's observed/scenario demand view, heat opacity, display layers and basemap. Null fields preserve current preferences. rescaleHeat explicitly recomputes the visual scale. The mathematical plan and observations remain unchanged.",
   planner_inspect:
     "Read the live study area, sources, current planner settings, editor state, selected site and latest evaluated metrics. Pending or stale metrics are omitted.",
   planner_settings:

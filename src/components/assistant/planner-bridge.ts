@@ -31,7 +31,25 @@ import type { Validity } from "../planner/validity";
 import { registerAssistantTools } from "./bus";
 import { useAssistantEnabled } from "./Enabled";
 
+export interface PlannerDisplay {
+  basemap: "theme" | "light" | "dark" | "focus";
+  demandView: "scenario" | "observed";
+  opacity: number;
+  showHeat: boolean;
+  showExisting: boolean;
+  showProposed: boolean;
+  showCandidates: boolean;
+  showCoverage: boolean;
+  showAdjustments: boolean;
+  inspectionOpen: boolean;
+  heatScale: number | null;
+}
 interface Controls extends PlannerInputs {
+  display: PlannerDisplay;
+  setDisplay: (
+    value: Partial<Omit<PlannerDisplay, "heatScale">>,
+    rescaleHeat: boolean,
+  ) => void;
   state: PlannerState;
   dispatch: Dispatch<PlannerAction>;
   generateForCurrent: (signal: AbortSignal) => Promise<PlannerResult>;
@@ -204,6 +222,21 @@ export function usePlannerAssistant(controls: Controls) {
         !!b.existingBinId && s.settings.fixedBinIds.includes(b.existingBinId),
     });
     const handlers = {
+      planner_display(args: Args) {
+        const { rescaleHeat, ...fields } =
+          plannerSchemas.planner_display.parse(args);
+        const c = live();
+        if (rescaleHeat && !active(c))
+          throw new Error(
+            "Wait for the current demand surface before rescaling its heatmap.",
+          );
+        const patch = Object.fromEntries(
+          Object.entries(fields).filter(([, value]) => value !== null),
+        ) as Partial<Omit<PlannerDisplay, "heatScale">>;
+        if (Object.keys(patch).length || rescaleHeat)
+          flushSync(() => c.setDisplay(patch, !!rescaleHeat));
+        return { ...area(same(c)), display: live().display };
+      },
       planner_inspect() {
         const c = live(),
           r = active(c);
@@ -213,6 +246,7 @@ export function usePlannerAssistant(controls: Controls) {
           walkingAvailable: c.walkingReason === null,
           walkingLimitation: c.walkingReason,
           placementHeld: c.placementHeld,
+          display: c.display,
           observedCount: c.state.observed.length,
           layoutCount: c.state.layout.length,
           selectedId: c.state.selectedId,

@@ -307,6 +307,23 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   usePlannerAssistant({
     dataset:data,network,settings:s,state,dispatch,generateForCurrent,brush,tool,setBrush,setTool,
     phase,setPhase,walkingReason,placementHeld,validity,inspection,selectBin,
+    display:{basemap:mapTheme,demandView,opacity,showHeat,showExisting,showProposed,showCandidates,showCoverage,showAdjustments,inspectionOpen:inspectorOpen,heatScale},
+    setDisplay:(patch,rescale)=>{
+      if(patch.basemap!==undefined) setAppearance(patch.basemap);
+      if(patch.demandView!==undefined) setDemandView(patch.demandView);
+      if(patch.opacity!==undefined) setOpacity(patch.opacity);
+      if(patch.showHeat!==undefined) setShowHeat(patch.showHeat);
+      if(patch.showExisting!==undefined) setShowExisting(patch.showExisting);
+      if(patch.showProposed!==undefined) setShowProposed(patch.showProposed);
+      if(patch.showCandidates!==undefined) setShowCandidates(patch.showCandidates);
+      if(patch.showCoverage!==undefined) setShowCoverage(patch.showCoverage);
+      if(patch.inspectionOpen!==undefined) setInspectorOpen(patch.inspectionOpen);
+      if(patch.showAdjustments!==undefined) setShowAdjustments(patch.showAdjustments);
+      if(rescale && exactBasis){
+        const view=patch.demandView??demandView;
+        setHeatScale(maxScale(exactBasis.cells.map(cell=>view==="observed"?cell.observed:cell.demand)));
+      }
+    },
     selectCell:id=>{
       const cell=cells.find(c=>c.id===id);
       if(cell){
