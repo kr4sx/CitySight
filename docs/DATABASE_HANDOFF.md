@@ -42,3 +42,5 @@ from cron.job_run_details r join cron.job j using(jobid)
 where j.jobname = 'binsight-refresh-pilot' order by r.start_time desc limit 10;
 select id, status_code, timed_out, created from net._http_response order by created desc limit 10;
 ```
+
+Migration revision ready for review and initialisation: 5299c1c4efdb8c69dfe716db2443b7003c077d2e.
