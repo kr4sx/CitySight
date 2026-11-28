@@ -1,0 +1,210 @@
+{
+  "baseCommit": "6fe70800e5778c590c0de6c5e8f84c4b8489fd76",
+  "artifact": "src/lib/data/pedestrian/siam-chula.v2.json",
+  "network": {
+    "sha256": "9f0ef0c50ab5130db353cdd08871d11291702cba9dfe9c23486cbf3f5d0a51bf",
+    "bytes": 1652035,
+    "source": {
+      "id": "osm",
+      "adapter": "osm-map",
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=100.524222,13.735302,100.544778,13.753698",
+      "attribution": "© OpenStreetMap contributors",
+      "licenseUrl": "https://www.openstreetmap.org/copyright",
+      "retrievedAt": "2026-11-28T11:33:25.531Z",
+      "upstreamTimestamp": null
+    },
+    "studyBbox": [
+      100.527,
+      13.738,
+      100.542,
+      13.751
+    ],
+    "routingRequestBbox": [
+      100.524222,
+      13.735302,
+      100.544778,
+      13.753698
+    ],
+    "bufferMetres": 300,
+    "unnodedInteriorCrossingPairs": 205,
+    "withBridgeOrTunnelEvidence": 204,
+    "retrievedAt": "2026-11-28T11:33:25.531Z",
+    "adapter": "osm-map",
+    "nodes": 7796,
+    "ways": 2281,
+    "walkableWays": 1017,
+    "segments": 4032,
+    "components": 120,
+    "largestComponentNodes": 1978,
+    "wheelchairEvidence": 2,
+    "sidewalkEvidence": 82,
+    "excludedPlacementWays": 1727,
+    "ambiguousPassageNodes": 127,
+    "alignedVertexReferences": 11217,
+    "waysIntersectingStudy": 1183,
+    "waysIntersectingRoutingBox": 2281,
+    "nodesOutsideRoutingBox": 921,
+    "bridgeTunnelOrStepsWaysExcluded": 373,
+    "excludedPlacementNodes": 697,
+    "matchingWayMembershipsInSecondRead": 1183,
+    "matchingNodeCoordinatesInSecondRead": 0
+  },
+  "independentSample": {
+    "sourceUrl": "https://api.openstreetmap.org/api/0.6/way/33069214/full.json",
+    "wayId": "33069214",
+    "orderedRefsAndCoordinatesMatched": 3,
+    "bridge": "yes",
+    "binPlacement": "excluded"
+  },
+  "directAudit": {
+    "command": "npx --no-install tsx tests/data/audit.ts --direct --engine",
+    "exitCode": 0,
+    "checkedAt": "2026-11-28T11:34:44.982Z",
+    "sourceResponses": [
+      {
+        "path": "https://publicapi.traffy.in.th/share/teamchadchart/search",
+        "method": "GET",
+        "status": 201,
+        "reason": "Created",
+        "proxyStatus": null,
+        "server": "envoy"
+      },
+      {
+        "path": "https://overpass-api.de/api/interpreter",
+        "method": "POST",
+        "status": 200,
+        "reason": "OK",
+        "proxyStatus": null,
+        "server": "envoy"
+      },
+      {
+        "path": "https://publicapi.traffy.in.th/share/teamchadchart/search",
+        "method": "GET",
+        "status": 201,
+        "reason": "Created",
+        "proxyStatus": null,
+        "server": "envoy"
+      },
+      {
+        "path": "https://publicapi.traffy.in.th/share/teamchadchart/search",
+        "method": "GET",
+        "status": 201,
+        "reason": "Created",
+        "proxyStatus": null,
+        "server": "envoy"
+      }
+    ],
+    "observations": {
+      "bbox": [
+        100.527,
+        13.738,
+        100.542,
+        13.751
+      ],
+      "sources": [
+        {
+          "id": "traffy",
+          "name": "Traffy Fondue",
+          "status": "live",
+          "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+          "recordCount": 32,
+          "fetchedAt": "2026-11-28T11:34:44.982Z"
+        },
+        {
+          "id": "osm",
+          "name": "OpenStreetMap",
+          "status": "live",
+          "attribution": "© OpenStreetMap contributors",
+          "recordCount": 1563,
+          "fetchedAt": "2026-11-28T11:34:11.603Z",
+          "note": "overpass"
+        }
+      ],
+      "features": 412,
+      "ways": 1183,
+      "kinds": {
+        "complaint": 32,
+        "transit": 43,
+        "food": 286,
+        "retail": 46,
+        "bin": 5
+      },
+      "complaintSubtypes": {
+        "illegal_dumping": 6,
+        "unknown": 12,
+        "overflow": 13,
+        "missing_bin": 1
+      },
+      "coincidentPointLocations": 2,
+      "warnings": [
+        "Bounded public complaint sample and incomplete mapped inventory."
+      ]
+    },
+    "requests": [
+      {
+        "transport": "local handler",
+        "operation": "demand",
+        "requestBytes": 42061,
+        "responseBytes": 188813,
+        "elapsedMs": 38,
+        "status": 200
+      },
+      {
+        "transport": "local handler",
+        "operation": "prepare",
+        "requestBytes": 1022465,
+        "responseBytes": 338223,
+        "elapsedMs": 145,
+        "status": 200
+      },
+      {
+        "transport": "local handler",
+        "operation": "generate",
+        "requestBytes": 1022466,
+        "responseBytes": 367152,
+        "elapsedMs": 355,
+        "status": 200
+      },
+      {
+        "transport": "local handler",
+        "operation": "evaluate",
+        "requestBytes": 1023421,
+        "responseBytes": 96312,
+        "elapsedMs": 65,
+        "status": 200
+      }
+    ],
+    "planning": {
+      "network": {
+        "status": "node_topology",
+        "nodes": 3385,
+        "links": 3442,
+        "components": 137,
+        "waysWithNodeIds": 913,
+        "routedWays": 913
+      },
+      "candidates": 695,
+      "observedDemand": 24.36984243735425,
+      "massDifference": 2.4868995751603507e-14
+    },
+    "evaluation": {
+      "metrics": {
+        "coveragePct": 27.616345820354443,
+        "improvementPP": 25.973924297543594,
+        "reachableDemandPct": 47.330386019772945,
+        "weightedMeanDistanceM": 281.6543453043857,
+        "uncoveredHighDemandCells": 57,
+        "overlappingDemand": 0.4605110951870736,
+        "overlappingDemandPct": 1.8896761288911712
+      },
+      "costs": {
+        "installationTHB": 60000,
+        "relocationTHB": 0,
+        "totalTHB": 60000,
+        "budgetTHB": 60000,
+        "utilizationPct": 100
+      },
+      "stopReason": "target_reached"
+    }
+  }
+}
