@@ -2,6 +2,8 @@
 
 ## Integration acceptance · 28 November 2026
 
+The normal push to `integration` published **`f484be47d6cca44f5aaa7156e142fbb9659c9a11`**. GitHub recorded this SHA as the merge of the coordination PR. The commit includes the six integrated screenshots and browser evidence. Hosted deployment remains under Codex 2’s ownership. [Published integration revision](https://github.com/kr4sx/CitySight/commit/f484be47d6cca44f5aaa7156e142fbb9659c9a11)
+
 | Revision | Commit |
 | --- | --- |
 | Codex 2’s integration base, including hosted import controls and release evidence | `5514524dadda80ea652a4af6da701d22c14140d2` |
@@ -28,6 +30,7 @@ These six Chromium screenshots were captured at 1440 × 900 from the local produ
 ### Verification and limits
 
 - Strict TypeScript and the production build passed with Node 24.22.3. The separate release-hold build also compiled successfully.
+- GitHub’s integration workflow passed on the published SHA, including the production handlers with disposable PostGIS and PostgREST and the independent release gates. [GitHub Actions run](https://github.com/kr4sx/CitySight/actions/runs/46146984595)
 - Mathematical release gates passed 3/3. The local repository run passed 63 tests and skipped the two tests that require disposable PostgREST services.
 - The release-hold application suite passed 13/13, including the classic planner, missing-source states, keyboard focus and disabled planning actions. [Individual browser results](design/integration/browser-results.json)
 - The V2 planner suite passed 16/16, including walking reachability, relocation, exact manual evaluation and mobile attribution. The heatmap suite passed 4/4 across light, dark and focus maps, zoom levels and bandwidth changes.
