@@ -23,4 +23,5 @@ insert into binsight.prepared_areas(bbox,client_bucket,attempted_at,lease,snapsh
 SQL
 "${psql[@]}" -1 < supabase/migrations/20261128152000_citysight_area_acquisition_v2.sql
 "${psql[@]}" < tests/integration/initial-area-cache.v2.sql
+CITYSIGHT_TEST_DB_CONTAINER="$name" node --conditions=react-server --import tsx tests/integration/assistant-area-acquisition.ts
 echo "Area-cache SQL, versioned quotas and contention checks passed"

@@ -1,0 +1,200 @@
+{
+  "prepared": {
+    "status": "selected",
+    "areaLabel": "Asok",
+    "snapshotId": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+    "bbox": [
+      100.557,
+      13.733,
+      100.565,
+      13.741
+    ],
+    "sources": [
+      {
+        "status": "cached",
+        "id": "osm",
+        "name": "OpenStreetMap",
+        "fetchedAt": "2026-11-28T13:25:19.287Z",
+        "recordCount": 670,
+        "attribution": "© OpenStreetMap contributors (ODbL)",
+        "note": "osm-map",
+        "upstreamTimestamp": null
+      },
+      {
+        "status": "cached",
+        "id": "traffy",
+        "name": "Traffy Fondue",
+        "fetchedAt": "2026-11-28T13:26:00.268Z",
+        "recordCount": 2,
+        "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+        "note": "Up to 3,000 recent Bangkok-wide reports, classified and filtered by coordinates; incomplete sample.",
+        "upstreamTimestamp": null
+      }
+    ],
+    "walkingAvailable": true,
+    "features": 222,
+    "observedKinds": {
+      "food": 164,
+      "retail": 41,
+      "transit": 13,
+      "bin": 1,
+      "market": 1,
+      "complaint": 2
+    },
+    "streets": 450,
+    "caveats": [
+      "OpenStreetMap baskets are an incomplete inventory. All proposed sites require field verification.",
+      "Up to 3,000 recent Bangkok-wide reports, classified and filtered by coordinates; incomplete sample."
+    ],
+    "generatedAt": "2026-11-28T13:26:00.268Z"
+  },
+  "landmark": {
+    "id": "wikidata:Q972334",
+    "name": "Siam Paragon",
+    "coordinate": [
+      100.535,
+      13.746389
+    ],
+    "kind": "shopping centre",
+    "source": "Wikidata (CC0)",
+    "url": "https://www.wikidata.org/wiki/Q972334",
+    "sourceModified": "2026-09-15",
+    "indexRetrievedAt": "2026-11-28T16:00:56Z"
+  },
+  "radius": {
+    "bbox": [
+      100.5303708,
+      13.7418923,
+      100.5396292,
+      13.7508857
+    ],
+    "center": [
+      100.535,
+      13.746389
+    ],
+    "radiusM": 500,
+    "approximation": "CitySight uses the bounding rectangle of the requested circle in its local metric projection. Corners extend approximately √2 times the radius from the centre; observations and optimisation include those corners.",
+    "location": {
+      "id": "wikidata:Q972334",
+      "name": "Siam Paragon",
+      "coordinate": [
+        100.535,
+        13.746389
+      ],
+      "kind": "shopping centre",
+      "source": "Wikidata (CC0)",
+      "url": "https://www.wikidata.org/wiki/Q972334",
+      "sourceModified": "2026-09-15",
+      "indexRetrievedAt": "2026-11-28T16:00:56Z"
+    },
+    "studyArea": {
+      "status": "cached",
+      "areaLabel": "Bangkok · 100.53037, 13.74189, 100.53963, 13.75089",
+      "snapshotId": "72aecab38c17ed6f382084d1a67e408f98dc6f4625b1a9df2f3d0d1f632f809c",
+      "bbox": [
+        100.5303708,
+        13.7418923,
+        100.5396292,
+        13.7508857
+      ],
+      "sources": [
+        {
+          "status": "cached",
+          "id": "osm",
+          "name": "OpenStreetMap",
+          "fetchedAt": "2026-11-28T13:24:57.786Z",
+          "recordCount": 711,
+          "attribution": "© OpenStreetMap contributors (ODbL)",
+          "note": "osm-map",
+          "upstreamTimestamp": null
+        },
+        {
+          "status": "cached",
+          "id": "traffy",
+          "name": "Traffy Fondue",
+          "fetchedAt": "2026-11-28T13:25:15.165Z",
+          "recordCount": 23,
+          "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+          "note": "Up to 3,000 recent Pathum Wan reports, classified and filtered by coordinates; incomplete sample.",
+          "upstreamTimestamp": null
+        }
+      ],
+      "walkingAvailable": true,
+      "features": 221,
+      "observedKinds": {
+        "food": 161,
+        "transit": 13,
+        "retail": 23,
+        "bin": 1,
+        "complaint": 23
+      },
+      "streets": 513,
+      "caveats": [
+        "OpenStreetMap baskets are an incomplete inventory. All proposed sites require field verification.",
+        "Up to 3,000 recent Pathum Wan reports, classified and filtered by coordinates; incomplete sample."
+      ],
+      "generatedAt": "2026-11-28T13:25:15.165Z"
+    }
+  },
+  "subset": {
+    "status": "selected",
+    "areaLabel": "Bangkok · 100.53037, 13.74189, 100.53963, 13.75089",
+    "snapshotId": "72aecab38c17ed6f382084d1a67e408f98dc6f4625b1a9df2f3d0d1f632f809c",
+    "bbox": [
+      100.5303708,
+      13.7418923,
+      100.5396292,
+      13.7508857
+    ],
+    "sources": [
+      {
+        "status": "cached",
+        "id": "osm",
+        "name": "OpenStreetMap",
+        "fetchedAt": "2026-11-28T13:24:57.786Z",
+        "recordCount": 711,
+        "attribution": "© OpenStreetMap contributors (ODbL)",
+        "note": "osm-map",
+        "upstreamTimestamp": null
+      },
+      {
+        "status": "cached",
+        "id": "traffy",
+        "name": "Traffy Fondue",
+        "fetchedAt": "2026-11-28T13:25:15.165Z",
+        "recordCount": 23,
+        "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+        "note": "Up to 3,000 recent Pathum Wan reports, classified and filtered by coordinates; incomplete sample.",
+        "upstreamTimestamp": null
+      }
+    ],
+    "walkingAvailable": true,
+    "features": 221,
+    "observedKinds": {
+      "food": 161,
+      "transit": 13,
+      "retail": 23,
+      "bin": 1,
+      "complaint": 23
+    },
+    "streets": 513,
+    "caveats": [
+      "OpenStreetMap baskets are an incomplete inventory. All proposed sites require field verification.",
+      "Up to 3,000 recent Pathum Wan reports, classified and filtered by coordinates; incomplete sample."
+    ],
+    "generatedAt": "2026-11-28T13:25:15.165Z"
+  },
+  "confirmedWrites": 1,
+  "providerFailure": {
+    "status": "throttled",
+    "reason": "Provider cooldown (controlled test).",
+    "bbox": [
+      100.5,
+      13.7,
+      100.506,
+      13.706
+    ],
+    "retryAfterSeconds": 75
+  },
+  "unchangedSnapshot": "72aecab38c17ed6f382084d1a67e408f98dc6f4625b1a9df2f3d0d1f632f809c"
+}
