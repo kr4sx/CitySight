@@ -470,7 +470,9 @@ export async function handleTurn(request: Request): Promise<Response> {
               const comparisonComplete = operation === "scenario_run_comparison" && comparisonRequest(turn.message)
                 && !/\b(report|export|download|print|restore|load|select|paint)\b/i.test(turn.message);
               const generationComplete = operation === "planner_generate" && standaloneGeneration(turn.message);
-              if (comparisonComplete || generationComplete) { done(send,groundedSummary(turn),"model"); return; }
+              const reportExported = operation === "scenario_report" && object(input.result.data).downloadRequested === true
+                && /\bcsv\b/i.test(turn.message) && !/\b(both|all formats|multiple|also export|each|then|pdf)\b/i.test(turn.message);
+              if (comparisonComplete || generationComplete || reportExported) { done(send,groundedSummary(turn),"model"); return; }
             }
             if (!process.env.OPENAI_API_KEY) {
               done(send, fallback + " " + groundedSummary(turn), "fallback");
@@ -501,6 +503,13 @@ export async function handleTurn(request: Request): Promise<Response> {
             if (decision.name === "planner_settings" && decision.args.mode === input.context.plannerMode)
               decision.args.mode = null;
             checkGeography(decision.args, turn, input.context);
+            // Immutable acquisitions, saved plans and downloads must never be
+            // repeated merely because the model asks for the same action twice.
+            if (["area_acquire","scenario_save","scenario_run_comparison","scenario_delete","scenario_overwrite","scenario_report","classic_save"].includes(decision.name)) {
+              const duplicate = turn.trace.find(step => step.ok && step.name === decision.name &&
+                JSON.stringify(step.args) === JSON.stringify(decision.args));
+              if (duplicate) { done(send, duplicate.evaluationSummary ?? "This action already completed in this turn. Its receipt is shown above.", "model"); return; }
+            }
             const last = turn.trace.at(-1);
             if (
               last &&
