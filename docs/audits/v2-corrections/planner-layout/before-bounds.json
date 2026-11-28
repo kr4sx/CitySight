@@ -1,0 +1,281 @@
+[
+  {
+    "width": 1024,
+    "height": 768,
+    "zoom": 1,
+    "cssWidth": 1024,
+    "mapBottom": 1067.625,
+    "tableTop": 425,
+    "headingTop": 442,
+    "overlap": 642.625,
+    "occludedRows": 6,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 136.5,
+        "lines": 2,
+        "outside": 4.5
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 136.5,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 1,
+    "cssWidth": 1280,
+    "mapBottom": 760,
+    "tableTop": 364,
+    "headingTop": 381,
+    "overlap": 396,
+    "occludedRows": 10,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 136.5,
+        "lines": 2,
+        "outside": 4.5
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 136.5,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "zoom": 1,
+    "cssWidth": 1440,
+    "mapBottom": 547.5,
+    "tableTop": 445,
+    "headingTop": 462,
+    "overlap": 102.5,
+    "occludedRows": 2,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 136.5,
+        "lines": 2,
+        "outside": 4.5
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 136.5,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "zoom": 1,
+    "cssWidth": 1920,
+    "mapBottom": 535.375,
+    "tableTop": 535,
+    "headingTop": 552,
+    "overlap": 0.375,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 136.5,
+        "lines": 2,
+        "outside": 4.5
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 136.5,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "zoom": 1,
+    "cssWidth": 390,
+    "mapBottom": -703.375,
+    "tableTop": 391.015625,
+    "headingTop": 408.015625,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 390,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 177,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 177,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 430,
+    "height": 932,
+    "zoom": 1,
+    "cssWidth": 430,
+    "mapBottom": -659.125,
+    "tableTop": 434.828125,
+    "headingTop": 451.828125,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 430,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 197,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 197,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 1.25,
+    "cssWidth": 1024,
+    "mapBottom": 1162.8250122070312,
+    "tableTop": 329.6000061035156,
+    "headingTop": 346.3999938964844,
+    "overlap": 833.2250061035156,
+    "occludedRows": 0,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 136.60000610351562,
+        "lines": 2,
+        "outside": 5.100006103515625
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 136.60000610351562,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "zoom": 1.5,
+    "cssWidth": 960,
+    "mapBottom": -601,
+    "tableTop": 268.7708435058594,
+    "headingTop": 285.4375,
+    "overlap": 0,
+    "occludedRows": 0,
+    "sidebarWidth": 960,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 32,
+        "width": 462,
+        "lines": 1,
+        "outside": 0
+      },
+      {
+        "label": "Reach a target",
+        "height": 32,
+        "width": 462,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "zoom": 0.800000011920929,
+    "cssWidth": 1600,
+    "mapBottom": 533.61328125,
+    "tableTop": 445,
+    "headingTop": 462.24609375,
+    "overlap": 88.61328125,
+    "occludedRows": 1,
+    "sidebarWidth": 309,
+    "labels": [
+      {
+        "label": "Maximise coverage",
+        "height": 31.9921875,
+        "width": 136.38671875,
+        "lines": 2,
+        "outside": 5.01953125
+      },
+      {
+        "label": "Reach a target",
+        "height": 31.9921875,
+        "width": 136.38671875,
+        "lines": 1,
+        "outside": 0
+      }
+    ],
+    "controlOverflow": [],
+    "horizontalOverflow": 0,
+    "mainOverflow": 0
+  }
+]
