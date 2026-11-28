@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { LayoutDashboard, MapPin, ArrowUpRight, Columns3, Database, FileText, Layers, Menu, Route, X } from "lucide-react";
 import { CitySketch, Wordmark } from "../brand/Brand";
 import { BRAND_MODULE } from "../lib/config";
-import { formatAge } from "../lib/format";
+import { formatDateTime } from "../lib/format";
 import { useAppState } from "../state/AppState";
 import { ThemeToggle } from "./ThemeToggle";
 import { StudyAreaPicker } from "./StudyAreaPicker";
@@ -64,7 +64,9 @@ function WorkspaceStatus() {
 
 function StatusBar() {
   const path = usePathname();
-  const { bbox, setBbox, dataset, data, fixture, reloadDataset } = useAppState();
+  const { bbox, setBbox, snapshotId, dataset, data, fixture, reloadDataset } = useAppState();
+  const [showSnapshot, setShowSnapshot] = useState(false);
+  useEffect(() => setShowSnapshot(false), [snapshotId, path]);
   let body: ReactNode;
   if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading study area…</span>;
   else if (dataset.status === "error")
@@ -78,14 +80,14 @@ function StatusBar() {
       </span>
     );
   else if (data) {
-    const fresh = data.sources
-      .map((s) => `${s.name.replace(/ — .*/, "")} ${s.status === "unavailable" ? "unavailable" : formatAge(s.fetchedAt) ?? "undated"}`);
     const issues = data.sources.filter((s) => s.status === "unavailable").length;
     body = (
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
         <span className="font-semibold text-ink">Real data</span>
         <span className="text-muted">{data.areaLabel}</span>
-        <span className="num text-muted">{fresh.join(" · ")}</span>
+        <button type="button" aria-expanded={showSnapshot} aria-controls="snapshot-evidence"
+          data-snapshot-id={snapshotId ?? undefined} onClick={() => setShowSnapshot(v => !v)}
+          className="font-medium text-muted underline underline-offset-2">Snapshot details</button>
         {(issues > 0 || data.warnings.length > 0) && (
           <Link href="/data-sources" className={`font-medium underline underline-offset-2 ${issues ? "text-critical" : "text-warning-ink"}`}>
             {issues ? `${issues} source${issues > 1 ? "s" : ""} unavailable` : `${data.warnings.length} data caveat${data.warnings.length > 1 ? "s" : ""}`}
@@ -105,12 +107,25 @@ function StatusBar() {
         className="cs-context-bar flex min-h-9 flex-wrap items-center gap-3 border-b border-line bg-surface/70 px-4 py-1.5 text-[12px] sm:px-8"
       >
         <div className="cs-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{NAV.find(n => n.href === path)?.label ?? "CitySight"}</strong></div>
-        <div className="min-w-0 flex-1" aria-live="polite">{body}</div>
-        {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
-        <StudyAreaPicker bbox={bbox} onConfirm={setBbox} />
-        <ThemeToggle />
-        <WorkspaceStatus />
+        <div className="min-w-0 flex-[1_1_18rem]" aria-live="polite">{body}</div>
+        <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+          {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
+          <StudyAreaPicker bbox={bbox} onConfirm={setBbox} />
+          <ThemeToggle />
+          <WorkspaceStatus />
+        </div>
       </div>
+      {data && snapshotId && (
+        <section id="snapshot-evidence" hidden={!showSnapshot} aria-label="Selected snapshot evidence"
+          className="border-b border-line bg-surface px-4 py-2 text-[12px] text-ink sm:px-8">
+          <p className="break-all"><strong>Snapshot </strong><code>{snapshotId}</code></p>
+          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+            {data.sources.map(source => <p key={source.id}><strong>{source.name}</strong>{" · "}
+              {source.fetchedAt ? <>CitySight retrieval <time dateTime={source.fetchedAt} title={new Date(source.fetchedAt).toISOString()}>{formatDateTime(source.fetchedAt)}</time></> : "Retrieval unavailable"}
+            </p>)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

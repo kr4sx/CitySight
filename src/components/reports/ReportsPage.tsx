@@ -113,6 +113,7 @@ export function ReportsPage() {
             <p className="eyebrow">Public bin planning report</p>
             <h2 className="mt-1 text-[28px] leading-tight">{s.name}</h2>
             <p className="mt-1 text-[13px] text-muted">{s.dataset.areaLabel} · saved {formatDateTime(s.savedAt)} · dataset generated {formatDateTime(s.dataset.generatedAt)}</p>
+            {s.dataset.snapshotId && <p className="mt-1 break-all text-xs text-muted">Saved snapshot <code data-report-snapshot-id={s.dataset.snapshotId}>{s.dataset.snapshotId}</code></p>}
           </div>
         </header>
         {(s.manuallyModified || exploratory.length > 0) && (

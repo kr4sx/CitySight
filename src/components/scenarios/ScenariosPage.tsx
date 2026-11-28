@@ -65,6 +65,7 @@ export function ScenariosPage() {
                   {s.dataset.fixture && <Badge tone="info">Fixture</Badge>}
                 </div>
                 <p>{PLANNING_MODE_LABEL[s.planningMode]} · {DISTANCE_LABEL[s.distanceMode]} · {s.coverageRadiusM} m</p>
+                {s.dataset.snapshotId && <p className="text-xs text-muted">Saved snapshot <code title={s.dataset.snapshotId}>{s.dataset.snapshotId.slice(0, 12)}</code></p>}
                 {ref && comparabilityIssues(ref, s).length > 0 && <p className="text-warning-ink">Assumptions differ from the reference.</p>}
                 {s.warnings.some(w => w.startsWith("Not a valid recommendation")) && <Badge tone="warn">Exploratory</Badge>}
                 {m.feasible === false && <Badge tone="warn">Infeasible</Badge>}
