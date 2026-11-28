@@ -16,7 +16,7 @@ export function generate(c: Context) {
     let row = hits.get(key);
     if (!row) {
       row = [];
-      c.distances(b).forEach((d, i) => {
+      c.distances(b, c.scenario.coverageRadiusM).forEach((d, i) => {
         if (d <= c.scenario.coverageRadiusM && cells[i].demand > 0)
           row!.push(i);
       });
