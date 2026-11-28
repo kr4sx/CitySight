@@ -6,7 +6,8 @@ import { useAppState } from "../state/AppState";
 import { DISTANCE_LABEL, PLANNING_MODE_LABEL, stampDataset, type SavedScenario, type SavedV1 } from "../state/scenarios";
 import { Button, Notice, PageHeader } from "../ui";
 import { BRAND } from "../lib/config";
-import { downloadText, legacyCsv, v2Csv } from "../lib/csv";
+import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
+import { downloadText, legacyCsv, sourcesCsv, v2Csv } from "../lib/csv";
 import { formatDateTime, formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { V1_MODEL_VERSION } from "../lib/v1";
 import { CitySketch, Wordmark } from "../brand/Brand";
@@ -57,7 +58,7 @@ function Table({ rows }: { rows: [string, React.ReactNode, React.ReactNode?][] }
 export function ReportsPage() {
   const { scenarios, selectedScenarioId, selectScenario, classic, data, version, fixture } = useAppState();
   const latest = classic.status === "ready" && data && classic.value.datasetVersion === version ? classicAsScenario(data, classic.value, fixture) : null;
-  const options: SavedScenario[] = useMemo(() => [...scenarios, ...(latest ? [latest] : [])], [scenarios, latest]);
+  const options: SavedScenario[] = useMemo(() => [...scenarios, ...(latest ? [latest] : [])].filter(o => o.dataset.mode === "real"), [scenarios, latest]);
   const s = options.find((o) => o.id === selectedScenarioId) ?? options[0] ?? null;
 
   if (!s)
@@ -74,14 +75,13 @@ export function ReportsPage() {
     );
 
   const m = s.report.metrics;
-  const demo = s.dataset.mode === "demo";
   const walking = s.distanceMode === "walking";
   const v2 = s.kind === "v2" ? s : null;
   const exploratory = s.warnings.filter((w) => w.startsWith("Not a valid recommendation"));
-  const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${demo ? "-DEMO" : ""}${s.dataset.fixture ? "-FIXTURE" : ""}`;
+  const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${s.dataset.fixture ? "-FIXTURE" : ""}`;
   const csvRows = s.report.rows;
-  const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered ?? r.coveredDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM));
-  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, demo ? "demo" : s.dataset.fixture ? "fixture" : "real"));
+  const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered ?? r.coveredDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
+  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources));
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
@@ -104,9 +104,7 @@ export function ReportsPage() {
         </div>
       </div>
 
-      {demo && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hidden place-items-center print:grid"><span className="-rotate-30 text-[120px] font-bold tracking-widest text-warning/25">DEMO</span></div>}
       <article className="cs-report card relative mt-6 p-6 sm:p-10 print:border-0 print:p-0">
-        {demo && <div className="mb-5 rounded-md border-2 border-warning bg-[#fbf3e4] px-3 py-2 text-center text-[13px] font-bold tracking-wide text-warning-ink">DEMONSTRATION DATA — SYNTHETIC ILLUSTRATION, NOT FOR PLACEMENT DECISIONS</div>}
         {s.dataset.fixture && <div className="mb-5 rounded-md border border-[#2b2f5c] px-3 py-2 text-center text-[12px] font-semibold text-[#2b2f5c]">LOCAL FIXTURE API — synthetic development data</div>}
         <header className="cs-report-head border-b border-line pb-5">
           <Wordmark />
@@ -194,14 +192,8 @@ export function ReportsPage() {
 
         <section className="print-break mt-8">
           <h3 className="text-[19px]">Sources and provenance</h3>
-          <table className="mt-2 w-full text-left text-[12.5px]">
-            <thead className="border-b border-line-strong text-[11px] tracking-wide text-muted uppercase"><tr><th className="py-1.5 pr-3">Source</th><th className="pr-3">Status</th><th className="pr-3">Retrieved</th><th className="pr-3 text-right">Records</th><th>Attribution</th></tr></thead>
-            <tbody>
-              {s.dataset.sources.map((src) => (
-                <tr key={src.id} className="border-b border-line last:border-0"><td className="py-1.5 pr-3">{src.name}</td><td className="pr-3 capitalize">{src.status}</td><td className="num pr-3">{formatDateTime(src.fetchedAt)}</td><td className="num pr-3 text-right">{src.status === "unavailable" ? UNAVAILABLE : formatInt(src.recordCount)}</td><td className="text-muted">{src.attribution}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <SourceEvidenceCards sources={s.dataset.sources} />
+          <Button size="sm" className="no-print" onClick={() => downloadText(`${base}-sources.csv`, sourcesCsv(s.dataset.sources))}><Download size={14} /> Source metadata CSV</Button>
           {(s.dataset.warnings.length > 0 || s.warnings.length > 0) && (
             <>
               <p className="mt-4 text-[13px] font-semibold">Warnings recorded with this result</p>

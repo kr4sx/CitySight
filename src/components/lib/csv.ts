@@ -1,3 +1,4 @@
+import type { SourceEvidence } from "../sources/provenance";
 /**
  * UTF-8 CSV with BOM and CRLF line endings. The legacy header is retained for compatibility;
  * walking-distance exports use the versioned header that names the distance method explicitly
@@ -27,10 +28,10 @@ export interface CsvRecommendation {
   siteStatus: string;
   reasons: string[];
 }
-export function legacyCsv(recs: CsvRecommendation[], coverageRadiusM: number): string {
+export function legacyCsv(recs: CsvRecommendation[], coverageRadiusM: number, sources?: SourceEvidence[]): string {
   return toCsv([
     [...LEGACY_HEADER],
-    ...recs.map((r) => [r.rank ?? "", r.id, coord6(r.lat), coord6(r.lon), r.costTHB, demand4(r.marginalDemandCovered), r.siteStatus, coverageRadiusM, r.reasons.join("; ")]),
+    ...recs.map((r) => [r.rank ?? "", r.id, coord6(r.lat), coord6(r.lon), r.costTHB, demand4(r.marginalDemandCovered), r.siteStatus, coverageRadiusM, [...r.reasons, ...(sources ?? []).map(s => `${s.name} · CitySight retrieval ${s.fetchedAt ?? "unavailable"} · ${s.attribution}`)].join("; ")]),
   ]);
 }
 export interface CsvLayoutBin {
@@ -45,10 +46,10 @@ export interface CsvLayoutBin {
   siteStatus: string;
   reasons: string[];
 }
-export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string): string {
+export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string, sources?: SourceEvidence[]): string {
   return toCsv([
-    [...V2_HEADER],
-    ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; ")]),
+    [...V2_HEADER, ...(sources ? ["source_provenance_json"] : [])],
+    ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; "), ...(sources ? [JSON.stringify(sources)] : [])]),
   ]);
 }
 export function downloadText(filename: string, text: string, type = "text/csv;charset=utf-8") {
@@ -60,4 +61,12 @@ export function downloadText(filename: string, text: string, type = "text/csv;ch
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** One row per source, including sources with no observation time or unavailable counts. */
+export function sourcesCsv(sources: SourceEvidence[]): string {
+  return toCsv([
+    ["source", "status", "citysight_retrieved_at_utc", "provider_snapshot_utc", "first_complaint_observation_utc", "last_complaint_observation_utc", "records", "complaints", "dated_complaints", "bins", "points_of_interest", "street_ways", "attribution", "limitations"],
+    ...sources.map(s => [s.name, s.status, s.fetchedAt, s.upstreamTimestamp, s.firstObservedAt, s.lastObservedAt, s.status === "unavailable" ? null : s.recordCount, s.complaints, s.datedComplaints, s.bins, s.pois, s.streets, s.attribution, s.note]),
+  ]);
 }

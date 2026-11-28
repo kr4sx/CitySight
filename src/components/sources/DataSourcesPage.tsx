@@ -2,25 +2,19 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useAppState } from "../state/AppState";
-import { ModeSwitch } from "../shell/AppShell";
+import { SourceEvidenceCards } from "./SourceEvidenceCards";
+import { describeSources } from "./provenance";
 import { Button, Notice, PageHeader, Spinner } from "../ui";
-import { formatAge, formatDateTime, formatInt } from "../lib/format";
+import { formatDateTime, formatInt } from "../lib/format";
 import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseGates";
-import { probeNetwork, probeV2 } from "../planner/api-v2";
-
-const STATUS_STYLE: Record<string, string> = {
-  live: "bg-[#e3f1e8] text-success",
-  cached: "bg-sage text-forest",
-  unavailable: "bg-[#fbeeec] text-critical",
-  demo: "bg-[#fbf3e4] text-warning-ink",
-};
+import { probeV2 } from "../planner/api-v2";
 
 export function DataSourcesPage() {
-  const { dataset, data, reloadDataset, mode } = useAppState();
-  const [caps, setCaps] = useState<{ v2: boolean | null; network: boolean | null }>({ v2: null, network: null });
+  const { dataset, data, reloadDataset, areaNetwork } = useAppState();
+  const [caps, setCaps] = useState<boolean | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([probeV2(), probeNetwork()]).then(([v2, network]) => live && setCaps({ v2, network }));
+    probeV2().then(v2 => { if (live) setCaps(v2); });
     return () => {
       live = false;
     };
@@ -30,7 +24,6 @@ export function DataSourcesPage() {
     <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
       <PageHeader eyebrow="Data sources" title="Sources, freshness and limitations" actions={
         <>
-          <div className="w-[180px]"><ModeSwitch /></div>
           <Button onClick={reloadDataset} disabled={dataset.status === "loading"}>{dataset.status === "loading" ? <Spinner label="Reloading" size={14} /> : <><RefreshCw size={15} /> Reload cached data</>}</Button>
         </>
       }>
@@ -40,18 +33,8 @@ export function DataSourcesPage() {
       {dataset.status === "error" && <Notice tone="critical" className="mt-5" title="Dataset unavailable">{dataset.error}</Notice>}
       {data && (
         <>
-          <section className="cs-source-list" aria-label="Dataset providers">
-            {data.sources.map(s => <article className="card" key={s.id}>
-              <header><h2>{s.name}</h2><span className={STATUS_STYLE[s.status]}>{s.status}</span></header>
-              <dl>
-                <div><dt>Source records</dt><dd>{s.status === "unavailable" ? "Unavailable" : formatInt(s.recordCount)}</dd></div>
-                <div><dt>Retrieved</dt><dd>{s.status === "demo" ? "Synthetic" : formatDateTime(s.fetchedAt)}{s.fetchedAt && s.status !== "demo" && <small>{formatAge(s.fetchedAt)}</small>}</dd></div>
-              </dl>
-              <p>{s.attribution}</p>
-              {s.note && <p>{s.note}</p>}
-            </article>)}
-          </section>
-          <p className="mt-2 text-[12px] text-muted">{data.areaLabel} · Dataset generated {formatDateTime(data.generatedAt)} · mode {mode} · {formatInt(data.features.length)} point records and {formatInt(data.ways.length)} street ways in the study box. Observation, retrieval and generation times are distinct.</p>
+          <SourceEvidenceCards sources={describeSources(data)} />
+          <p className="mt-2 text-[12px] text-muted">{data.areaLabel} · Dataset generated {formatDateTime(data.generatedAt)} · {formatInt(data.features.length)} point records and {formatInt(data.ways.length)} street ways in the study box. Observation, retrieval and generation times are distinct.</p>
 
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
             <section className="card p-5">
@@ -63,8 +46,8 @@ export function DataSourcesPage() {
             <section className="card p-5">
               <h2 className="text-[20px]">Planner capabilities</h2>
               <dl className="mt-2 divide-y divide-line text-[13px]">
-                <div className="flex justify-between py-1.5"><dt className="text-muted">V2 planning engine</dt><dd>{caps.v2 === null ? "Checking…" : caps.v2 ? "Available" : "Unavailable — classic V1 used"}</dd></div>
-                <div className="flex justify-between py-1.5"><dt className="text-muted">Pilot pedestrian network</dt><dd>{caps.network === null ? "Checking…" : caps.network ? "Available" : "Unavailable"}</dd></div>
+                <div className="flex justify-between py-1.5"><dt className="text-muted">V2 planning engine</dt><dd>{caps === null ? "Checking…" : caps ? "Available" : "Unavailable — classic V1 used"}</dd></div>
+                <div className="flex justify-between py-1.5"><dt className="text-muted">Selected area pedestrian network</dt><dd>{areaNetwork ? "Available" : "Unavailable"}</dd></div>
                 <div className="flex justify-between py-1.5"><dt className="text-muted">Placement-exclusion evidence in data</dt><dd>{evidence ? "Present" : "Not present"}</dd></div>
                 <div className="flex justify-between gap-4 py-1.5"><dt className="text-muted">Placement release gate</dt><dd className={ENGINE_GATES.placement ? "text-success" : "text-warning-ink"}>{ENGINE_GATES.placement ? "Passed" : "Open — held"}</dd></div>
                 <div className="flex justify-between gap-4 py-1.5"><dt className="text-muted">Walking release gate</dt><dd className={ENGINE_GATES.walking ? "text-success" : "text-warning-ink"}>{ENGINE_GATES.walking ? "Passed" : "Open — held"}</dd></div>
@@ -76,7 +59,7 @@ export function DataSourcesPage() {
             <h2 className="text-[20px] text-warning-ink">Limitations</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px]">
               <li>OpenStreetMap public baskets (amenity=waste_basket, public access) are an incomplete inventory, not a municipal register.</li>
-              <li>Traffy Fondue complaints are a bounded recent sample (Pathum Wan pages for the pilot), classified from public text; descriptions, addresses and photos are not stored.</li>
+              <li>Traffy Fondue complaints are a bounded sample of available reports, classified from public text; descriptions, addresses and photos are not stored.</li>
               <li>A zero count or missing layer is an unknown-completeness signal, never evidence of zero activity.</li>
               <li>Pedestrian routing uses a static, versioned OSM extract. Missing accessibility tags are treated as unknown, so no step-free routing is offered.</li>
               <li>Routing eligibility and bin-installation eligibility differ: bridges, crossings and steps can carry walking routes but are excluded as bin sites.</li>

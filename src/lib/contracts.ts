@@ -54,6 +54,8 @@ export interface StreetWay {
 }
 
 export interface DataSourceStatus {
+  /** Provider snapshot epoch for this acquisition, when supplied. */
+  upstreamTimestamp?: string | null;
   id: string;
   name: string;
   status: "live" | "cached" | "unavailable" | "demo";
