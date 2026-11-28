@@ -1,29 +1,36 @@
+import { coveredMass, reaches, requiredMass, targetBounds } from "./target";
 import type { Context } from "./context";
 import type { LayoutBin, PlanningResponse } from "./contracts";
 type Plan = Extract<PlanningResponse, { operation: "generate" }>["plan"];
-export function generate(c: Context) {
+interface Choice {
+  at: number;
+  b: LayoutBin;
+  merit: number;
+  delta: number;
+  reserved: boolean;
+  reusesBin: boolean;
+}
+function prefer(choice: Choice, best: Choice | undefined, target: boolean) {
+  if (!best) return true;
+  if (choice.reserved !== best.reserved) return choice.reserved;
+  if (choice.reusesBin !== best.reusesBin) return choice.reusesBin;
+  const tolerance = target
+    ? Math.max(Math.abs(choice.merit), Math.abs(best.merit)) * 64 * Number.EPSILON
+    : 1e-12;
+  return choice.merit > best.merit + tolerance ||
+    (Math.abs(choice.merit - best.merit) <= tolerance && choice.delta < best.delta);
+}
+
+function search(c: Context, memberships: (b: LayoutBin) => number[], allowMoves: boolean) {
   const p = c.scenario.policy,
     ideal = p.mode === "ideal",
     layout: LayoutBin[] = ideal ? [] : [...c.g.existing];
   const sep = c.scenario.minSeparationM ?? 20,
     budget = Math.round(p.budgetTHB * 100),
     price = Math.round(p.installationCostTHB * 100);
-  const cells = c.model.cells,
-    counts = new Uint16Array(cells.length),
-    hits = new Map<string, number[]>();
-  const memberships = (b: LayoutBin) => {
-    const key = b.coordinate.join(",");
-    let row = hits.get(key);
-    if (!row) {
-      row = [];
-      c.distances(b, c.scenario.coverageRadiusM).forEach((d, i) => {
-        if (d <= c.scenario.coverageRadiusM && cells[i].demand > 0)
-          row!.push(i);
-      });
-      hits.set(key, row);
-    }
-    return row;
-  };
+  const targetPct = c.scenario.targetCoveragePct;
+  const required = targetPct === undefined ? null : requiredMass(c.model.scenarioTotal, targetPct);
+  const cells = c.model.cells, counts = new Uint16Array(cells.length);
   const adjust = (b: LayoutBin, delta: number) => {
     for (const j of memberships(b)) counts[j] += delta;
   };
@@ -44,19 +51,24 @@ export function generate(c: Context) {
     !!c.routes.snap(c.g.plane.project(b.coordinate));
   const countLimit = ideal ? p.totalBins : p.maxNewBins;
   const stepCap =
-    p.mode === "relocate"
+    allowMoves && p.mode === "relocate"
       ? p.maxNewBins + 2 * p.movableBinIds.length + 6
       : countLimit;
   let spent = 0,
     installed = 0,
     reason: Plan["stopReason"] = "constraints",
     serial = 0;
+  let bounds = { lowerBound: 0, impossible: false };
   if (c.routes.network.status === "unsupported") reason = "routing_unsupported";
   else {
     layout.forEach((b) => adjust(b, 1));
+    if (required !== null && c.model.scenarioTotal > 0 && (p.mode !== "relocate" || allowMoves))
+      bounds = targetBounds(c, counts, required, sites, memberships);
     for (let step = 0; step < stepCap; step++) {
+      const covered = required === null ? 0 : coveredMass(c, counts);
+      if (required !== null && (c.model.scenarioTotal === 0 || reaches(covered, required))) break;
       const movable =
-        p.mode === "relocate"
+        allowMoves && p.mode === "relocate"
           ? layout
               .map((b, i) =>
                 !b.existingBinId || p.movableBinIds.includes(b.existingBinId)
@@ -65,16 +77,8 @@ export function generate(c: Context) {
               )
               .filter((i) => i >= 0)
           : [];
-      let best:
-          | {
-              at: number;
-              b: LayoutBin;
-              gain: number;
-              delta: number;
-              reserved: boolean;
-            }
-          | undefined,
-        zero = false;
+      let best: Choice | undefined;
+      let zero = false;
       for (const at of [-1, ...movable]) {
         const old = layout[at];
         if (
@@ -92,7 +96,7 @@ export function generate(c: Context) {
         for (const s of sites) {
           c.work.add("search");
           if (
-            !allowed(s) ||
+            !c.inArea(s) || !allowed(s) ||
             (!ideal &&
               s.existingBinId &&
               old?.existingBinId !== s.existingBinId)
@@ -113,7 +117,8 @@ export function generate(c: Context) {
           c.work.add("search", row.length);
           let gain = -lost;
           for (const j of row) if (!counts[j]) gain += cells[j].demand;
-          if (gain <= 1e-12 && !ideal) {
+          const gainTolerance = required === null ? 1e-12 : 64 * Number.EPSILON * Math.max(0, lost);
+          if (gain <= gainTolerance && !ideal) {
             zero = true;
             continue;
           }
@@ -135,14 +140,10 @@ export function generate(c: Context) {
                   price <=
               budget;
           }
-          if (
-            !best ||
-            (reserved && !best.reserved) ||
-            (reserved === best.reserved &&
-              (gain > best.gain + 1e-12 ||
-                (Math.abs(gain - best.gain) <= 1e-12 && delta < best.delta)))
-          )
-            best = { at, b, gain, delta, reserved };
+          const reusesBin = required !== null && old !== undefined;
+          const merit = required === null ? gain : Math.min(gain, required - covered);
+          const choice = { at, b, merit, delta, reserved, reusesBin };
+          if (prefer(choice, best, required !== null)) best = choice;
         }
         if (old) adjust(old, 1);
       }
@@ -166,7 +167,40 @@ export function generate(c: Context) {
       adjust(b, 1);
       spent += delta;
     }
-    if ((ideal ? layout.length : installed) === countLimit)
+    if (required !== null && c.model.scenarioTotal > 0 && reaches(coveredMass(c, counts), required)) {
+      // Delete redundant new installations, then try returning charged relocations home.
+      // Each accepted change monotonically reduces (installation count, expenditure).
+      let changed: boolean;
+      do {
+        changed = false;
+        for (let i = layout.length - 1; i >= 0; --i) {
+          const b = layout[i];
+          if (b.existingBinId) continue;
+          adjust(b, -1);
+          if (reaches(coveredMass(c, counts), required)) {
+            layout.splice(i, 1);
+            changed = true;
+          } else adjust(b, 1);
+        }
+        for (let i = 0; i < layout.length; ++i) {
+          const b = layout[i], original = c.originals.get(b.existingBinId ?? "");
+          if (!original || c.cost(b) === 0) continue;
+          const invalid = layout.some((other, j) => j !== i && c.action(other) !== "retain"
+            && c.metric(other.coordinate, original.coordinate) < sep);
+          if (invalid) continue;
+          adjust(b, -1);
+          adjust(original, 1);
+          if (reaches(coveredMass(c, counts), required)) {
+            layout[i] = original;
+            changed = true;
+          } else {
+            adjust(original, -1);
+            adjust(b, 1);
+          }
+        }
+      } while (changed);
+      reason = "target_reached";
+    } else if (required === null && (ideal ? layout.length : installed) === countLimit)
       reason = "target_reached";
   }
   const plan: Plan = {
@@ -175,5 +209,44 @@ export function generate(c: Context) {
     achievedTotal: layout.length,
     stopReason: reason,
   };
-  return { layout, plan };
+  return { layout, plan, bounds, mass: required === null ? 0 : coveredMass(c, counts) };
+}
+
+
+// The relocation policy always permits retaining every bin. Check that feasible alternative
+// so a costly early relocation cannot make the reported target solution worse than it.
+export function generate(c: Context) {
+  const cells = c.model.cells;
+  const hits = new Map<string, number[]>();
+  const memberships = (b: LayoutBin) => {
+    const key = b.coordinate.join(",");
+    let row = hits.get(key);
+    if (!row) {
+      row = [];
+      c.distances(b, c.scenario.coverageRadiusM).forEach((d, i) => {
+        if (d <= c.scenario.coverageRadiusM && cells[i].demand > 0)
+          row!.push(i);
+      });
+      hits.set(key, row);
+    }
+    return row;
+  };
+  const primary = search(c, memberships, true);
+  const target = c.scenario.targetCoveragePct;
+  if (target === undefined || c.scenario.policy.mode !== "relocate" ||
+      !primary.layout.some(b => c.action(b) === "relocate")) return primary;
+  const retained = search(c, memberships, false);
+  const required = requiredMass(c.model.scenarioTotal, target);
+  const met = reaches(primary.mass, required), fixedMet = reaches(retained.mass, required);
+  const preference = (layout: LayoutBin[]) => {
+    const installed = layout.filter(b => !b.existingBinId).length;
+    const cost = layout.reduce((sum, b) => sum + c.cost(b), 0);
+    return { installed, cost };
+  };
+  const a = preference(primary.layout), b = preference(retained.layout);
+  const cheaper = b.installed < a.installed || (b.installed === a.installed && b.cost < a.cost);
+  const preferRetained = met === fixedMet
+    ? (met || primary.mass === retained.mass ? cheaper : retained.mass > primary.mass)
+    : fixedMet;
+  return preferRetained ? { ...retained, bounds: primary.bounds } : primary;
 }

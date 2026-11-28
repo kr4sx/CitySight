@@ -24,12 +24,23 @@ export function SourceEvidenceCards({ sources, compact = false }: { sources: Sou
             </>}
             {!["osm","traffy"].includes(s.id) && <div><dt>Source records</dt><dd>{s.status === "unavailable" ? "Unavailable" : formatInt(s.recordCount)}</dd></div>}
           </dl>
-          {s.id === "osm" && <p>Mapped baskets form a partial inventory. POIs are proxies for activity.</p>}
-          {s.id === "traffy" && <p>Dates cover the available reports in this bounded complaint sample.</p>}
-          {s.note && <p>{s.note}</p>}
-          <p>{s.attribution}</p>
+          {compact ? (
+            <details className="cs-source-limit">
+              <summary>Attribution and limits</summary>
+              <SourceNotes source={s} />
+            </details>
+          ) : <SourceNotes source={s} />}
         </article>
       ))}
     </div>
   );
+}
+
+function SourceNotes({ source: s }: { source: SourceEvidence }) {
+  return <>
+    {s.id === "osm" && <p>Mapped baskets form a partial inventory. POIs are proxies for activity.</p>}
+    {s.id === "traffy" && !s.note && <p>Dates cover the available reports in this bounded complaint sample.</p>}
+    {s.note && <p>{s.note}</p>}
+    <p>{s.attribution}</p>
+  </>;
 }

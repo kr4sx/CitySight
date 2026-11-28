@@ -67,7 +67,7 @@ export function MapDisplayControls({ value, onChange, showSurface = true }: { va
         />
       </div>
       <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={value.heat} onChange={(e) => set({ heat: e.target.checked })} className="h-4 w-4 accent-[#123A32]" />
+        <input type="checkbox" checked={value.heat} onChange={(e) => set({ heat: e.target.checked })} className="h-4 w-4 accent-forest" />
         Show demand surface
       </label>
       <Slider label="Surface opacity" min={0.2} max={1} step={0.05} value={value.opacity} onChange={(opacity) => set({ opacity })} format={(v) => `${Math.round(v * 100)}%`} disabled={!value.heat} />

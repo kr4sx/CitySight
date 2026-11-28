@@ -38,6 +38,7 @@ export type LayoutPolicy =
   | { mode: "ideal"; budgetTHB: number; installationCostTHB: number; totalBins: number };
 
 export interface PlanningScenario {
+  targetCoveragePct?: number;
   surface?: SurfaceOptions;
   distance: DistanceOptions;
   policy: LayoutPolicy;
@@ -143,6 +144,20 @@ export interface LayoutEvaluation {
   cells: { id: string; distanceM: number | null; covered: boolean | null; coveringBins: number; status: "reachable" | "unreachable" | "unsupported" }[];
 }
 
+export interface TargetCoverageResult {
+  requestedPct: number;
+  achievedPct: number | null;
+  baselinePct: number | null;
+  status: "met" | "infeasible_on_candidates" | "heuristic_shortfall" | "undefined";
+  lowerBoundNewBins: number | null;
+  retained: number;
+  relocated: number;
+  installed: number;
+  installationTHB: number;
+  relocationTHB: number;
+  totalTHB: number;
+}
+
 interface BaseResponse {
   version: "2";
   datasetMode: UrbanDataset["mode"];
@@ -153,7 +168,7 @@ export type PlanningResponse = BaseResponse & (
   | { operation: "demand"; surface: DemandSurface }
   | { operation: "prepare"; surface: DemandSurface; network: NetworkSummary; candidates: CandidateSite[] }
   | { operation: "generate"; surface: DemandSurface; network: NetworkSummary; evaluation: LayoutEvaluation;
-      plan: { method: string; requestedTotal: number | null; achievedTotal: number; stopReason: "target_reached" | "no_marginal_gain" | "constraints" | "routing_unsupported" } }
+      plan: { target?: TargetCoverageResult; method: string; requestedTotal: number | null; achievedTotal: number; stopReason: "target_reached" | "no_marginal_gain" | "constraints" | "routing_unsupported" } }
   | { operation: "evaluate"; network: NetworkSummary; evaluation: LayoutEvaluation }
   | { operation: "compare"; alternatives: { id: string; network: NetworkSummary; evaluation: LayoutEvaluation }[];
       /** One record per alternative after the first, which is the comparison reference. */

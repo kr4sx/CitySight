@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { examples } from "./examples";
 import type { PreparedSnapshot } from "../../src/lib/data/areas/contract";
+import { wireDataset } from "../../src/lib/optimization/v2/transport";
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3000");
 if (!["127.0.0.1", "localhost", "[::1]"].includes(base.hostname))
   throw new Error("Use a local production build");
@@ -31,12 +32,10 @@ async function run() {
       headers: { "If-None-Match": first.headers.get("etag")! },
     });
     assert.equal(conditional.status, 304);
-    const dataset = { ...s.dataset, ways: s.network.ways };
     const wire = {
       version: "2",
       operation: "prepare",
-      dataset,
-      topology: s.network.topology,
+      ...wireDataset(s.dataset, s.network, true),
       scenario: {
         distance: { mode: "walking", maxSnapM: 35 },
         surface: { method: "gaussian", bandwidthM: 75 },

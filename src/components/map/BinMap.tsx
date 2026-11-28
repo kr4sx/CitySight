@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Map as MLMap, LayerSpecification, StyleSpecification, GeoJSONSourceSpecification, ImageSource, GeoJSONSource, MapMouseEvent } from "maplibre-gl";
 import type { BBox } from "@/lib/contracts";
+import { cameraKey, readCamera, saveCamera } from "./camera";
 import type { HeatImage } from "./heatmap";
 
 export type Appearance = "light" | "dark" | "focus";
@@ -161,15 +162,20 @@ export interface BinMapProps {
   pickLayers?: string[];
   onPick?: (hit: { layer: string; id: string } | null, lngLat: [number, number], e: MapMouseEvent) => void;
   interactive?: boolean;
+  areaNavigator?: boolean;
   children?: ReactNode;
   onMap?: (map: MLMap | null) => void;
 }
 
-export function BinMap({ bbox, appearance, attribution, className = "", label, pickLayers = [], onPick, interactive = true, children, onMap }: BinMapProps) {
+export function BinMap({ bbox, appearance, attribution, className = "", label, pickLayers = [], onPick, interactive = true, areaNavigator = false, children, onMap }: BinMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<MapCtx>({ map: null, ml: null, epoch: 0 });
   const [basemap, setBasemap] = useState<"loading" | "ok" | "unavailable">("loading");
   const mapRef = useRef<MLMap | null>(null);
+  const bboxKey = bbox.join(",");
+  const activeBox = useRef(bbox);
+  activeBox.current = bbox;
+  const currentCameraKey = useRef("");
   const pickRef = useRef({ pickLayers, onPick });
   pickRef.current = { pickLayers, onPick };
   const attributionKey = attribution.join(" · ");
@@ -188,17 +194,20 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
       if (disposed || !container.current) return;
       setBasemap(probed ? "ok" : "unavailable");
       const style = probed ? (first === "focus" ? subdue(probed) : probed) : fallbackStyle(first);
+      const bounds = activeBox.current;
+      currentCameraKey.current = cameraKey(bounds);
+      const previous = areaNavigator ? undefined : readCamera(currentCameraKey.current);
       const map = new ml.Map({
         container: container.current,
         style,
-        bounds: [[bbox[0], bbox[1]], [bbox[2], bbox[3]]],
+        ...(previous ? previous : { bounds: [[bounds[0], bounds[1]], [bounds[2], bounds[3]]] as [[number, number], [number, number]] }),
         fitBoundsOptions: { padding: 24 },
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
         maxZoom: 19,
-        minZoom: 11,
+        minZoom: areaNavigator ? 8 : 11,
         interactive,
       });
       map.touchZoomRotate.disableRotation();
@@ -233,9 +242,14 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
         const hit = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], { layers: ids }).length > 0;
         map.getCanvas().style.cursor = hit ? "pointer" : "";
       });
+      if (!areaNavigator) map.on("moveend", () => {
+        if (mapRef.current !== map) return;
+        const { lng, lat } = map.getCenter();
+        saveCamera(currentCameraKey.current, { center: [lng, lat], zoom: map.getZoom() });
+      });
       mapRef.current = map;
       // Read-only handle for browser tests (projecting engine coordinates to screen positions).
-      (window as unknown as { __citysightMap?: MLMap }).__citysightMap = map;
+      if (!areaNavigator) (window as unknown as { __citysightMap?: MLMap }).__citysightMap = map;
       observer = new ResizeObserver(() => {
         if (alive(map)) map.resize();
       });
@@ -259,6 +273,19 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
   useEffect(() => {
     onMap?.(state.map);
   }, [state.map, onMap]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || areaNavigator) return;
+    const b = activeBox.current;
+    const key = cameraKey(b);
+    if (key === currentCameraKey.current) return;
+    map.stop();
+    currentCameraKey.current = key;
+    const previous = readCamera(key);
+    if (previous) map.jumpTo(previous);
+    else map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 24, duration: 0 });
+  }, [bboxKey, areaNavigator]);
 
   // Appearance change: swap the basemap; overlays re-add on the next style epoch.
   useEffect(() => {

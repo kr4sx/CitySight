@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "../shell/ThemeToggle";
+import { useAreaPreference } from "../state/preferences";
 import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
 import { describeSources } from "../sources/provenance";
 import { SlidersHorizontal } from "lucide-react";
@@ -13,7 +15,7 @@ import { DEFAULT_DISPLAY, HeatLegend, MapDisplayControls, type DisplayState } fr
 import { useDemandSurface } from "../map/useDemandSurface";
 import { CellDetail, FeatureDetail, nearestCell, type CellInfo } from "../map/SelectionDetail";
 import { circlePolygon } from "../map/geo";
-import { formatInt } from "../lib/format";
+import { formatDateTime, formatInt } from "../lib/format";
 import { Button, Notice, ProvenanceTag, Spinner } from "../ui";
 
 function Heat({ cells, scale, opacity, visible, tone }: { cells: HeatCell[]; scale: number | null; opacity: number; visible: boolean; tone: "light" | "dark" }) {
@@ -40,7 +42,7 @@ const GROUPS: { group: "observed" | "mapped"; title: string; items: { kind: Poin
 function Toggle({ checked, onChange, label, count, colour, line, disabled, note }: { checked: boolean; onChange: (v: boolean) => void; label: string; count?: number; colour?: string; line?: boolean; disabled?: boolean; note?: string }) {
   return (
     <label className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-ivory ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
-      <input type="checkbox" className="h-4 w-4 shrink-0 accent-[#123A32]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="h-4 w-4 shrink-0 accent-forest" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {colour && <span aria-hidden="true" className={line ? "h-[3px] w-3.5 shrink-0 rounded-full" : "h-2.5 w-2.5 shrink-0 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,.15)]"} style={{ background: colour }} />}
       <span className="min-w-0 flex-1 text-ink">
         {label}
@@ -54,8 +56,15 @@ function Toggle({ checked, onChange, label, count, colour, line, disabled, note 
 function Analysis({ data }: { data: UrbanDataset }) {
   const { baseline, v1Settings } = useAppState();
   const v1 = baseline.status === "ready" ? baseline.value : null;
-  const [vis, setVis] = useState<Visibility>({ ...DEFAULT_VISIBILITY, food: true, transit: true, streets: true });
-  const [display, setDisplay] = useState<DisplayState>(DEFAULT_DISPLAY);
+  const [vis, setVis] = useAreaPreference<Visibility>("analysis.visibility", { ...DEFAULT_VISIBILITY, food: true, transit: true, streets: true });
+  const theme = useTheme();
+  const [mapTheme, setMapTheme] = useAreaPreference<Appearance | "theme">("analysis.appearance", "theme");
+  const [storedDisplay, setStoredDisplay] = useAreaPreference<DisplayState>("analysis.display", DEFAULT_DISPLAY);
+  const display: DisplayState = { ...storedDisplay, appearance: mapTheme === "theme" ? theme : mapTheme };
+  const setDisplay = (next: DisplayState) => {
+    if (next.appearance !== display.appearance) setMapTheme(next.appearance);
+    setStoredDisplay(next);
+  };
   const [bandwidth, setBandwidth] = useState(display.bandwidthM);
   const [selected, setSelected] = useState<{ type: "feature" | "cell"; id: string } | null>(null);
   const [controlsOpen, setControlsOpen] = useState(false);
@@ -178,6 +187,11 @@ function Analysis({ data }: { data: UrbanDataset }) {
         <div className="px-4 pt-4 pb-3 lg:hidden">
           <p className="eyebrow">Analysis</p>
           <h1 className="mt-1 text-[26px] leading-tight">Demand and infrastructure</h1>
+          <details className="cs-mobile-sources">
+            <summary>Source times and inventory</summary>
+            <SourceEvidenceCards compact sources={provenance} />
+          </details>
+          <p className="mt-1 text-xs text-muted">{provenance.map(s => `${s.name} retrieved ${formatDateTime(s.fetchedAt)}`).join(" · ")}</p>
         </div>
         <div className="relative h-[62dvh] min-h-[440px] lg:h-full">
           <BinMap
@@ -217,7 +231,6 @@ function Analysis({ data }: { data: UrbanDataset }) {
           </div>
         )}
         <div className="bg-surface lg:hidden">
-          <SourceEvidenceCards compact sources={provenance} />
           <button type="button" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)} className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-[14px] font-semibold">
             <SlidersHorizontal size={16} /> Layers and display
             <span className="ml-auto text-[12px] font-normal text-muted">{controlsOpen ? "Hide" : "Show"}</span>
@@ -230,5 +243,6 @@ function Analysis({ data }: { data: UrbanDataset }) {
 }
 
 export function AnalysisPage() {
-  return <DatasetGate>{(d) => <Analysis data={d} />}</DatasetGate>;
+  const { snapshotId } = useAppState();
+  return <DatasetGate>{(d) => <Analysis key={snapshotId} data={d} />}</DatasetGate>;
 }

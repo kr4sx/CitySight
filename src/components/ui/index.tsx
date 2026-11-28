@@ -10,7 +10,7 @@ export function Button({ variant = "secondary", size = "md", className = "", chi
     primary: "bg-forest text-ivory hover:bg-forest-soft",
     secondary: "bg-surface text-ink border border-line-strong hover:bg-ivory-deep",
     ghost: "text-ink hover:bg-ivory-deep",
-    danger: "bg-surface text-critical border border-line-strong hover:bg-[#fbeeec]",
+    danger: "bg-surface text-critical border border-line-strong hover:bg-critical-soft",
   };
   return (
     <button type="button" className={`${base} ${sizes} ${variants[variant]} ${className}`} {...rest}>
@@ -170,9 +170,9 @@ export function Disclosure({ title, summary, children, defaultOpen = false, id }
 export function Notice({ tone = "info", title, children, action, className = "" }: { tone?: "info" | "warning" | "critical" | "demo"; title?: string; children?: ReactNode; action?: ReactNode; className?: string }) {
   const tones = {
     info: "border-line bg-surface text-ink",
-    warning: "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink",
-    critical: "border-[#e6c2bd] bg-[#fbeeec] text-[#8d3027]",
-    demo: "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink",
+    warning: "border-warning-line bg-warning-soft text-warning-ink",
+    critical: "border-critical-line bg-critical-soft text-critical",
+    demo: "border-warning-line bg-warning-soft text-warning-ink",
   };
   const Icon = tone === "info" ? Info : AlertTriangle;
   return (
@@ -218,10 +218,10 @@ export function Metric({ label, value, detail, tone = "default", provenance }: {
 
 export function ProvenanceTag({ kind }: { kind: "observed" | "mapped" | "modelled" | "scenario" }) {
   const cls = {
-    observed: "text-[#8d3027] border-[#e6c2bd]",
+    observed: "text-critical border-critical-line",
     mapped: "text-forest border-sage-deep",
-    modelled: "text-warning-ink border-[#ecd3a8]",
-    scenario: "text-[#5b3f78] border-[#d7c8e6]",
+    modelled: "text-warning-ink border-warning-line",
+    scenario: "text-scenario border-scenario-line",
   }[kind];
   return <span className={`inline-block shrink-0 rounded-[4px] border px-1 py-px align-[1px] text-[9.5px] leading-[13px] font-semibold tracking-wide uppercase ${cls}`}>{kind}</span>;
 }

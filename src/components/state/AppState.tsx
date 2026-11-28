@@ -1,12 +1,15 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_BBOX, type OptimizationResult, type OptimizationSettings, type UrbanDataset } from "@/lib/contracts";
-import { SESSION_KEY, USING_FIXTURE_API } from "../lib/config";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { DEFAULT_BBOX, type BBox, type OptimizationResult, type OptimizationSettings, type UrbanDataset } from "@/lib/contracts";
+import { USING_FIXTURE_API } from "../lib/config";
 import { ApiFailure, describeError, getJson, isAbort } from "../lib/http";
 import { optimizeV1, V1_DEFAULTS } from "../lib/v1";
-import { datasetVersion, type SavedScenario } from "./scenarios";
+import { type SavedScenario } from "./scenarios";
 
-export type DataMode = "real" | "demo";
+import { validStudyBox, type AreaNetwork, type StudyAreaSnapshot } from "@/lib/study-area";
+import { LEGACY_KEY, connectStorage, markRestored, readPreference, writePreference, flushWorkspace, storageStatus, serverStorageStatus, subscribeStorage } from "./workspace-store";
+import { areaBox, classicSettings, validScenario } from "./restore";
+import { registerSnapshot } from "../lib/snapshot-reference";
 export type Load<T> =
   | { status: "idle" }
   | { status: "loading"; previous: T | null }
@@ -20,15 +23,18 @@ export interface ClassicRun {
   ranAt: string;
 }
 interface Persisted {
-  mode: DataMode;
+  bbox: BBox;
   v1Settings: OptimizationSettings;
   scenarios: SavedScenario[];
   selectedScenarioId: string | null;
 }
 interface AppStateValue {
   hydrated: boolean;
-  mode: DataMode;
-  setMode: (m: DataMode) => void;
+  restored: boolean;
+  bbox: BBox;
+  setBbox: (b: BBox) => void;
+  snapshotId: string | null;
+  areaNetwork: AreaNetwork | null;
   dataset: Load<UrbanDataset>;
   /** The dataset currently in use, or null while unavailable. */
   data: UrbanDataset | null;
@@ -50,23 +56,22 @@ interface AppStateValue {
 }
 const Ctx = createContext<AppStateValue | null>(null);
 
-function readSession(): Partial<Persisted> | null {
+function readSession(): Partial<Persisted> {
+  const saved = readPreference("workspace");
+  if (saved && typeof saved === "object") return saved;
   try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return {};
-    const v = JSON.parse(raw) as Partial<Persisted>;
-    return v && typeof v === "object" ? v : {};
-  } catch {
-    return null;
-  }
+    const old = JSON.parse(sessionStorage.getItem(LEGACY_KEY) ?? "{}");
+    return old && typeof old === "object" ? old : {};
+  } catch { return {}; }
 }
-const validSettings = (s: unknown): s is OptimizationSettings =>
-  !!s && typeof s === "object" && ["budgetTHB", "costPerBinTHB", "coverageRadiusM", "maxNewBins"].every((k) => typeof (s as Record<string, unknown>)[k] === "number");
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
+  const [restored,setRestored] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [storageAvailable, setStorageAvailable] = useState(true);
-  const [mode, setModeState] = useState<DataMode>("real");
+  const [bbox, selectBox] = useState<BBox>(DEFAULT_BBOX);
+  const [snapshot, setSnapshot] = useState<StudyAreaSnapshot | null>(null);
+  const saveStatus = useSyncExternalStore(subscribeStorage, storageStatus, serverStorageStatus);
+  const storageAvailable = saveStatus !== "unavailable";
   const [reloadToken, setReloadToken] = useState(0);
   const [dataset, setDataset] = useState<Load<UrbanDataset>>({ status: "idle" });
   const [v1Settings, setV1Settings] = useState<OptimizationSettings>(V1_DEFAULTS);
@@ -76,51 +81,67 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [baselineToken, setBaselineToken] = useState(0);
   const [classic, setClassic] = useState<Load<ClassicRun>>({ status: "idle" });
   const classicAbort = useRef<AbortController | null>(null);
+  const areaAbort = useRef<AbortController | null>(null);
 
-  // Hydrate once on the client.
   useEffect(() => {
     const s = readSession();
-    if (s === null) setStorageAvailable(false);
-    else {
-      if (s.mode === "real" || s.mode === "demo") setModeState(s.mode);
-      if (validSettings(s.v1Settings)) setV1Settings(s.v1Settings);
-      if (Array.isArray(s.scenarios)) setScenarios(s.scenarios.filter((x) => x && typeof x === "object" && typeof x.id === "string"));
-      if (typeof s.selectedScenarioId === "string") selectScenario(s.selectedScenarioId);
-    }
+    const box = areaBox.safeParse(s.bbox);
+    if (box.success) selectBox(box.data);
+    const classic = classicSettings.safeParse(s.v1Settings);
+    if (classic.success) setV1Settings(classic.data);
+    if (Array.isArray(s.scenarios)) setScenarios(s.scenarios.filter(validScenario));
+    if (typeof s.selectedScenarioId === "string") selectScenario(s.selectedScenarioId);
+    if (Object.keys(s).length) { markRestored(); setRestored(true); }
     setHydrated(true);
+    return connectStorage();
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      const value: Persisted = { mode, v1Settings, scenarios, selectedScenarioId };
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
-      setStorageAvailable(true);
-    } catch {
-      setStorageAvailable(false);
-    }
-  }, [hydrated, mode, v1Settings, scenarios, selectedScenarioId]);
+    const value: Persisted = { bbox, v1Settings, scenarios, selectedScenarioId };
+    writePreference("workspace", value);
+  }, [hydrated, bbox, v1Settings, scenarios, selectedScenarioId]);
 
-  // Dataset load: one in-flight request per mode/reload; no silent demo fallback.
+  const setBbox = useCallback((box: BBox) => {
+    if (!validStudyBox(box) || box.join(",") === bbox.join(",")) return;
+    if (!flushWorkspace() && !window.confirm("Local storage is unavailable. Leave this area with unsaved changes?")) return;
+    areaAbort.current?.abort();
+    classicAbort.current?.abort();
+    classicAbort.current = null;
+    setClassic({ status: "idle" });
+    setBaseline({ status: "idle" });
+    setDataset({ status: "loading", previous: null });
+    setSnapshot(null);
+    selectBox(box);
+  }, [bbox]);
+
   useEffect(() => {
     if (!hydrated) return;
     const ac = new AbortController();
-    setDataset((prev) => ({ status: "loading", previous: prev.status === "ready" && prev.value.mode === mode ? prev.value : null }));
-    const q = mode === "demo" ? "mode=demo" : `mode=real&bbox=${DEFAULT_BBOX.join(",")}`;
-    getJson<UrbanDataset>(`/api/data?${q}`, ac.signal)
-      .then((d) => {
-        if (d?.schemaVersion !== "1" || d.mode !== mode || !Array.isArray(d.features) || !Array.isArray(d.ways)) throw new ApiFailure("Data service returned an unexpected dataset shape.", 200);
+    areaAbort.current = ac;
+    setDataset({ status: "loading", previous: null });
+    setSnapshot(null);
+    getJson<StudyAreaSnapshot>(`/api/areas/resolve?bbox=${bbox.join(",")}`, ac.signal)
+      .then((s) => {
+        if (ac.signal.aborted) return;
+        const d = s.dataset;
+        if (s.schemaVersion !== "1" || !s.snapshotId || s.bbox?.join(",") !== bbox.join(",") ||
+            d?.schemaVersion !== "1" || d.mode !== "real" || d.bbox.join(",") !== bbox.join(",") ||
+            !Array.isArray(d.features) || !Array.isArray(d.ways) || !Array.isArray(d.sources) || !d.sources.some(src => src.fetchedAt && src.status !== "unavailable") ||
+            (s.network && s.network.studyBbox.join(",") !== bbox.join(","))) throw new ApiFailure("The response does not contain a matching geographical snapshot.", 503);
+        registerSnapshot(d, s.snapshotId);
+        setSnapshot(s);
         setDataset({ status: "ready", value: d });
-      })
-      .catch((e) => {
-        if (isAbort(e)) return;
+      }).catch((e) => {
+        if (ac.signal.aborted || isAbort(e)) return;
         setDataset({ status: "error", error: describeError(e), httpStatus: e instanceof ApiFailure ? e.status : null, previous: null });
       });
     return () => ac.abort();
-  }, [hydrated, mode, reloadToken]);
+  }, [hydrated, bbox, reloadToken]);
 
   const data = dataset.status === "ready" ? dataset.value : null;
-  const version = data ? datasetVersion(data) : null;
+  const version = snapshot?.snapshotId ?? null;
+  const areaScenarios = useMemo(() => scenarios.filter(s => s.dataset.bbox.join(",") === bbox.join(",")), [scenarios,bbox]);
 
   // Classic runs belong to one dataset: invalidate on change.
   useEffect(() => {
@@ -138,7 +159,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setBaseline((b) => ({ status: "loading", previous: b.status === "ready" ? b.value : null }));
     const t = setTimeout(() => {
       optimizeV1(data, { budgetTHB: 0, maxNewBins: 0, coverageRadiusM, costPerBinTHB }, ac.signal)
-        .then((r) => setBaseline({ status: "ready", value: r }))
+        .then((r) => { if (!ac.signal.aborted) setBaseline({ status: "ready", value: r }); })
         .catch((e) => {
           if (!isAbort(e)) setBaseline({ status: "error", error: describeError(e), httpStatus: e instanceof ApiFailure ? e.status : null, previous: null });
         });
@@ -168,13 +189,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppStateValue>(
     () => ({
-      hydrated,
-      mode,
-      setMode: (m) => setModeState(m),
+      hydrated, restored,
+      bbox, setBbox, snapshotId: version, areaNetwork: snapshot?.network ?? null,
       dataset,
       data,
       version,
-      reloadDataset: () => setReloadToken((t) => t + 1),
+      reloadDataset: () => { areaAbort.current?.abort(); setReloadToken((t) => t + 1); },
       fixture: USING_FIXTURE_API,
       baseline,
       retryBaseline: () => setBaselineToken((t) => t + 1),
@@ -182,7 +202,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setV1Settings,
       classic,
       runClassic,
-      scenarios,
+      scenarios: areaScenarios,
       saveScenario: (s) => setScenarios((list) => [...list.filter((x) => x.id !== s.id), s]),
       deleteScenario: (id) => {
         setScenarios((list) => list.filter((x) => x.id !== id));
@@ -192,7 +212,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       selectScenario,
       storageAvailable,
     }),
-    [hydrated, mode, dataset, data, version, baseline, v1Settings, classic, runClassic, scenarios, selectedScenarioId, storageAvailable],
+    [hydrated, restored, bbox, setBbox, snapshot, dataset, data, version, baseline, v1Settings, classic, runClassic, areaScenarios, selectedScenarioId, storageAvailable],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

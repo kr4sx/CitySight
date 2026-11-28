@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import type { Page, Route } from "playwright";
-import { fixtureCompactNetwork, fixtureDataset, fixtureDemo } from "../fixture/dataset";
+import { fixtureCompactNetwork, fixtureDataset } from "../fixture/dataset";
 
 const require = createRequire(__filename);
 export const playwright = require("playwright") as typeof import("playwright");
@@ -82,6 +82,7 @@ export async function startServer(): Promise<{ base: string; stop: () => void; c
 export interface DataControl {
   data: "ok" | "503";
   delayMs: number;
+  waitForRead?: Promise<void>;
   /** Strip placement evidence so placement-held paths can be exercised separately. */
   evidence: boolean;
   traffy: "ok" | "unavailable";
@@ -89,8 +90,8 @@ export interface DataControl {
 export async function routeData(page: Page, ctl: DataControl) {
   await page.route(url => ["/api/data", "/api/areas/resolve"].includes(url.pathname), async (route: Route) => {
     const url = new URL(route.request().url());
+    if (ctl.waitForRead) await ctl.waitForRead;
     if (ctl.delayMs) await new Promise((r) => setTimeout(r, ctl.delayMs));
-    if (url.searchParams.get("mode") === "demo") return route.fulfill({ json: fixtureDemo() });
     if (ctl.data === "503") return route.fulfill({ status: 503, json: { error: "Persistent data store unavailable. Check server bindings and migrations." } });
     const { dataset } = fixtureDataset();
     if (!ctl.evidence) dataset.ways = dataset.ways.map(({ binPlacement: _b, excludedPlacementNodes: _e, ...w }) => w);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Save } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
+import { useTheme, type Theme } from "../shell/ThemeToggle";
 import { useAppState } from "../state/AppState";
 import { stampDataset, type SavedV1 } from "../state/scenarios";
 import { BinMap, useHeatLayer, useMapContext } from "../map/BinMap";
@@ -17,9 +18,9 @@ import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseG
 import { useEffect, useRef } from "react";
 import type { Marker } from "maplibre-gl";
 
-function Heat({ cells }: { cells: { id: string; lon: number; lat: number; value: number }[] }) {
+function Heat({ cells, tone }: { tone: Theme; cells: { id: string; lon: number; lat: number; value: number }[] }) {
   const scale = useMemo(() => percentileScale(cells.map((c) => c.value)), [cells]);
-  const image = useMemo(() => renderHeatImage(cells, scale, "light"), [cells, scale]);
+  const image = useMemo(() => renderHeatImage(cells, scale, tone), [cells, scale, tone]);
   useHeatLayer("cs-heat", image, 0.8, true);
   return null;
 }
@@ -47,6 +48,7 @@ function RankMarkers({ recs }: { recs: { id: string; lon: number; lat: number; r
 }
 
 export function ClassicOptimise({ data, v2Available }: { data: UrbanDataset; v2Available: boolean }) {
+  const tone = useTheme();
   const { v1Settings, setV1Settings, classic, runClassic, version, baseline, saveScenario, fixture } = useAppState();
   const [showCoverage, setShowCoverage] = useState(true);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -107,14 +109,14 @@ export function ClassicOptimise({ data, v2Available }: { data: UrbanDataset; v2A
             </div>
           )}
           <div className="card relative h-[480px] overflow-hidden lg:h-[560px]">
-            <BinMap bbox={data.bbox} appearance="light" attribution={attributionFor(data)} label="Classic recommendations map" className="absolute inset-0">
-              <Heat cells={heatCells} />
-              <CoverageLayer data={coverage} visible={showCoverage} appearance="light" />
-              <DataLayers dataset={data} visibility={DEFAULT_VISIBILITY} selectedId={null} appearance="light" />
+            <BinMap bbox={data.bbox} appearance={tone} attribution={attributionFor(data)} label="Classic recommendations map" className="absolute inset-0">
+              <Heat tone={tone} cells={heatCells} />
+              <CoverageLayer data={coverage} visible={showCoverage} appearance={tone} />
+              <DataLayers dataset={data} visibility={DEFAULT_VISIBILITY} selectedId={null} appearance={tone} />
               {r && <RankMarkers recs={r.recommendations} />}
             </BinMap>
             <div className="float-panel absolute top-3 left-3 z-10 hidden w-[220px] p-3 md:block">
-              <HeatLegend scale={percentileScale(heatCells.map((c) => c.value))} tone="light" method="grid" scaleNote="V1 50 m grid, fixed weights." />
+              <HeatLegend scale={percentileScale(heatCells.map((c) => c.value))} tone={tone} method="grid" scaleNote="V1 50 m grid, fixed weights." />
             </div>
           </div>
           {r && (

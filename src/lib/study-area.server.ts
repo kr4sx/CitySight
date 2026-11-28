@@ -4,12 +4,13 @@ import type { BBox } from "./contracts";
 import { containsBox, deriveStudyArea } from "./derive-study-area";
 import { InputError } from "./optimization/spatial";
 import { preparedAreas } from "./area-catalog";
+import { readHostedArea } from "./data/areas/hosted.server";
 import { AreaStore } from "./data/areas/cache";
 import { areaId, InvalidArea, parseArea, routingBox } from "./data/areas/geography";
 import type { PreparedSnapshot } from "./data/areas/contract";
 
 const store = new AreaStore(path.join(process.cwd(), "data/bangkok"));
-const snapshots = new Map<string,PreparedSnapshot>();
+const snapshots = new Map<string, PreparedSnapshot>();
 
 export async function resolveStudyArea(bbox: BBox): Promise<PreparedSnapshot> {
   try {
@@ -23,12 +24,23 @@ export async function resolveStudyArea(bbox: BBox): Promise<PreparedSnapshot> {
     const covering = preparedAreas.find(a => containsBox(a.bbox, bbox));
     if (covering) item = await store.get(covering.bbox);
   }
-  if (!item) throw new InputError("No prepared observations cover this rectangle. Choose a prepared area or request its initial acquisition.", 404);
-  let parent = snapshots.get(item.key);
+  const key = item?.key ?? "hosted:" + areaId(bbox);
+  let parent = snapshots.get(key);
   if (!parent) {
-    parent = JSON.parse(item.plain.toString("utf8")) as PreparedSnapshot;
+    const acquired: PreparedSnapshot | null = item
+      ? JSON.parse(item.plain.toString("utf8"))
+      : await readHostedArea(bbox);
+    if (!acquired) throw new InputError("No prepared observations cover this rectangle. Choose a prepared area or request its initial acquisition.", 404);
+    const dates = new Map(acquired.provenance.map(p => [p.sourceId, p.upstreamTimestamp]));
+    parent = {
+      ...acquired,
+      dataset: {
+        ...acquired.dataset,
+        sources: acquired.dataset.sources.map(s => ({ ...s, upstreamTimestamp: dates.get(s.id) ?? null })),
+      },
+    };
     if (snapshots.size >= 2) snapshots.delete(snapshots.keys().next().value!);
-    snapshots.set(item.key, parent);
+    snapshots.set(key, parent);
   }
   if (parent.bbox.join() === bbox.join()) return parent;
   const subset = deriveStudyArea(parent, bbox);

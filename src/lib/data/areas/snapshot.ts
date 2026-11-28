@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { type UrbanDataset } from "../../contracts";
 import type { PreparedSnapshot } from "./contract";
+export type { PreparedSnapshot } from "./contract";
 import { datasetSchema, planning } from "../../optimization/request";
 import { intersects } from "../osm";
 import { project } from "../pedestrian/planning";

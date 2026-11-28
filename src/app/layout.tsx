@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../styles/globals.css";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import { AppStateProvider } from "@/components/state/AppState";
 import { AppShell } from "@/components/shell/AppShell";
@@ -17,8 +18,15 @@ export const viewport: Viewport = { themeColor: "#0F4D3C", width: "device-width"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <Script id="citysight-theme" strategy="beforeInteractive">{`
+          try {
+            var preference = localStorage.getItem("citysight.theme.v2");
+            document.documentElement.dataset.theme = preference === "dark" || preference === "light"
+              ? preference : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          } catch {}
+        `}</Script>
         <AppStateProvider>
           <AppShell>{children}</AppShell>
         </AppStateProvider>
