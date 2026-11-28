@@ -1,0 +1,38 @@
+{
+  "elapsedMs": 30111,
+  "id": "9cab49ce738ff9633ae6984ec93ba0a3f9fc67e171e5447a84db9592bf8a47d8",
+  "mode": "real",
+  "bbox": [
+    100.4921,
+    13.7212,
+    100.4951,
+    13.7242
+  ],
+  "points": 1,
+  "streets": 58,
+  "networkWays": 417,
+  "sources": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T15:29:09.707Z",
+      "recordCount": 59,
+      "attribution": "© OpenStreetMap contributors (ODbL)",
+      "note": "osm-map",
+      "upstreamTimestamp": null
+    },
+    {
+      "id": "traffy",
+      "name": "Traffy Fondue",
+      "status": "cached",
+      "fetchedAt": "2026-11-28T15:29:05.476Z",
+      "recordCount": 0,
+      "attribution": "Traffy Fondue and Bangkok Metropolitan Administration",
+      "note": "Up to 3,000 recent Bangkok-wide reports, classified and filtered by coordinates; incomplete sample.",
+      "upstreamTimestamp": null
+    }
+  ],
+  "repeated": "9cab49ce738ff9633ae6984ec93ba0a3f9fc67e171e5447a84db9592bf8a47d8",
+  "cachedStatus": 200
+}

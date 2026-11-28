@@ -1,0 +1,24 @@
+[
+  {
+    "width": 1280,
+    "theme": "light",
+    "route": "/data-sources",
+    "policyReasons": 7,
+    "simulatedPosts": 10,
+    "actualCachedArea": "Asok",
+    "actualSnapshot": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+    "points": 222,
+    "streetGeometries": 450
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "route": "/data-sources",
+    "policyReasons": 7,
+    "simulatedPosts": 10,
+    "actualCachedArea": "Asok",
+    "actualSnapshot": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+    "points": 222,
+    "streetGeometries": 450
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-11-28T15:31:33.094Z",
+  "publicApp": "ee529f2508b6c6a83bdedcc7c3bc0ea1b1527dc7",
+  "preview": {
+    "id": "dpl_GCgyrH2wWHBWjN5DU4uBCFDttvT9",
+    "url": "citysight-9c94g63lv-kris33814-1333.vercel.app",
+    "sha": "2e730163a5929ca731f40912dd5b0a6a55ff8dab"
+  },
+  "anonymousPreviewHttp": 302,
+  "migration": "20261128152606",
+  "counts": {
+    "day_attempts": 5,
+    "snapshots": 5,
+    "active_jobs": 0,
+    "queued": 0,
+    "leases": 0
+  },
+  "priorSnapshotsPreserved": 4,
+  "addedSnapshot": {
+    "snapshot_id": "9cab49ce738ff9633ae6984ec93ba0a3f9fc67e171e5447a84db9592bf8a47d8",
+    "bytes": 37905
+  },
+  "before": {
+    "database_bytes": 22116019,
+    "cache_disk_bytes": 442368,
+    "cached_count": 4,
+    "payload_bytes": 359457,
+    "largest_payload": 208573,
+    "active": 0
+  },
+  "after": {
+    "database_bytes": 22337203,
+    "cache_disk_bytes": 483328,
+    "cached_count": 5,
+    "payload_bytes": 397362,
+    "largest_payload": 208573,
+    "active": 0
+  },
+  "vercelPlan": "hobby"
+}

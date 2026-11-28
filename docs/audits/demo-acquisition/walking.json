@@ -1,0 +1,18 @@
+{
+  "sha256": "9f0ef0c50ab5130db353cdd08871d11291702cba9dfe9c23486cbf3f5d0a51bf",
+  "retrievedAt": "2026-11-28T11:33:25.531Z",
+  "nodes": 7796,
+  "ways": 2281,
+  "network": {
+    "status": "node_topology",
+    "nodes": 3385,
+    "links": 3442,
+    "components": 137,
+    "waysWithNodeIds": 913,
+    "routedWays": 913
+  },
+  "candidates": 532,
+  "installations": 3,
+  "hypotheticalCoveragePct": 76.31934168425286,
+  "costTHB": 22500
+}

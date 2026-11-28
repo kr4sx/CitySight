@@ -1,6 +1,10 @@
 # CitySight integration status
 
-The corrective V2 preview on `integration-citysight-v2` serves application commit `423ce000d247973c83cbf0f10e1e323eef4b7846`. The corrected Siam–Chula target reaches the same 93.816743% coverage with 49 new installations. The public deployment remains the approved earlier release. [Protected corrective preview](https://citysight-4gq7k514x-kris33814-1333.vercel.app) · [Audit, screenshots and acceptance](audits/v2-corrections/README.md)
+The combined preview runs `2e730163a5929ca731f40912dd5b0a6a55ff8dab`. It includes the revised acquisition limits, installation priorities and site-specific bin recommendations. The public application serves `ee529f2508b6c6a83bdedcc7c3bc0ea1b1527dc7`. The hosted migration and browser acceptance passed, including a new Bangkok acquisition followed by quota-free reuse. [Combined preview](https://citysight-9c94g63lv-kris33814-1333.vercel.app/optimise) · [Public planner](https://citysight.vercel.app/optimise) · [Hosted results, capacity and screenshots](DEMO_ACQUISITION.md#hosted-acceptance-on-28-november-2026)
+
+## Earlier integration milestones
+
+The earlier corrective V2 preview on `integration-citysight-v2` served application commit `423ce000d247973c83cbf0f10e1e323eef4b7846`. The corrected Siam–Chula target reaches the same 93.816743% coverage with 49 new installations. The public deployment remains the approved earlier release. [Protected corrective preview](https://citysight-4gq7k514x-kris33814-1333.vercel.app) · [Audit, screenshots and acceptance](audits/v2-corrections/README.md)
 
 The V2 release candidate is published separately on the Bangkok planning branch. Preview evidence, source counts, acceptance, promotion and recovery instructions are in the [V2 release handoff](V2_RELEASE.md). The public deployment described below is the approved fallback.
 

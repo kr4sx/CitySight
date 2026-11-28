@@ -1,6 +1,10 @@
 # CitySight V2 preview
 
-The current protected build is `423ce000d247973c83cbf0f10e1e323eef4b7846`, Vercel deployment `dpl_61i5L82nhS3X3iHhntKtJZcSt5Xh`. Open it with an account that has project access. Production promotion requires separate manual approval. [Corrected preview](https://citysight-4gq7k514x-kris33814-1333.vercel.app) · [Mathematical, visual and release verification](audits/v2-corrections/README.md)
+The combined preview runs `2e730163a5929ca731f40912dd5b0a6a55ff8dab`. It includes the revised acquisition limits, installation priorities and site-specific bin recommendations. The public application serves `ee529f2508b6c6a83bdedcc7c3bc0ea1b1527dc7`. The hosted migration and browser acceptance passed, including a new Bangkok acquisition followed by quota-free reuse. [Combined preview](https://citysight-9c94g63lv-kris33814-1333.vercel.app/optimise) · [Public planner](https://citysight.vercel.app/optimise) · [Hosted results, capacity and screenshots](DEMO_ACQUISITION.md#hosted-acceptance-on-28-november-2026)
+
+## Previous corrective preview
+
+The previous protected build was `423ce000d247973c83cbf0f10e1e323eef4b7846`, Vercel deployment `dpl_61i5L82nhS3X3iHhntKtJZcSt5Xh`. Open it with an account that has project access. Production promotion requires separate manual approval. [Corrected preview](https://citysight-4gq7k514x-kris33814-1333.vercel.app) · [Mathematical, visual and release verification](audits/v2-corrections/README.md)
 
 ## Earlier preview and baseline
 

@@ -1,0 +1,30 @@
+{
+  "version": "20261128152606",
+  "name": "citysight_area_acquisition_v2",
+  "sha256": "ec1f9a5252456cedd21b9ce3bfe5010457ca2a68bf0db07dae4886921153575d",
+  "priorSnapshots": 4,
+  "roleChecks": [
+    {
+      "r": "anon",
+      "private_usage": false,
+      "table_access": false,
+      "both_rpc": false,
+      "any_rpc": false
+    },
+    {
+      "r": "authenticated",
+      "private_usage": false,
+      "table_access": false,
+      "both_rpc": false,
+      "any_rpc": false
+    },
+    {
+      "r": "service_role",
+      "private_usage": false,
+      "table_access": false,
+      "both_rpc": true,
+      "any_rpc": true
+    }
+  ],
+  "rls": true
+}
