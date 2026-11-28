@@ -79,7 +79,12 @@ export const jsonRequest: Transport = async (url, init, timeout) => {
     }
     chunks.push(value);
   }
-  return JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)),
-  );
+  try {
+    return JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)),
+    );
+  } catch {
+    // Some parsers quote fragments of the upstream payload in their error messages.
+    throw new Error("Invalid provider JSON");
+  }
 };

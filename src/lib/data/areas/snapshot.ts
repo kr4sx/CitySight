@@ -1,26 +1,17 @@
 import { createHash } from "node:crypto";
 import { type UrbanDataset } from "../../contracts";
-import type { StudyAreaSnapshot } from "../../study-area";
+import type { PreparedSnapshot } from "./contract";
 import { datasetSchema, planning } from "../../optimization/request";
 import { intersects } from "../osm";
 import { project } from "../pedestrian/planning";
 import type { PedestrianSnapshot } from "../pedestrian/contract";
-import { areaId, parseArea } from "./geography";
+import { areaId, parseArea, routingBox } from "./geography";
 
 export const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 export const MAX_ENGINE_BYTES = 2 * 1024 * 1024;
 // Leave space in a walking POST for policy, saved edits and demand weights.
 const PLAN_HEADROOM = 64 * 1024;
-export interface PreparedSnapshot extends StudyAreaSnapshot {
-  areaId: string;
-  persistedAt: string;
-  freshUntil: string;
-  provenance: { sourceId: string; upstreamTimestamp: string | null }[];
-  networkSha256: string | null;
-  networkUnavailable: string | null;
-}
-
 export function scopedNetwork(raw: PedestrianSnapshot | null) {
   if (!raw) return null;
   const nodes = new Map(raw.nodes.map((n) => [n.id, n.coordinate]));
@@ -45,13 +36,17 @@ export function prepare(
   raw: PedestrianSnapshot | null,
   upstreamTimestamp: string | null,
   persistedAt: string,
+  derivedFrom?: string,
 ) {
   const bbox = parseArea(dataset.bbox.join(","));
   if (
     dataset.mode !== "real" ||
     !dataset.sources.some((s) => s.id === "osm" && !!s.fetchedAt) ||
     dataset.sources.some((s) => s.status === "demo") ||
-    (raw && (raw.mode !== "real" || raw.studyBbox.join() !== bbox.join()))
+    (raw &&
+      (raw.mode !== "real" ||
+        raw.studyBbox.join() !== bbox.join() ||
+        raw.routingRequestBbox.join() !== routingBox(bbox).join()))
   ) {
     throw new Error(
       "Genuine observations and matching study extent are required",
@@ -128,6 +123,7 @@ export function prepare(
     ],
     networkSha256: rawText ? digest(rawText) : null,
     networkUnavailable,
+    ...(derivedFrom ? { derivedFrom } : {}),
   };
   const snapshot: PreparedSnapshot = {
     ...content,

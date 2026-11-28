@@ -15,30 +15,30 @@ export async function GET(request: Request) {
         { error: "This Bangkok rectangle has not been prepared." },
         { status: 404, headers: { "Cache-Control": "public, max-age=15" } },
       );
-    const etag = 'W/"' + item.key.split(":")[1] + '"';
+    const etag = 'W/"' + item.snapshotId + '"';
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "Cache-Control": "public, max-age=0, s-maxage=60",
       Vary: "Accept-Encoding",
       ETag: etag,
+      "X-CitySight-Freshness":
+        Date.now() < Date.parse(item.freshUntil) ? "fresh" : "stale",
+      "X-CitySight-Snapshot-Age-Seconds": String(
+        Math.max(
+          0,
+          Math.floor((Date.now() - Date.parse(item.persistedAt)) / 1000),
+        ),
+      ),
     };
     if (
       request.headers
         .get("If-None-Match")
         ?.split(",")
-        .some((token) => token.trim() === etag)
+        .some((token) => token.trim() === etag || token.trim() === "*")
     )
       return new Response(null, { status: 304, headers });
-    const compressed = request.headers
-      .get("Accept-Encoding")
-      ?.split(",")
-      .some((token) =>
-        /^\s*gzip\s*(?:;\s*q=(?:1(?:\.0+)?|0\.\d*[1-9]\d*))?\s*$/i.test(token),
-      );
-    if (compressed) headers["Content-Encoding"] = "gzip";
-    return new Response(new Uint8Array(compressed ? item.gzip : item.plain), {
-      headers,
-    });
+    // Next's HTTP server negotiates gzip for JSON. Supplying encoded bytes here double-compresses it.
+    return new Response(new Uint8Array(item.plain), {headers});
   } catch (e) {
     const invalid = e instanceof InvalidArea;
     return Response.json(

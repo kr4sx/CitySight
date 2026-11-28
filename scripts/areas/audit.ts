@@ -2,11 +2,9 @@ import { gunzipSync } from "node:zlib";
 import path from "node:path";
 import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+import type { PreparedSnapshot } from "../../src/lib/data/areas/contract";
 import { AreaStore } from "../../src/lib/data/areas/cache";
-import {
-  digest,
-  type PreparedSnapshot,
-} from "../../src/lib/data/areas/snapshot";
+import { digest } from "../../src/lib/data/areas/snapshot";
 import { networkStatistics } from "../../src/lib/data/pedestrian/statistics";
 import type { PedestrianSnapshot } from "../../src/lib/data/pedestrian/contract";
 import { inside } from "../../src/lib/data/provider";
@@ -97,7 +95,7 @@ export async function auditArea(root: string, box: BBox) {
     freshUntil: s.freshUntil,
     network,
     jsonBytes: item.plain.length,
-    gzipBytes: item.gzip.length,
+    gzipBytes: item.gzipBytes,
     coldReadMs: +coldReadMs.toFixed(2),
     warmReadMeanMs: +warmReadMs.toFixed(3),
   };
