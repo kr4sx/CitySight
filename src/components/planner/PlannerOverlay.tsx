@@ -196,7 +196,7 @@ export function PlannerOverlay(p: OverlayProps) {
           picker.current?.remove();
           if (e.detail > 0) {
             const pt = map.project(rec.marker.getLngLat());
-            const hitRadius = Math.max(14, el.offsetWidth + 4);
+            const hitRadius = Math.max(window.matchMedia("(pointer: coarse)").matches ? 28 : 14, el.offsetWidth + 4);
             const neighbours = [...current.entries()].filter(([,row]) => map.project(row.marker.getLngLat()).dist(pt) <= hitRadius);
             if (neighbours.length > 1) {
               // Keep every marker at its observed or modelled location. An explicit chooser

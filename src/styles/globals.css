@@ -1154,3 +1154,11 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   .cs-planner-float { display: none; }
   .cs-planner-inline { display: block; }
 }
+
+@media (pointer: coarse) {
+  /* Keep a touch-sized target even when the actual geographic glyph is compact. */
+  .maplibregl-marker.cs-marker::after {
+    inset: min(-3px, calc((var(--cs-bin-size, 15px) - 28px) / 2));
+  }
+  .cs-bin-picker ol button { min-height: 40px; }
+}
