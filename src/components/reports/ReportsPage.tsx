@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Download, Printer } from "lucide-react";
 import { useAppState } from "../state/AppState";
 import { DISTANCE_LABEL, PLANNING_MODE_LABEL, stampDataset, type SavedScenario, type SavedV1 } from "../state/scenarios";
-import { Button, Notice, PageHeader } from "../ui";
+import { Button, ScrollableTable, Notice, PageHeader } from "../ui";
 import { BRAND } from "../lib/config";
 import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
 import { downloadText, legacyCsv, sourcesCsv, v2Csv } from "../lib/csv";
@@ -159,7 +159,7 @@ export function ReportsPage() {
         <section className="print-break mt-8">
           <h3 className="text-[19px]">Proposed locations</h3>
           {csvRows.length === 0 ? <p className="mt-2 text-[13px] text-muted">No new or moved sites.</p> : (
-            <div className="mt-2 overflow-x-auto">
+            <ScrollableTable label="Proposed locations table" className="mt-2">
               <table className="w-full min-w-[720px] text-left text-[12.5px]">
                 <thead className="border-b border-line-strong text-[11px] tracking-wide text-muted uppercase">
                   <tr><th className="py-1.5 pr-3">#</th><th className="pr-3">Action</th><th className="pr-3">Latitude, longitude</th><th className="pr-3 text-right">Cost</th><th className="pr-3 text-right">Demand covered</th><th className="pr-3">Status</th><th>Notes</th></tr>
@@ -178,7 +178,7 @@ export function ReportsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollableTable>
           )}
           <p className="mt-2 text-[11.5px] text-muted">{s.kind === "v1" ? "Demand covered = marginal demand-index units added in greedy order (V1)." : "Demand covered = demand-index units within the radius of each site under the saved distance method; order reflects the optimiser's selection where generated."}</p>
         </section>

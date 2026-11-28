@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { AlertTriangle, FileText, Trash2 } from "lucide-react";
 import { useAppState } from "../state/AppState";
 import { comparabilityIssues, costPerPP, DISTANCE_LABEL, PLANNING_MODE_LABEL, type SavedScenario } from "../state/scenarios";
-import { Button, Notice, PageHeader, Segmented } from "../ui";
+import { Button, ScrollableTable, Notice, PageHeader, Segmented } from "../ui";
 import { formatDateTime, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { CitySketch } from "../brand/Brand";
 import { useRouter } from "next/navigation";
@@ -75,7 +75,7 @@ export function ScenariosPage() {
               </article>;
             })}
           </section>
-          <div className="card relative mt-3 overflow-x-auto">
+          <ScrollableTable label="Scenario comparison table" className="card relative mt-3">
             <table className="w-full min-w-[1100px] text-left text-[13px]">
               <thead className="border-b border-line bg-ivory text-[11px] tracking-wide text-muted uppercase">
                 <tr>
@@ -149,7 +149,7 @@ export function ScenariosPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
           <p className="mt-3 text-[11.5px] text-muted">฿ per percentage point = total cost ÷ coverage gain, shown only for a positive gain. Percentages are shares of modelled demand; percentage points (pp) are differences between them.</p>
         </>
       )}

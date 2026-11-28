@@ -96,6 +96,16 @@ async function prepare(p) {
   }
   await p.reload({waitUntil:"domcontentloaded"});await ready(p);assert.equal(await p.getByLabel("Budget",{exact:true}).inputValue(),"37500");checks.autosave=true;
 }
+async function switchArea(page,option) {
+  await button(page,"Change study area").click();
+  const dialog=page.getByRole("dialog",{name:"Change study area"});
+  await dialog.getByLabel("Prepared study areas").selectOption({index:option});
+  const next=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/areas/resolve" && r.status()===200);
+  await dialog.getByRole("button",{name:"Use this area"}).click();
+  const area=await(await next).json();
+  await page.locator('[data-snapshot-id="'+area.snapshotId+'"]').waitFor();
+  return {area:area.dataset.areaLabel,id:area.snapshotId,points:area.dataset.features.length,streets:area.dataset.ways.length};
+}
 async function run(){
   await fs.mkdir(output,{recursive:true});
   const ctx=await chromium.launchPersistentContext("",{executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",viewport:{width:1440,height:940},colorScheme:"light",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -137,6 +147,12 @@ async function run(){
           await page.waitForFunction(({w,z})=>Math.abs(innerWidth-w/z)<=2&&Math.abs(devicePixelRatio-z)<.01,{w:width,z:zoom});
           await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(180);
           const shape=await page.evaluate(layout),id=[name,theme,width,Math.round(zoom*100)].join("-");
+          if(!baseline && width===390 && ["scenarios","reports"].includes(name)) {
+            const table=page.getByRole("region",{name:name==="reports"?"Proposed locations table":"Scenario comparison table"});
+            await table.focus();await table.press("ArrowRight");
+            await page.waitForFunction(label=>document.querySelector('[aria-label="'+label+'"]').scrollLeft>0,await table.getAttribute("aria-label"));
+            await table.evaluate(el=>el.scrollLeft=0);
+          }
           const screens=await fullShot(page,id,shape);
           const evidence=await page.evaluate(()=>({area:document.querySelector("[data-snapshot-id]")?.getAttribute("data-snapshot-id")??null,
             dates:[...document.querySelectorAll("time[datetime]")].map(t=>t.dateTime)}));
@@ -154,6 +170,15 @@ async function run(){
       await page.getByRole("dialog",{name:"Navigation"}).waitFor({state:"hidden"});
     }
     checks.mobileNavigation=6;
+    if(!baseline) {
+      const alternate=await switchArea(page,2);
+      assert.notEqual(alternate.id,checks.area.id);
+      const initial=await switchArea(page,1);
+      assert.equal(initial.id,checks.area.id);
+      checks.areaSwitch={alternate,restored:initial};
+      await page.goto(origin+"/scenarios",{waitUntil:"domcontentloaded"});
+      await page.getByRole("heading",{name:"Visual review 37500 THB",exact:true}).waitFor();
+    }
   }finally{
     await fs.writeFile(path.join(output,"results.json"),JSON.stringify({checks,errors,results},null,2));
     await ctx.close();
