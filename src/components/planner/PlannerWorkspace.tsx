@@ -5,6 +5,7 @@ import type { Map as MLMap } from "maplibre-gl";
 import { Brush, Eraser, Eye, Minus, MousePointer2, Plus, Redo2, RefreshCw, RotateCcw, Save, Settings2, Undo2, X, Crosshair, Trash2, LocateFixed, Columns3 } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
 import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
+import { useAreaPreference } from "../state/preferences";
 import { useAppState } from "../state/AppState";
 import { stampDataset, type SavedV2, type ReportRow } from "../state/scenarios";
 import { BinMap, type Appearance } from "../map/BinMap";
@@ -15,15 +16,21 @@ import { haversineM } from "../map/geo";
 import { Button, Dialog, Notice, Segmented, Slider, Spinner } from "../ui";
 import { formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseGates";
-import { loadNetwork, MAX_ADJUSTMENTS, walkingEligible, type CompactNetwork, type PlannerBin, type PlannerResult } from "./api-v2";
+import { MAX_ADJUSTMENTS, walkingEligible, type CompactNetwork, type PlannerBin, type PlannerResult } from "./api-v2";
 import { usePlanner } from "./usePlanner";
-import { isModified, resultStatus, type EditBin, type PlannerAction, type PlannerState } from "./state";
+import { isModified, wireRecommended, resultStatus, type EditBin, type PlannerAction, type PlannerState } from "./state";
 import { PlannerOverlay, canDrag, dabAt } from "./PlannerOverlay";
 import { PlanningPanel } from "./PlanningPanel";
 import { BRUSH_RANGE, DEFAULT_BRUSH, dabPeak, type BrushSettings, type BrushTool } from "./brush";
 import { ISSUE_COPY, recommendationValidity } from "./validity";
 
-const MODE_LABEL = { expansion: "Expansion", relocation: "Relocation", ideal: "Ideal network" } as const;
+const MODE_LABEL = { expansion: "Fixed bins", relocation: "Movable bins", ideal: "Ideal network" } as const;
+const TARGET_STATUS = {
+  met: "The layout reaches the target.",
+  infeasible_on_candidates: "The target is infeasible on the screened sites under these constraints.",
+  heuristic_shortfall: "The search stopped below the target. A different feasible layout may reach it.",
+  undefined: "Coverage is unavailable for this demand surface or routing network.",
+};
 
 /* ------------------------------------------------------------------ metrics strip */
 function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "muted" }) {
@@ -40,6 +47,10 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
   const status = resultStatus(state);
   const e = result?.evaluation;
   const walking = state.settings.distanceMode === "network";
+  const targetMode = state.settings.objective === "target";
+  const target = result?.plan?.target;
+  const targetPct = state.settings.targetCoveragePct ?? 80;
+  const hasCap = !targetMode || state.settings.targetBudgetTHB != null;
   const counts = useMemo(() => {
     const c = { retain: 0, install: 0, relocate: 0 };
     for (const b of e?.layout ?? []) c[b.action]++;
@@ -53,10 +64,26 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
         <Stat label="Coverage" value={formatPct(e?.metrics.coveragePct ?? null)} sub={e ? `${formatPP(e.metrics.improvementPP)} from ${formatPct(e.baseline.coveragePct)}` : "—"} tone={e?.metrics.improvementPP && e.metrics.improvementPP > 0 ? "good" : undefined} />
         <Stat label="Mean distance" value={formatMetres(e?.metrics.weightedMeanDistanceM ?? null)} sub={e ? `today ${formatMetres(e.baseline.weightedMeanDistanceM)}${walking ? " · reachable" : ""}` : "—"} />
         <Stat label={walking ? "Reachable" : "Demand gaps"} value={walking ? formatPct(e?.metrics.reachableDemandPct ?? null) : formatInt(e?.metrics.uncoveredHighDemandCells ?? null)} sub={walking ? "of demand, on foot" : e ? `today ${formatInt(e.baseline.uncoveredHighDemandCells)} high-demand cells` : "—"} />
-        <Stat label="Cost" value={formatTHB(e?.costs.totalTHB ?? null)} sub={e ? `of ${formatTHB(e.costs.budgetTHB)}` : "—"} tone={e && e.costs.totalTHB > e.costs.budgetTHB ? "bad" : undefined} />
+        <Stat label="Cost" value={formatTHB(e?.costs.totalTHB ?? null)} sub={e ? hasCap ? `of ${formatTHB(e.costs.budgetTHB)}` : "required expenditure" : "—"} tone={e && e.costs.totalTHB > e.costs.budgetTHB ? "bad" : undefined} />
         <Stat label="Bins" value={e ? formatInt(e.layout.length) : UNAVAILABLE} sub={e ? `${counts.retain} kept · ${counts.install} new${counts.relocate ? ` · ${counts.relocate} moved` : ""}` : "—"} />
         <Stat label="Status" value={!e ? "—" : !state.recommended && !counts.install && !counts.relocate ? "Today" : validity.valid ? "Valid" : e.feasible ? "Exploratory" : "Infeasible"} sub={!e ? "" : !state.recommended && !counts.install && !counts.relocate ? "existing network" : validity.valid ? "field checks needed" : `${validity.reasons.length} issue${validity.reasons.length > 1 ? "s" : ""} below`} tone={!e || (!state.recommended && !counts.install && !counts.relocate) ? "muted" : validity.valid ? "good" : "bad"} />
       </div>
+      {targetMode && status === "current" && e && (
+        <section aria-label="Coverage target result" className="border-t border-line px-4 py-2 text-[12px]">
+          <p className="font-medium text-ink">
+            Target {formatPct(targetPct)} · layout {formatPct(e.metrics.coveragePct)} · baseline {formatPct(target?.baselinePct ?? e.baseline.coveragePct)}
+          </p>
+          <p>{target ? TARGET_STATUS[target.status] : e.metrics.coveragePct === null ? "Coverage is unavailable." :
+            e.feasible && e.metrics.coveragePct + 1e-10 >= targetPct ? "This evaluated layout reaches the target." : "This evaluated layout does not meet the target and constraints."}</p>
+          <p>{counts.retain} retained · {counts.relocate} relocated · {counts.install} new · {e.layout.length} total</p>
+          <p>Installations {formatTHB(e.costs.installationTHB, true)} · relocation {formatTHB(e.costs.relocationTHB, true)} · required budget {formatTHB(e.costs.totalTHB, true)}</p>
+          {target?.lowerBoundNewBins != null && <p className="text-muted">
+            Lower bound on new installations: {target.lowerBoundNewBins}.
+            {target.status === "met" && e.feasible && counts.install === target.lowerBoundNewBins ? " This layout attains that bound." : ""}
+          </p>}
+          <p className="text-muted">The search prioritises fewer installations, then spending. An independent search for the lowest budget could choose a different layout.</p>
+        </section>
+      )}
       <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-1.5 text-[12px]">
         {status === "recalculating" && <Spinner label="Recalculating — figures above describe the previous layout" size={13} />}
         {status === "none" && (state.evaluatingSeq !== null || state.generatingFrom !== null) && <Spinner label="Evaluating layout…" size={13} />}
@@ -202,7 +229,7 @@ function buildSnapshot(name: string, data: UrbanDataset, state: PlannerState, re
         relocations: counts.relocate,
         totalBins: e.layout.length,
         totalCostTHB: e.costs.totalTHB,
-        budgetTHB: e.costs.budgetTHB,
+        budgetTHB: s.objective === "target" && s.targetBudgetTHB == null ? null : e.costs.budgetTHB,
         baselineCoveragePct: e.baseline.coveragePct,
         proposedCoveragePct: e.metrics.coveragePct,
         coverageImprovementPP: e.metrics.improvementPP,
@@ -215,11 +242,12 @@ function buildSnapshot(name: string, data: UrbanDataset, state: PlannerState, re
       },
     },
     settings: structuredClone(s),
+    ...(result.plan?.target && !isModified(state) ? { targetSearch: result.plan.target } : {}),
     evaluatedLayout: e.layout,
-    recommendedLayout: state.recommended ? state.recommended.result.evaluation.layout.map(({ id, coordinate, existingBinId }) => (existingBinId ? { id, coordinate, existingBinId } : { id, coordinate })) : null,
+    recommendedLayout: wireRecommended(state),
     metrics: e.metrics,
     baseline: e.baseline,
-    recommendationMetrics: result.recommendedEvaluation?.metrics ?? state.recommended?.result.evaluation.metrics ?? null,
+    recommendationMetrics: result.recommendedEvaluation?.metrics ?? (state.recommended && !isModified(state) ? e.metrics : null),
     costs: e.costs,
     issues: e.issues,
     network: result.network,
@@ -235,21 +263,19 @@ function ToolButton({ active, onClick, label, children, disabled }: { active: bo
   );
 }
 
-export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDataset; networkAvailable: boolean }) {
+export function PlannerWorkspace({ data, network }: { data: UrbanDataset; network: CompactNetwork | null }) {
   const { fixture, saveScenario } = useAppState();
-  const [network, setNetwork] = useState<CompactNetwork | null>(null);
-  const [networkLoading, setNetworkLoading] = useState(false);
-  const [networkError, setNetworkError] = useState<string | null>(null);
+  const networkAvailable = walkingEligible(data, network);
   const { state, dispatch, generate, retry, observed } = usePlanner(data, network);
   const [map, setMap] = useState<MLMap | null>(null);
   const [tool, setTool] = useState<BrushTool>("select");
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
-  const [appearance, setAppearance] = useState<Appearance>("light");
-  const [showHeat, setShowHeat] = useState(true);
-  const [opacity, setOpacity] = useState(0.85);
-  const [showCoverage, setShowCoverage] = useState(true);
-  const [showAdjustments, setShowAdjustments] = useState(true);
-  const [demandView, setDemandView] = useState<"scenario" | "observed">("scenario");
+  const [appearance, setAppearance] = useAreaPreference<Appearance>("planner.appearance", "light");
+  const [showHeat, setShowHeat] = useAreaPreference("planner.showHeat", true);
+  const [opacity, setOpacity] = useAreaPreference("planner.opacity", 0.85);
+  const [showCoverage, setShowCoverage] = useAreaPreference("planner.showCoverage", true);
+  const [showAdjustments, setShowAdjustments] = useAreaPreference("planner.showAdjustments", true);
+  const [demandView, setDemandView] = useAreaPreference<"scenario" | "observed">("planner.demandView", "scenario");
   const [displayOpen, setDisplayOpen] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [heatScale, setHeatScale] = useState<number | null>(null);
@@ -272,25 +298,10 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
   }, [result, heatScale]);
   const currentMax = useMemo(() => maxScale(heatCells.map((c) => c.value)), [heatCells]);
 
-  const walkingReason = !ENGINE_GATES.walking ? GATE_COPY.walking : data.mode === "demo" ? "Walking distance is available only for the real pilot dataset." : !networkAvailable ? "The pilot pedestrian network is unavailable." : networkError ? `Network failed to load: ${networkError}` : null;
-  const onDistance = useCallback(
-    async (mode: PlanningSettingsV2["distanceMode"]) => {
-      if (mode === "euclidean") return dispatch({ type: "settings", patch: { distanceMode: mode } });
-      setNetworkLoading(true);
-      setNetworkError(null);
-      try {
-        const net = network ?? (await loadNetwork());
-        if (!walkingEligible(data, net)) throw new Error("network does not match the study area or source");
-        setNetwork(net);
-        dispatch({ type: "settings", patch: { distanceMode: "network" } });
-      } catch (e) {
-        setNetworkError(e instanceof Error ? e.message : "unknown error");
-      } finally {
-        setNetworkLoading(false);
-      }
-    },
-    [network, data, dispatch],
-  );
+  const walkingReason = !ENGINE_GATES.walking ? GATE_COPY.walking : !networkAvailable ? "A verified pedestrian network is unavailable for this study area." : null;
+  const onDistance = useCallback((mode: PlanningSettingsV2["distanceMode"]) => {
+    if (mode === "euclidean" || networkAvailable) dispatch({ type: "settings", patch: { distanceMode: mode } });
+  }, [networkAvailable, dispatch]);
 
   // Escape closes the inspector; Ctrl/Cmd+Z undo, Shift+Ctrl+Z redo.
   useEffect(() => {
@@ -334,7 +345,7 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
 
   const layoutRows = result?.bins ?? [];
   const openSave = () => {
-    setSaveName(`${MODE_LABEL[s.mode]} · ${s.mode === "ideal" ? `${s.totalBins} bins` : formatTHB(s.budgetTHB)} · ${s.coverageRadiusM} m ${walking ? "walking" : "straight-line"}${isModified(state) ? " · edited" : ""}`);
+    setSaveName(`${MODE_LABEL[s.mode]} · ${s.objective === "target" ? `${s.targetCoveragePct ?? 80}% target` : formatTHB(s.budgetTHB)} · ${s.coverageRadiusM} m ${walking ? "walking" : "straight-line"}${isModified(state) ? " · edited" : ""}`);
     setSaveOpen(true);
   };
   const canSave = !!result && resultStatus(state) === "current";
@@ -347,7 +358,7 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
         <div className="min-w-0 flex-1">
           <p className="eyebrow">Optimisation · {data.areaLabel}</p>
           <h1 className="mt-0.5 text-[24px] leading-tight">
-            {MODE_LABEL[s.mode]} planner{data.mode === "demo" && <span className="ml-2 rounded bg-warning px-1.5 py-0.5 align-middle font-sans text-[11px] font-bold tracking-wider text-forest-deep">DEMO</span>}
+            Bin planner
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -374,10 +385,14 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
             settings={s}
             dispatch={dispatch}
             observed={observed}
+            hasMovedBins={state.layout.some(bin => {
+              const original = bin.existingBinId && observed.find(b => b.id === bin.existingBinId);
+              return !!original && (bin.lon !== original.lon || bin.lat !== original.lat);
+            })}
             result={result}
             walkingAvailable={!walkingReason}
             walkingReason={walkingReason}
-            walkingLoading={networkLoading}
+            walkingLoading={false}
             onDistance={onDistance}
             onGenerate={generate}
             generating={state.generatingFrom !== null}

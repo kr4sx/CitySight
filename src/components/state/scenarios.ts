@@ -87,6 +87,7 @@ export interface SavedV1 extends Base {
   settings: OptimizationSettings;
 }
 export interface SavedV2 extends Base {
+  targetSearch?: import("@/lib/optimization/v2/contracts").TargetCoverageResult;
   kind: "v2";
   settings: PlanningSettingsV2;
   evaluatedLayout: EvaluatedBin[];
