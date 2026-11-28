@@ -58,11 +58,8 @@ test(
           rej(Error("Next exited"));
         });
       });
-      const demo = await (await fetch(path + "?mode=demo")).json();
-      assert.equal(demo.mode, "demo");
-      assert.equal(demo.features.length, 3);
-      assert.equal(demo.ways.length, 1);
       for (const q of [
+        "mode=demo",
         "mode=typo",
         "bbox=180,0,181,1",
         "bbox=,,1,2",

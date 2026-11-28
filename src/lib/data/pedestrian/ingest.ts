@@ -54,7 +54,11 @@ function insert<T extends { id: string }>(map: Map<string, T>, item: T) {
     throw new Error("Conflicting OSM identity");
   map.set(item.id, item);
 }
-export function ingest(input: OsmInput): PedestrianSnapshot {
+export function ingest(
+  input: OsmInput,
+  studyBbox: BBox = DEFAULT_BBOX,
+  routingRequestBbox: BBox = ROUTING_BOX,
+): PedestrianSnapshot {
   const nodes = new Map<string, PedestrianNode>(),
     ways = new Map<string, PedestrianWay>();
   for (const r of input.elements) {
@@ -112,8 +116,8 @@ export function ingest(input: OsmInput): PedestrianSnapshot {
     schemaVersion: "2",
     policyVersion: "1",
     mode: "real",
-    studyBbox: DEFAULT_BBOX,
-    routingRequestBbox: ROUTING_BOX,
+    studyBbox,
+    routingRequestBbox,
     bufferMetres: 300,
     source: {
       id: "osm",

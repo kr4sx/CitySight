@@ -1,3 +1,11 @@
 import type { NextConfig } from "next";
-const config: NextConfig = { reactStrictMode: true };
+const config: NextConfig = {
+  reactStrictMode: true,
+  outputFileTracingIncludes: {
+    "/api/{areas/resolve,optimize/v2}": [
+      "./data/bangkok/areas/*.json",
+      "./data/bangkok/objects/*.json.gz",
+    ],
+  },
+};
 export default config;
