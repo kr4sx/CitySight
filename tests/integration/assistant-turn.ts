@@ -318,6 +318,20 @@ async function main() {
     ).r.status,
     409,
   );
+  // The external dashboard, not the number of model calls alone, has its own seven-action bound.
+  act("area_inspect");
+  let bounded = await send(initial("Inspect current area."));
+  for (let i = 0; i < 7; i++) {
+    const step = tool(bounded);
+    assert.equal(step.name, "area_inspect");
+    bounded = await send({
+      continuation: step.continuation,
+      context,
+      result: { ok: true, data: { snapshotId: "fixture" } },
+    });
+  }
+  assert.match(bounded.text, /bounded planning turn/);
+  assert.equal(bounded.end?.type, "done");
   const n = providerCalls;
   choose = () => ({
     name: "select_tools",
