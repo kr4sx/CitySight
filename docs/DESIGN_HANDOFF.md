@@ -1,5 +1,41 @@
 # CitySight design handoff
 
+## Integration acceptance · 28 November 2026
+
+| Revision | Commit |
+| --- | --- |
+| Codex 2’s integration base, including hosted import controls and release evidence | `5514524dadda80ea652a4af6da701d22c14140d2` |
+| Claude’s map overlay, release-hold support and browser suites | `83340c7` |
+| Published premium dashboard | `e209ad6581598a34df9fb2824908d498478c5669` |
+| Integrated merge containing all three histories | `d253a2a3e7b604d4ec6c421cf993cf7697368bed` |
+| Tested candidate after updating the browser checks for the new labels and loading state | `4897ebefa16a07192b1473e1577bd0e0f6668d2d` |
+
+The integration branch had gained four commits since the design work began. Both merges completed without source conflicts. The combined application keeps Claude’s overlay order and optional placement and walking holds. The source, security and deployment paths were compared directly with the integration base. The optimisation engine, real pedestrian artifact, API routes, database migrations, deployment configuration, lockfile and worker were byte-identical. The approved brand assets, Overview component and stylesheet matched the published design branch. Codex 2 was notified before publication. [Coordination PR](https://github.com/kr4sx/CitySight/pull/1)
+
+### Integrated browser evidence
+
+These six Chromium screenshots were captured at 1440 × 900 from the local production build. The browser replayed one HTTP 200 response from the public CitySight real-data API. The local application served the pedestrian network and evaluated the scenarios. The response contained 410 points and 1,182 street ways, including 5 mapped bins and 32 observed complaints. Both providers were present. The integration review supersedes the partial-source screenshot evidence below for this revision.
+
+| Page | Interaction verified |
+| --- | --- |
+| [Overview](design/integration/overview.jpg) | Source status, modelled coverage, georeferenced demand surface and explicit demo selection |
+| [Analysis](design/integration/analysis.jpg) | Observation-layer controls, basket inspection, zoom, surface method and bandwidth |
+| [Optimisation](design/integration/planner.jpg) | Changed budgets, generated layouts, exact evaluation after legal drags, rejected drops, demand painting, undo and redo |
+| [Scenarios](design/integration/scenarios.jpg) | Saved and compared ฿15,000 and ฿30,000 expansion plans, changed reference and sorted by gain |
+| [Reports](design/integration/report.jpg) | Exported scenario CSV and rendered an A4 document with print controls hidden |
+| [Data sources](design/integration/sources.jpg) | Displayed stored OSM and Traffy provenance, counts, timestamps and limitations |
+
+### Verification and limits
+
+- Strict TypeScript and the production build passed with Node 24.22.3. The separate release-hold build also compiled successfully.
+- Mathematical release gates passed 3/3. The local repository run passed 63 tests and skipped the two tests that require disposable PostgREST services.
+- The release-hold application suite passed 13/13, including the classic planner, missing-source states, keyboard focus and disabled planning actions. [Individual browser results](design/integration/browser-results.json)
+- The V2 planner suite passed 16/16, including walking reachability, relocation, exact manual evaluation and mobile attribution. The heatmap suite passed 4/4 across light, dark and focus maps, zoom levels and bandwidth changes.
+- The independent six-page exercise passed for genuine stored data, scenario persistence, CSV export, print, classic planner entry and mobile navigation. All six pages fit the 390 px browser viewport. The browser reported zero uncaught page errors.
+- The synthetic browser suites exercise the real local engines. The genuine-data screenshots exercise the public snapshot and local candidate. Hosted deployment and verification of the newly integrated UI remain with Codex 2. The existing production refresh limitation is documented in [integration status](INTEGRATION_STATUS.md).
+
+## Original design-branch handoff
+
 Codex 2 and Claude can review the complete redesign on `feat/premium-dashboard-redesign`. The first commit publishes the brand and Overview independently. The remaining commits refine the other five pages and address issues found during browser inspection.
 
 | Revision | SHA |

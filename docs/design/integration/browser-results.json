@@ -1,0 +1,194 @@
+{
+  "testedCandidate": "4897ebefa16a07192b1473e1577bd0e0f6668d2d",
+  "suites": [
+    {
+      "suite": "v2-local",
+      "at": "2026-11-28T12:53:27.806Z",
+      "passed": 16,
+      "total": 16,
+      "results": [
+        {
+          "name": "existing network is evaluated (not optimised) on load",
+          "ok": true,
+          "ms": 7430
+        },
+        {
+          "name": "expansion: generate recommended layout",
+          "ok": true,
+          "ms": 1723
+        },
+        {
+          "name": "legal drag snaps to a candidate and runs exactly one exact evaluation",
+          "ok": true,
+          "ms": 6590
+        },
+        {
+          "name": "inspector opens only after the drop and shows engine contribution",
+          "ok": true,
+          "ms": 414
+        },
+        {
+          "name": "illegal drag outside the study area is rejected and reverted",
+          "ok": true,
+          "ms": 4522
+        },
+        {
+          "name": "undo and redo a move",
+          "ok": true,
+          "ms": 2970
+        },
+        {
+          "name": "stale responses never overwrite a newer edit",
+          "ok": true,
+          "ms": 11014
+        },
+        {
+          "name": "evaluation failure keeps the last result, does not retry forever, and Retry recovers",
+          "ok": true,
+          "ms": 4198
+        },
+        {
+          "name": "painting adds, reduces and erases scenario demand without touching observations",
+          "ok": true,
+          "ms": 19535
+        },
+        {
+          "name": "weight preset and bandwidth changes re-evaluate with explicit weights",
+          "ok": true,
+          "ms": 3790
+        },
+        {
+          "name": "save scenario, compare and export the report CSV",
+          "ok": true,
+          "ms": 5954
+        },
+        {
+          "name": "relocation: dragging an observed basket is reported as an engine relocation",
+          "ok": true,
+          "ms": 11328
+        },
+        {
+          "name": "ideal network starts empty and generates the requested count",
+          "ok": true,
+          "ms": 7607
+        },
+        {
+          "name": "walking distance uses paired topology and reports reachability",
+          "ok": true,
+          "ms": 8119
+        },
+        {
+          "name": "attribution stays unobstructed at 1440\u00d7960 and 390 px",
+          "ok": true,
+          "ms": 7368
+        },
+        {
+          "name": "no uncaught page errors",
+          "ok": true,
+          "ms": 0
+        }
+      ]
+    },
+    {
+      "suite": "app-local",
+      "at": "2026-11-28T12:54:10.826Z",
+      "passed": 13,
+      "total": 13,
+      "results": [
+        {
+          "name": "navigation reaches all six pages with aria-current",
+          "ok": true,
+          "ms": 13992
+        },
+        {
+          "name": "loading state is shown while the dataset loads",
+          "ok": true,
+          "ms": 4088
+        },
+        {
+          "name": "data-store failure shows an actionable error, never a silent demo, and Retry recovers",
+          "ok": true,
+          "ms": 2077
+        },
+        {
+          "name": "switching to demo requires confirmation and labels every page",
+          "ok": true,
+          "ms": 4080
+        },
+        {
+          "name": "overview shows observed, mapped and modelled figures with a continuous georeferenced surface",
+          "ok": true,
+          "ms": 2654
+        },
+        {
+          "name": "analysis layer toggles, surface method/bandwidth, inspection and basemap appearance",
+          "ok": true,
+          "ms": 5509
+        },
+        {
+          "name": "an unavailable source is shown as missing input, not zero activity",
+          "ok": true,
+          "ms": 1374
+        },
+        {
+          "name": "release gates hold installations and walking when placement evidence is present",
+          "ok": true,
+          "ms": 2841
+        },
+        {
+          "name": "without exclusion evidence the defect cannot apply: generation runs, walking stays held",
+          "ok": true,
+          "ms": 828
+        },
+        {
+          "name": "classic planner runs, saves and exports the legacy CSV",
+          "ok": true,
+          "ms": 2731
+        },
+        {
+          "name": "mobile: drawer navigation, no horizontal overflow, attribution visible",
+          "ok": true,
+          "ms": 17822
+        },
+        {
+          "name": "keyboard: skip link and focus indicators",
+          "ok": true,
+          "ms": 634
+        },
+        {
+          "name": "no uncaught page errors",
+          "ok": true,
+          "ms": 0
+        }
+      ]
+    },
+    {
+      "suite": "heatmap-visual",
+      "at": "2026-11-28T12:53:06.776Z",
+      "passed": 4,
+      "total": 4,
+      "results": [
+        {
+          "name": "Light: surface stable across zoom",
+          "ok": true,
+          "ms": 16228
+        },
+        {
+          "name": "Dark: surface stable across zoom",
+          "ok": true,
+          "ms": 16268
+        },
+        {
+          "name": "Focus: surface stable across zoom",
+          "ok": true,
+          "ms": 14338
+        },
+        {
+          "name": "bandwidth change replaces the surface; 40 m and 150 m scenes",
+          "ok": true,
+          "ms": 11997
+        }
+      ]
+    }
+  ]
+}
