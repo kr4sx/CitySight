@@ -141,10 +141,33 @@ async function release() {
         addCheck(objective+" objective with "+(fixed?"fixed":"movable")+" inventory");
       }
     }
-    await page.getByRole("radio",{name:"Walking network",exact:true}).click();
+    const [prepared] = await Promise.all([
+      responseFor(page,"prepare",q=>q.scenario.distance.mode==="walking"),
+      page.getByRole("radio",{name:"Walking network",exact:true}).click(),
+    ]);
     const [walk]=await Promise.all([responseFor(page,"generate",q=>q.scenario.distance.mode==="walking"), button(page,"Generate recommended layout").click()]);
     const walked=await walk.json();assert.equal(walked.network.status,"node_topology");assert.ok(walked.network.routedWays>0);
     await ready(page);
+    // Exercise the accessible alternative to drag and drop with a point supplied by this
+    // snapshot's walking planner. The independent pointer suite checks mouse drag behaviour.
+    const observedMarker = page.locator('button.cs-marker[data-kind="existing"][data-locked="false"]').first();
+    const movedId = await observedMarker.getAttribute("data-bin-id");
+    const before = walked.evaluation.layout.find(b=>b.id===movedId);
+    assert.ok(before?.existingBinId);
+    const candidates = (await prepared.json()).candidates;
+    const separation = (a,b) => Math.hypot(108000*(a[0]-b[0]),111000*(a[1]-b[1]));
+    const dest = candidates.filter(c=>walked.evaluation.layout.every(b=>separation(c.coordinate,b.coordinate)>25))
+      .sort((a,b)=>separation(a.coordinate,before.coordinate)-separation(b.coordinate,before.coordinate))[0];
+    assert.ok(dest,"A distinct eligible site must exist for the manual move check");
+    await observedMarker.focus();
+    await observedMarker.press("Enter");
+    await page.evaluate(coordinate=>window.__citysightMap.jumpTo({center:coordinate}),dest.coordinate);
+    const [edited] = await Promise.all([responseFor(page,"compare"),button(page,"To map centre").click()]);
+    const changed = (await edited.json()).alternatives[0].evaluation.layout.find(b=>b.id===movedId);
+    assert.deepEqual(changed.coordinate,dest.coordinate);
+    assert.equal(changed.existingBinId,before.existingBinId);
+    await button(page,"Close inspector").click();await ready(page);
+    addCheck("Manual relocation snapped to an eligible site and retained the observed identity");
     await button(page,"Paint added demand").click();
     const [painted]=await Promise.all([responseFor(page,"demand",q=>q.surface?.adjustments?.length>0),button(page,"Apply at centre").click()]);
     const surface=(await painted.json()).surface;assert.ok(surface.scenarioTotal>surface.observedTotal);
@@ -159,7 +182,11 @@ async function release() {
     await ctx.close();ctx=await prepareContext(browser,{cookies:[],origins:saved});page=await ctx.newPage();watch(page);
     const exact=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/optimize/v2"&&r.request().method()==="POST"&&["compare","evaluate"].includes(r.request().postDataJSON()?.operation)&&r.status()===200);
     await page.goto(origin+"/optimise");const restored=await exact;await ready(page);
-    const restoredInputs=restored.request().postDataJSON().scenario;
+    const restoredBody = restored.request().postDataJSON();
+    const restoredInputs=restoredBody.scenario;
+    const restoredLayout = restoredBody.operation === "compare" ? restoredBody.alternatives[0].layout : restoredBody.layout;
+    const restoredBin = restoredLayout.find(b=>b.id===movedId);
+    assert.deepEqual(restoredBin.coordinate,changed.coordinate);assert.equal(restoredBin.existingBinId,changed.existingBinId);
     assert.equal(restoredInputs.targetCoveragePct,40);assert.equal(restoredInputs.policy.mode,"relocate");
     assert.equal(restoredInputs.distance.mode,"walking");assert.ok(restoredInputs.surface.adjustments.length>0);
     assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
