@@ -1,0 +1,138 @@
+{
+  "initial": {
+    "zoom": 14.737650706040894,
+    "center": [
+      100.53449999999998,
+      13.744500090183024
+    ],
+    "mapWidth": 912,
+    "mapHeight": 564,
+    "studyWidthRatio": 0.6390558415879001,
+    "studyHeightRatio": 0.9219858156028369,
+    "markers": 5,
+    "diameter": 13,
+    "rankFont": "0px"
+  },
+  "automatic": [
+    {
+      "zoom": 14.042599881709295,
+      "center": [
+        100.53449999999998,
+        13.74450009018301
+      ],
+      "mapWidth": 390,
+      "mapHeight": 506,
+      "studyWidthRatio": 0.9230769230769231,
+      "studyHeightRatio": 0.6347777274070285,
+      "markers": 5,
+      "diameter": 11,
+      "rankFont": "0px"
+    },
+    {
+      "zoom": 14.88520789445593,
+      "center": [
+        100.53449999999998,
+        13.744500090183024
+      ],
+      "mapWidth": 1392,
+      "mapHeight": 624,
+      "studyWidthRatio": 0.46378163994676136,
+      "studyHeightRatio": 0.9230769230769231,
+      "markers": 5,
+      "diameter": 14,
+      "rankFont": "0px"
+    },
+    {
+      "zoom": 14.737650706042073,
+      "center": [
+        100.53449999999998,
+        13.744500090183024
+      ],
+      "mapWidth": 912,
+      "mapHeight": 564,
+      "studyWidthRatio": 0.6390558415928443,
+      "studyHeightRatio": 0.9219858156028369,
+      "markers": 5,
+      "diameter": 13,
+      "rankFont": "0px"
+    }
+  ],
+  "dense": {
+    "zoom": 14.737650706042073,
+    "center": [
+      100.53449999999998,
+      13.744500090183024
+    ],
+    "mapWidth": 912,
+    "mapHeight": 564,
+    "studyWidthRatio": 0.6390558415928443,
+    "studyHeightRatio": 0.9219858156028369,
+    "markers": 54,
+    "diameter": 11,
+    "rankFont": "0px"
+  },
+  "generatedTotal": 54,
+  "coveragePct": 93.81674319723712,
+  "manual": {
+    "zoom": 15.240817909806399,
+    "center": [
+      100.53504562291653,
+      13.744588423324743
+    ],
+    "mapWidth": 912,
+    "mapHeight": 564,
+    "studyWidthRatio": 0.9057476798846609,
+    "studyHeightRatio": 1.3067504575034554,
+    "markers": 54,
+    "diameter": 12,
+    "rankFont": "0px"
+  },
+  "resized": {
+    "zoom": 15.240817909806399,
+    "center": [
+      100.53504562291653,
+      13.744588423324743
+    ],
+    "mapWidth": 752,
+    "mapHeight": 492,
+    "studyWidthRatio": 1.0984599522012042,
+    "studyHeightRatio": 1.4979822317711917,
+    "markers": 54,
+    "diameter": 12,
+    "rankFont": "0px"
+  },
+  "restored": {
+    "zoom": 15.240817909806399,
+    "center": [
+      100.53504562291653,
+      13.744588423324743
+    ],
+    "mapWidth": 752,
+    "mapHeight": 492,
+    "studyWidthRatio": 1.0984599522012042,
+    "studyHeightRatio": 1.4979822317711917,
+    "markers": 54,
+    "diameter": 12,
+    "rankFont": "0px"
+  },
+  "refit": {
+    "zoom": 14.541831380302765,
+    "center": [
+      100.53449999999998,
+      13.744500090183024
+    ],
+    "mapWidth": 752,
+    "mapHeight": 492,
+    "studyWidthRatio": 0.676656590370078,
+    "studyHeightRatio": 0.9227642276422764,
+    "markers": 54,
+    "diameter": 10,
+    "rankFont": "0px"
+  },
+  "selectedExisting": "osm:node/6206956285",
+  "relocatedTo": [
+    100.528661,
+    13.746707
+  ],
+  "costTHB": 2500
+}
