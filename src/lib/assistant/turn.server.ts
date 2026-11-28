@@ -151,10 +151,7 @@ function traceResult(
     text.length <= 2700
       ? text
       : text.slice(0, 2600) + " … [bounded dashboard result]";
-  const evaluationSummary =
-    result.ok && ["planner_generate", "planner_evaluate"].includes(action.name)
-      ? describeEvaluation(object(result.data))
-      : undefined;
+  const evaluationSummary = result.ok ? describeReceipt(action.name, object(result.data)) : undefined;
   turn.trace.push({
     ...action,
     ok: result.ok,
@@ -227,15 +224,38 @@ function describeEvaluation(result: Record<string, unknown>) {
   facts.push("Proposed sites require field verification.");
   return facts.join(" ");
 }
+function describeReceipt(name: string, data: Record<string, unknown>): string | undefined {
+  if (name === "planner_generate" || name === "planner_evaluate") return describeEvaluation(data);
+  if (name === "scenario_run_comparison" || name === "scenario_compare_saved") {
+    const rows = Array.isArray(data.rows) ? data.rows.slice(0,3).map(object) : [];
+    const summary = rows.filter(r => Number.isFinite(r.coveragePct) && Number.isFinite(r.costTHB))
+      .map(r => String(r.name).slice(0,80) + " achieved " + r.coveragePct + "% modelled coverage at THB " + r.costTHB + ".");
+    return summary.length ? summary.join(" ") : undefined;
+  }
+  if (name === "planner_priorities") {
+    if (data.requestedPhaseAvailable === false)
+      return "This plan requires coordinated moves. Use the evaluated joint phase before implementing a partial schedule.";
+    const phase = object(data.phase);
+    if (Number.isSafeInteger(phase.throughRank) && Number.isFinite(phase.spentTHB) && Number.isFinite(phase.coveragePct))
+      return "Through installation rank " + phase.throughRank + ", the evaluated phase costs THB " + phase.spentTHB +
+        " and covers " + phase.coveragePct + "% of modelled demand. The installation table identifies the sites and their field checks.";
+  }
+  if (["area_check","area_select_cached","area_acquire"].includes(name) && Number.isSafeInteger(data.features) && Number.isSafeInteger(data.streets))
+    return "This Bangkok study rectangle contains " + data.features + " stored observations and " + data.streets +
+      " street geometries. The result card gives the source counts, attribution and retrieval times.";
+  return undefined;
+}
 function groundedSummary(turn: Turn) {
   const last = turn.trace.at(-1);
   if (!last) return "No dashboard action has been executed.";
   if (!last.ok)
     return "The last dashboard operation could not be completed. Its result card shows the cause. Earlier completed changes are still available.";
-  return (
-    last.evaluationSummary ??
-    "The completed dashboard actions and their returned results are shown above."
-  );
+  for (const step of turn.trace.slice().reverse()) {
+    if (!step.ok) break;
+    if (step.evaluationSummary) return step.evaluationSummary;
+    if (!["planner_inspect","planner_display","planner_select","scenario_save","scenario_report","area_inspect","area_sources"].includes(step.name)) break;
+  }
+  return "The completed dashboard actions and their returned results are shown above.";
 }
 type Send = (event: AssistantEvent) => void;
 function done(send: Send, message: string, mode: "model" | "fallback") {
