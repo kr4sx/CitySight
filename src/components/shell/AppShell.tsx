@@ -96,6 +96,7 @@ export function ModeSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
 }
 
 function StatusBar() {
+  const path = usePathname();
   const { mode, dataset, data, fixture, reloadDataset } = useAppState();
   let body: ReactNode;
   if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading {mode === "demo" ? "demonstration" : "pilot"} dataset…</span>;
@@ -142,10 +143,11 @@ function StatusBar() {
         </div>
       )}
       <div
-        className={`flex min-h-9 items-center gap-3 border-b px-4 py-1.5 text-[12px] sm:px-8 ${data?.mode === "demo" ? "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink" : "border-line bg-surface/70"}`}
-        aria-live="polite"
+        className={`cs-context-bar flex min-h-9 items-center gap-3 border-b px-4 py-1.5 text-[12px] sm:px-8 ${data?.mode === "demo" ? "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink" : "border-line bg-surface/70"}`}
       >
-        <div className="min-w-0 flex-1">{body}</div>
+        <div className="cs-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{NAV.find(n => n.href === path)?.label ?? "CitySight"}</strong></div>
+        <div className="min-w-0 flex-1" aria-live="polite">{body}</div>
+        {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
         <div className="hidden w-[168px] shrink-0 sm:block lg:hidden">
           <ModeSwitch />
         </div>
@@ -201,7 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" className="on-dark">
           <Wordmark tone="light" />
         </Link>
-        {path !== "/optimise" && <Link className="ml-auto text-xs font-semibold" href="/optimise">Open planner ↗</Link>}
+        {path !== "/optimise" && <Link className="ml-auto text-xs font-semibold" href="/optimise">Open planner <ArrowUpRight className="inline" size={14}/></Link>}
       </header>
       {open && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
@@ -215,7 +217,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="app-frame lg:flex lg:h-dvh lg:flex-col lg:pl-[218px]">
-        <div className="cs-topbar no-print"><div>Workspace <span>/</span> <strong>{NAV.find(n => n.href === path)?.label ?? "CitySight"}</strong></div><div><MapPin size={14} /> Siam–Chula, Bangkok {path !== "/optimise" && <Link href="/optimise">Open planner <ArrowUpRight size={15}/></Link>}</div></div>
         <StatusBar />
         <main id="main" tabIndex={-1} className="app-main outline-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {children}

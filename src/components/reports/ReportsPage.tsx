@@ -9,7 +9,7 @@ import { BRAND } from "../lib/config";
 import { downloadText, legacyCsv, v2Csv } from "../lib/csv";
 import { formatDateTime, formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { V1_MODEL_VERSION } from "../lib/v1";
-import { CitySketch, LogoMark } from "../brand/Brand";
+import { CitySketch, Wordmark } from "../brand/Brand";
 
 const LIMITATIONS = [
   "Coverage is modelled: the share of a relative demand index within the stated distance of a bin. It is not measured waste, footfall or environmental impact.",
@@ -105,13 +105,13 @@ export function ReportsPage() {
       </div>
 
       {demo && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 hidden place-items-center print:grid"><span className="-rotate-30 text-[120px] font-bold tracking-widest text-warning/25">DEMO</span></div>}
-      <article className="card relative mt-6 p-6 sm:p-10 print:border-0 print:p-0">
+      <article className="cs-report card relative mt-6 p-6 sm:p-10 print:border-0 print:p-0">
         {demo && <div className="mb-5 rounded-md border-2 border-warning bg-[#fbf3e4] px-3 py-2 text-center text-[13px] font-bold tracking-wide text-warning-ink">DEMONSTRATION DATA — SYNTHETIC ILLUSTRATION, NOT FOR PLACEMENT DECISIONS</div>}
         {s.dataset.fixture && <div className="mb-5 rounded-md border border-[#2b2f5c] px-3 py-2 text-center text-[12px] font-semibold text-[#2b2f5c]">LOCAL FIXTURE API — synthetic development data</div>}
-        <header className="flex items-start gap-4 border-b border-line pb-5">
-          <LogoMark size={36} />
+        <header className="cs-report-head border-b border-line pb-5">
+          <Wordmark />
           <div className="min-w-0 flex-1">
-            <p className="eyebrow">{BRAND} · Public bin planning report</p>
+            <p className="eyebrow">Public bin planning report</p>
             <h2 className="mt-1 text-[28px] leading-tight">{s.name}</h2>
             <p className="mt-1 text-[13px] text-muted">{s.dataset.areaLabel} · saved {formatDateTime(s.savedAt)} · dataset generated {formatDateTime(s.dataset.generatedAt)}</p>
           </div>
@@ -198,11 +198,11 @@ export function ReportsPage() {
             <thead className="border-b border-line-strong text-[11px] tracking-wide text-muted uppercase"><tr><th className="py-1.5 pr-3">Source</th><th className="pr-3">Status</th><th className="pr-3">Retrieved</th><th className="pr-3 text-right">Records</th><th>Attribution</th></tr></thead>
             <tbody>
               {s.dataset.sources.map((src) => (
-                <tr key={src.id} className="border-b border-line last:border-0"><td className="py-1.5 pr-3">{src.name}</td><td className="pr-3 capitalize">{src.status}</td><td className="num pr-3">{formatDateTime(src.fetchedAt)}</td><td className="num pr-3 text-right">{formatInt(src.recordCount)}</td><td className="text-muted">{src.attribution}</td></tr>
+                <tr key={src.id} className="border-b border-line last:border-0"><td className="py-1.5 pr-3">{src.name}</td><td className="pr-3 capitalize">{src.status}</td><td className="num pr-3">{formatDateTime(src.fetchedAt)}</td><td className="num pr-3 text-right">{src.status === "unavailable" ? UNAVAILABLE : formatInt(src.recordCount)}</td><td className="text-muted">{src.attribution}</td></tr>
               ))}
             </tbody>
           </table>
-          {s.warnings.length > 0 && (
+          {(s.dataset.warnings.length > 0 || s.warnings.length > 0) && (
             <>
               <p className="mt-4 text-[13px] font-semibold">Warnings recorded with this result</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-muted">{[...new Set([...s.dataset.warnings, ...s.warnings])].map((w) => <li key={w}>{w}</li>)}</ul>

@@ -7,6 +7,7 @@ import { AppStateProvider } from "@/components/state/AppState";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
   title: { default: "CitySight", template: "%s · CitySight" },
   description: "Spatial intelligence for public infrastructure. Explore mapped public bins, modelled demand and placement scenarios.",
   icons: { icon: "/brand/citysight-favicon.svg", apple: "/brand/citysight-app-icon.png" },

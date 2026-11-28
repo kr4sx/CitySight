@@ -28,7 +28,7 @@ const MODE_LABEL = { expansion: "Expansion", relocation: "Relocation", ideal: "I
 /* ------------------------------------------------------------------ metrics strip */
 function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "muted" }) {
   return (
-    <div className="min-w-0 px-3 py-2">
+    <div className="cs-stat min-w-0 px-3 py-2">
       <p className="eyebrow truncate">{label}</p>
       <p data-stat={label} className={`num mt-0.5 text-[18px] leading-tight font-medium ${tone === "good" ? "text-success" : tone === "bad" ? "text-critical" : tone === "muted" ? "text-muted" : "text-ink"}`}>{value}</p>
       {sub && <p className="num mt-0.5 text-[11px] leading-snug text-muted">{sub}</p>}
@@ -50,7 +50,7 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
   return (
     <div className="border-b border-line bg-surface">
       <div className={`grid grid-cols-2 divide-line sm:grid-cols-3 xl:grid-cols-6 xl:divide-x ${dim ? "opacity-55" : ""}`} aria-live="polite" aria-busy={status === "recalculating"}>
-        <Stat label="Coverage" value={formatPct(e?.metrics.coveragePct ?? null)} sub={e ? `${formatPP(e.metrics.improvementPP)} vs today` : "—"} tone={e?.metrics.improvementPP && e.metrics.improvementPP > 0 ? "good" : undefined} />
+        <Stat label="Coverage" value={formatPct(e?.metrics.coveragePct ?? null)} sub={e ? `${formatPP(e.metrics.improvementPP)} from ${formatPct(e.baseline.coveragePct)}` : "—"} tone={e?.metrics.improvementPP && e.metrics.improvementPP > 0 ? "good" : undefined} />
         <Stat label="Mean distance" value={formatMetres(e?.metrics.weightedMeanDistanceM ?? null)} sub={e ? `today ${formatMetres(e.baseline.weightedMeanDistanceM)}${walking ? " · reachable" : ""}` : "—"} />
         <Stat label={walking ? "Reachable" : "Demand gaps"} value={walking ? formatPct(e?.metrics.reachableDemandPct ?? null) : formatInt(e?.metrics.uncoveredHighDemandCells ?? null)} sub={walking ? "of demand, on foot" : e ? `today ${formatInt(e.baseline.uncoveredHighDemandCells)} high-demand cells` : "—"} />
         <Stat label="Cost" value={formatTHB(e?.costs.totalTHB ?? null)} sub={e ? `of ${formatTHB(e.costs.budgetTHB)}` : "—"} tone={e && e.costs.totalTHB > e.costs.budgetTHB ? "bad" : undefined} />
@@ -341,9 +341,9 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
 
   return (
     <div className="lg:h-full">
-    <div className="flex flex-col lg:h-full">
+    <div className="cs-planner flex flex-col lg:h-full">
       {/* header */}
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ivory px-4 py-3 sm:px-6">
+      <header className="cs-work-header flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ivory px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <p className="eyebrow">Optimisation · {data.areaLabel}</p>
           <h1 className="mt-0.5 text-[24px] leading-tight">
@@ -369,7 +369,7 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
       )}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="order-2 border-line bg-surface lg:order-1 lg:w-[330px] lg:shrink-0 lg:border-r">
+        <aside className="cs-configuration order-2 border-line bg-surface lg:order-1 lg:w-[310px] lg:shrink-0 lg:border-r">
           <PlanningPanel
             settings={s}
             dispatch={dispatch}
@@ -389,7 +389,7 @@ export function PlannerWorkspace({ data, networkAvailable }: { data: UrbanDatase
         <section className="order-1 flex min-w-0 flex-1 flex-col lg:order-2">
           <MetricsStrip state={state} result={result} onRetry={retry} validity={validity} />
           {/* toolbar — outside the map so it never intercepts map gestures */}
-          <div className="flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
+          <div className="cs-map-tools flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
             <div role="group" aria-label="Map tools" className="flex items-center gap-0.5 rounded-lg bg-ivory p-0.5">
               <ToolButton active={tool === "select"} onClick={() => setTool("select")} label="Select and drag bins">
                 <MousePointer2 size={15} /> <span className="hidden sm:inline">Select</span>

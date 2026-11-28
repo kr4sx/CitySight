@@ -55,6 +55,25 @@ export function ScenariosPage() {
             {ref && <p className="text-[12px] text-muted">Comparability reference: <strong className="text-ink">{ref.name}</strong></p>}
           </div>
           {anyIssues && <Notice tone="warning" className="mt-3" title="Some scenarios are not directly comparable">Rows marked with a warning differ from the reference in data, radius, distance method, demand model or manual edits. Compare their figures with care.</Notice>}
+          <section className="cs-comparisons" aria-label="Saved coverage comparisons">
+            {rows.map(s => {
+              const m = s.report.metrics;
+              return <article className="card" key={s.id}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2>{s.name}</h2>
+                  {s.dataset.mode === "demo" && <Badge tone="demo">Demo</Badge>}
+                  {s.dataset.fixture && <Badge tone="info">Fixture</Badge>}
+                </div>
+                <p>{PLANNING_MODE_LABEL[s.planningMode]} · {DISTANCE_LABEL[s.distanceMode]} · {s.coverageRadiusM} m</p>
+                {ref && comparabilityIssues(ref, s).length > 0 && <p className="text-warning-ink">Assumptions differ from the reference.</p>}
+                {s.warnings.some(w => w.startsWith("Not a valid recommendation")) && <Badge tone="warn">Exploratory</Badge>}
+                {m.feasible === false && <Badge tone="warn">Infeasible</Badge>}
+                {[{label:"Baseline",value:m.baselineCoveragePct},{label:"Proposed",value:m.proposedCoveragePct}].map(row =>
+                  <div className="cs-comparison-bar" key={row.label}><span>{row.label}</span><i>{row.value != null && <b style={{ width: `${row.value}%` }} />}</i><strong>{formatPct(row.value)}</strong></div>)}
+                <div className="cs-scenario-cost"><strong>{formatTHB(m.totalCostTHB, true)}</strong> of {formatTHB(m.budgetTHB, true)} · {m.newInstallations} new · {m.relocations} moved</div>
+              </article>;
+            })}
+          </section>
           <div className="card mt-3 overflow-x-auto">
             <table className="w-full min-w-[1100px] text-left text-[13px]">
               <thead className="border-b border-line bg-ivory text-[11px] tracking-wide text-muted uppercase">
