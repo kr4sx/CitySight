@@ -1,6 +1,6 @@
 # CitySight
 
-[Open the public Bangkok pilot](https://citysight.vercel.app)
+[Open the public Bangkok pilot](https://citysight.vercel.app) · [V2 preview and verification](docs/V2_RELEASE.md)
 
 CitySight is a municipal infrastructure planning platform. The first planning model covers public waste baskets in the Siam–Chula pilot area of Bangkok. See [the engineering handoff](docs/AGENT_HANDOFF.md), [wire contracts](docs/CONTRACTS.md), [integration evidence](docs/INTEGRATION_STATUS.md) and [operations](docs/OPERATIONS.md).
 

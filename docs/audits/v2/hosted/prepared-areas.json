@@ -1,0 +1,134 @@
+[
+  {
+    "area": "Siam–Chula pilot area, Bangkok",
+    "points": 410,
+    "complaints": 32,
+    "streets": 1183,
+    "networkWays": 2281,
+    "issuer": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:24:57.786Z",
+        "count": 1561,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:25:15.165Z",
+        "count": 32,
+        "status": "cached"
+      }
+    ]
+  },
+  {
+    "area": "Asok",
+    "points": 222,
+    "complaints": 2,
+    "streets": 450,
+    "networkWays": 1047,
+    "issuer": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:25:19.287Z",
+        "count": 670,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:26:00.268Z",
+        "count": 2,
+        "status": "cached"
+      }
+    ]
+  },
+  {
+    "area": "Silom",
+    "points": 300,
+    "complaints": 10,
+    "streets": 523,
+    "networkWays": 1518,
+    "issuer": "e7a9d091a1bc474ad53cf381e29eb1b76051f6bcf80046cc1e29663c6e1ef5d8",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:26:29.119Z",
+        "count": 813,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:26:00.268Z",
+        "count": 10,
+        "status": "cached"
+      }
+    ]
+  },
+  {
+    "area": "Chatuchak",
+    "points": 72,
+    "complaints": 0,
+    "streets": 424,
+    "networkWays": 765,
+    "issuer": "ef2a10e78a0c96997cf9d54c6c762e01affaa06ecf454729bfe5e8b12f81fe0a",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:26:56.856Z",
+        "count": 496,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:26:00.268Z",
+        "count": 0,
+        "status": "cached"
+      }
+    ]
+  },
+  {
+    "area": "Custom rectangle near Ari",
+    "points": 99,
+    "complaints": 3,
+    "streets": 292,
+    "networkWays": 732,
+    "issuer": "9e2897174e689f00adee8fa1d268b52a168a8f817d6252f1aa22259ec7069e9c",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:27:00.415Z",
+        "count": 388,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:26:00.268Z",
+        "count": 3,
+        "status": "cached"
+      }
+    ]
+  },
+  {
+    "area": "Min Buri",
+    "points": 24,
+    "complaints": 1,
+    "streets": 223,
+    "networkWays": 536,
+    "issuer": "82fc820f0933d85924c423a884dc297ac43a0ab0119c2c58ed1b6e049f86d58c",
+    "sources": [
+      {
+        "id": "osm",
+        "retrieved": "2026-11-28T13:27:26.769Z",
+        "count": 246,
+        "status": "cached"
+      },
+      {
+        "id": "traffy",
+        "retrieved": "2026-11-28T13:26:00.268Z",
+        "count": 1,
+        "status": "cached"
+      }
+    ]
+  }
+]
