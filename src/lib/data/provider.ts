@@ -2,43 +2,84 @@ import type { BBox, Coordinate } from "../contracts";
 
 export type JsonObject = Record<string, unknown>;
 export function object(value: unknown): JsonObject {
-  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : {};
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as JsonObject)
+    : {};
 }
 export function numeric(value: unknown) {
   if (typeof value === "number") return value;
-  return typeof value === "string" && /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim()) ? Number(value) : NaN;
+  return typeof value === "string" &&
+    /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())
+    ? Number(value)
+    : NaN;
 }
 export function coordinate(x: unknown, y: unknown): Coordinate | undefined {
-  const lon = numeric(x), lat = numeric(y);
+  const lon = numeric(x),
+    lat = numeric(y);
   if (Math.abs(lon) <= 180 && Math.abs(lat) <= 90) return [lon, lat];
 }
-export function inside([x,y]: Coordinate, [w,s,e,n]: BBox) {
+export function inside([x, y]: Coordinate, [w, s, e, n]: BBox) {
   return w <= x && x <= e && s <= y && y <= n;
 }
 export function timestamp(value: unknown) {
-  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d(?::?\d\d)?)$/i.test(value)) return;
-  const date = new Date(value.replace(" ","T").replace(/([+-]\d\d)$/,"$1:00"));
-  if (Number.isFinite(date.getTime()) && new Date(value.slice(0,10)+"T00:00:00Z").toISOString().slice(0,10) === value.slice(0,10)) return date.toISOString();
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d(?::?\d\d)?)$/i.test(
+      value,
+    )
+  )
+    return;
+  const date = new Date(
+    value.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00"),
+  );
+  if (
+    Number.isFinite(date.getTime()) &&
+    new Date(value.slice(0, 10) + "T00:00:00Z").toISOString().slice(0, 10) ===
+      value.slice(0, 10)
+  )
+    return date.toISOString();
 }
-export type Transport = (url: string, init: RequestInit, timeout: number) => Promise<unknown>;
+export type Transport = (
+  url: string,
+  init: RequestInit,
+  timeout: number,
+) => Promise<unknown>;
 export const jsonRequest: Transport = async (url, init, timeout) => {
-  const response = await fetch(url, {...init, cache:"no-store", redirect:"error", signal:AbortSignal.timeout(timeout),
-    headers:{"User-Agent":"BinSight/1.0 (+https://github.com/kr4sx/CitySight)", ...init.headers}});
+  const response = await fetch(url, {
+    ...init,
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(timeout),
+    headers: {
+      "User-Agent": "BinSight/1.0 (+https://github.com/kr4sx/CitySight)",
+      ...init.headers,
+    },
+  });
   const max = 12 * 1024 * 1024;
-  if (!response.ok || !response.body || Number(response.headers.get("content-length")) > max) {
+  if (
+    !response.ok ||
+    !response.body ||
+    Number(response.headers.get("content-length")) > max
+  ) {
     await response.body?.cancel();
-    throw new Error("Provider response unavailable (HTTP " + response.status + ")");
+    throw new Error(
+      "Provider response unavailable (HTTP " + response.status + ")",
+    );
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
-    const {value,done} = await reader.read();
+    const { value, done } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > max) { await reader.cancel(); throw new Error("Response exceeds limit"); }
+    if (size > max) {
+      await reader.cancel();
+      throw new Error("Response exceeds limit");
+    }
     chunks.push(value);
   }
-  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));
+  return JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)),
+  );
 };
-
