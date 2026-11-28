@@ -8,6 +8,7 @@ import {
 import { AreaStore, persist, pointer } from "../../src/lib/data/areas/cache";
 import { parseArea } from "../../src/lib/data/areas/geography";
 import { prepare } from "../../src/lib/data/areas/snapshot";
+import { deriveContained } from "./contained";
 import { examples } from "./examples";
 
 // Called by the flock-protected operator entry point; never imported by a route.
@@ -44,6 +45,21 @@ async function main() {
           }),
         );
         continue;
+      }
+      if (!refresh) {
+        const covered = await deriveContained(store, box, label);
+        if (covered) {
+          await persist(root, covered.snapshot, covered.rawText);
+          console.log(
+            JSON.stringify({
+              label,
+              status: "prepared-from-covering-snapshot",
+              snapshotId: covered.snapshot.snapshotId,
+              derivedFrom: covered.snapshot.derivedFrom,
+            }),
+          );
+          continue;
+        }
       }
       const start = performance.now(),
         data = await acquire(box, label, sample);

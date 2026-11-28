@@ -1,2 +1,2 @@
 import { network } from "@/lib/data/pedestrian/pilot.server";
-export const GET = () => network(false);
+export const GET = (req: Request) => network(false, req.url);

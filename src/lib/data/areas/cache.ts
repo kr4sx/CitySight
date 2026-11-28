@@ -4,7 +4,7 @@ import path from "node:path";
 import { gzipSync, gunzipSync } from "node:zlib";
 import type { BBox } from "../../contracts";
 import { areaId } from "./geography";
-import type { PreparedSnapshot } from "./snapshot";
+import type { PreparedSnapshot } from "./contract";
 
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const SHA = /^[0-9a-f]{64}$/;
@@ -14,6 +14,7 @@ export interface Pointer {
   checksum: string;
   freshUntil: string;
   complete: boolean;
+  bbox: BBox;
 }
 export async function pointer(
   root: string,
@@ -26,11 +27,16 @@ export async function pointer(
       "utf8",
     );
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      await stat(path.join(root, "areas")); // Missing package/storage is a 503, not a coverage miss.
+      return null;
+    }
     throw e;
   }
   const p = JSON.parse(text) as Pointer;
   if (
+    !Array.isArray(p.bbox) ||
+    p.bbox.join() !== box.join() ||
     !SHA.test(p.snapshotId) ||
     !SHA.test(p.checksum) ||
     !Number.isFinite(Date.parse(p.freshUntil)) ||
@@ -69,6 +75,7 @@ export async function persist(
     );
   await atomic(root, "objects", s.snapshotId + ".json.gz", encoded);
   const index: Pointer = {
+    bbox: s.bbox,
     snapshotId: s.snapshotId,
     checksum: hash(encoded),
     freshUntil: s.freshUntil,
@@ -76,13 +83,18 @@ export async function persist(
   };
   await atomic(root, "areas", s.areaId + ".json", JSON.stringify(index) + "\n");
 }
+interface CachedBody {
+  key: string;
+  plain: Buffer;
+  gzipBytes: number;
+  snapshotId: string;
+  persistedAt: string;
+  freshUntil: string;
+}
 export class AreaStore {
   // Share concurrent immutable reads; keep at most one decoded body warm per worker.
-  private warm: { key: string; plain: Buffer; gzip: Buffer } | null = null;
-  private pending = new Map<
-    string,
-    Promise<{ key: string; plain: Buffer; gzip: Buffer }>
-  >();
+  private warm: CachedBody | null = null;
+  private pending = new Map<string, Promise<CachedBody>>();
   constructor(readonly root: string) {}
   async get(box: BBox) {
     const p = await pointer(this.root, box);
@@ -114,6 +126,13 @@ export class AreaStore {
       (s.network && s.network.studyBbox.join() !== box.join())
     )
       throw new Error("Stored area identity mismatch");
-    return (this.warm = { key, plain, gzip });
+    return (this.warm = {
+      key,
+      plain,
+      gzipBytes: gzip.length,
+      snapshotId: s.snapshotId,
+      persistedAt: s.persistedAt,
+      freshUntil: s.freshUntil,
+    });
   }
 }
