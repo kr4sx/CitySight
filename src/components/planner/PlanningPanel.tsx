@@ -7,11 +7,6 @@ import { formatTHB } from "../lib/format";
 import { BANDWIDTH_RANGE, PRESETS, presetFor, type PlannerResult } from "./api-v2";
 import type { EditBin, PlannerAction } from "./state";
 
-const MODE_COPY: Record<PlanningSettingsV2["mode"], string> = {
-  expansion: "Keep every mapped basket where it is and add new bins within the budget.",
-  relocation: "Move unfixed mapped baskets and add new bins; moves and installations both cost money.",
-  ideal: "Design a network of a given size from scratch, compared against — never replacing — mapped baskets.",
-};
 const FACTORS: { key: keyof DemandWeights; label: string }[] = [
   { key: "complaint", label: "Complaints" },
   { key: "food", label: "Food outlets" },
@@ -24,6 +19,7 @@ export function PlanningPanel({
   settings,
   dispatch,
   observed,
+  hasMovedBins,
   result,
   walkingAvailable,
   walkingReason,
@@ -37,6 +33,7 @@ export function PlanningPanel({
   settings: PlanningSettingsV2;
   dispatch: Dispatch<PlannerAction>;
   observed: EditBin[];
+  hasMovedBins: boolean;
   result: PlannerResult | null;
   walkingAvailable: boolean;
   walkingReason: string | null;
@@ -51,53 +48,47 @@ export function PlanningPanel({
   const w = settings.demand.weights;
   const preset = presetFor(w);
   const costs = result?.evaluation.costs;
-  const ideal = settings.mode === "ideal";
-  const fundedBudget = ideal && settings.budgetTHB === null ? (settings.totalBins ?? 0) * settings.installCostTHB : settings.budgetTHB ?? 0;
+  const target = settings.objective === "target";
   const norm = result?.surface.normalizedWeights;
 
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <section className="cs-plan-mode border-b border-line px-4 py-4">
-          <p className="field-label mb-1.5">Planning mode</p>
-          <Segmented
-            label="Planning mode"
-            value={settings.mode}
-            onChange={(mode) => set({ mode })}
-            options={[
-              { value: "expansion", label: "Expansion" },
-              { value: "relocation", label: "Relocation" },
-              { value: "ideal", label: "Ideal" },
-            ]}
-          />
-          <p className="mt-2 text-[12px] leading-snug text-muted">{MODE_COPY[settings.mode]}</p>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" className="h-4 w-4 accent-forest" checked={settings.mode === "expansion"}
+              onChange={e => {
+                if (e.target.checked && hasMovedBins && !window.confirm("Return moved bins to their mapped locations? Your new installations will be kept.")) return;
+                set({ mode: e.target.checked ? "expansion" : "relocation" });
+              }}/>
+            Keep existing bins fixed
+          </label>
+          <p className="mt-1 text-xs text-muted">
+            {settings.mode === "expansion" ? "New bins can be added alongside the mapped inventory." : "Mapped bins can move at the relocation cost. Additional bins incur the installation cost."}
+          </p>
+          <p className="field-label mb-1.5 mt-4">Planning objective</p>
+          <Segmented label="Planning objective" value={target ? "target" : "budget"} onChange={objective => set({ objective })}
+            options={[{ value: "budget", label: "Maximise coverage" }, { value: "target", label: "Reach a target" }]} />
+          <p className="mt-1 text-xs text-muted">{target
+            ? "Seek the fewest new installations to reach the specified share of modelled demand. Expenditure is a secondary preference."
+            : "Cover as much modelled demand as possible within your budget."}</p>
+          {target && <div className="mt-3"><NumberField label="Target coverage" value={settings.targetCoveragePct ?? 80} min={0} max={100} step={0.1} suffix="%"
+            onChange={targetCoveragePct => set({ targetCoveragePct })}/></div>}
         </section>
-
-        <Disclosure title="Budget and costs" defaultOpen summary={ideal ? `${settings.totalBins} bins` : formatTHB(settings.budgetTHB)}>
+        <Disclosure title="Budget and costs" defaultOpen summary={target ? "Site costs and limits" : formatTHB(settings.budgetTHB)}>
+          {target && <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" className="h-4 w-4 accent-forest" checked={settings.targetBudgetTHB != null}
+              onChange={e => set({targetBudgetTHB:e.target.checked ? settings.budgetTHB ?? 150000 : null})}/>Set a spending limit
+          </label>}
           <div className="grid grid-cols-2 gap-3">
-            {ideal ? (
-              <NumberField label="Total network size" value={settings.totalBins} min={0} max={150} onChange={(v) => set({ totalBins: Math.round(v) })} suffix="bins" />
-            ) : (
-              <NumberField label="Budget" value={settings.budgetTHB} min={0} max={1e9} onChange={(v) => set({ budgetTHB: Math.round(v * 100) / 100 })} prefix="฿" />
-            )}
+            {(!target || settings.targetBudgetTHB != null) && <NumberField label={target ? "Spending limit" : "Budget"} value={target ? settings.targetBudgetTHB ?? null : settings.budgetTHB}
+              min={0} max={1e9} onChange={v => set(target ? { targetBudgetTHB: Math.round(v * 100) / 100 } : {budgetTHB: Math.round(v * 100) / 100})} prefix="฿"/>}
             <NumberField label="Installation cost" value={settings.installCostTHB} min={0.01} max={1e9} onChange={(v) => set({ installCostTHB: Math.round(v * 100) / 100 })} prefix="฿" suffix="/bin" />
             {settings.mode === "relocation" && <NumberField label="Relocation cost" value={settings.relocationCostTHB} min={0} max={1e9} onChange={(v) => set({ relocationCostTHB: Math.round(v * 100) / 100 })} prefix="฿" suffix="/move" />}
-            {!ideal && <NumberField label="Max new bins" value={settings.maxNewBins} min={0} max={150} onChange={(v) => set({ maxNewBins: Math.round(v) })} />}
+            <NumberField label="Max new bins" value={settings.maxNewBins} min={0} max={150} onChange={(v) => set({ maxNewBins: Math.round(v) })} />
           </div>
-          {ideal && (
-            <div className="space-y-2">
-              <label className="flex items-center gap-2 text-[13px]">
-                <input type="checkbox" className="h-4 w-4 accent-[#123A32]" checked={settings.budgetTHB !== null} onChange={(e) => set({ budgetTHB: e.target.checked ? (settings.totalBins ?? 0) * settings.installCostTHB : null })} />
-                Cap spending with a budget
-              </label>
-              {settings.budgetTHB !== null ? (
-                <NumberField label="Budget" value={settings.budgetTHB} min={0} max={1e9} onChange={(v) => set({ budgetTHB: Math.round(v * 100) / 100 })} prefix="฿" />
-              ) : (
-                <p className="text-[12px] text-muted">Funded for the full count: {formatTHB(fundedBudget)}. Eligible original basket sites may be reused at no cost.</p>
-              )}
-            </div>
-          )}
-          {costs && (
+          {target && settings.targetBudgetTHB == null && ((settings.maxNewBins * settings.installCostTHB) + (settings.mode === "relocation" ? observed.length * settings.relocationCostTHB : 0) > 1e9) && <p className="text-xs text-muted">The engine supports expenditure up to ฿1,000,000,000 per layout.</p>}
+          {costs && (!target || settings.targetBudgetTHB != null) && (
             <div>
               <div className="flex justify-between text-[12px]">
                 <span className="text-muted">Spent by current layout</span>
@@ -134,7 +125,7 @@ export function PlanningPanel({
               {walkingAvailable
                 ? settings.distanceMode === "network"
                   ? "Shortest paths along mapped pedestrian ways (ordinary pedestrian profile). Cells farther than 35 m from a routable way are unsupported, not covered."
-                  : "Walking routes use the pilot OSM pedestrian extract; crossings without shared nodes are not treated as junctions."
+                  : "Walking routes follow this area’s verified OSM pedestrian extract. Turns require connected OSM nodes."
                 : walkingReason}
             </p>
           </div>

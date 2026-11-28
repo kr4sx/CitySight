@@ -97,13 +97,19 @@ export function toSurface(s: PlanningSettingsV2): SurfaceOptions {
 }
 export function toScenario(s: PlanningSettingsV2, observedBinIds: string[]): PlanningScenario {
   const install = Math.max(0.01, money(s.installCostTHB));
+  const movableIds = observedBinIds.filter((id) => !s.fixedBinIds.includes(id));
+  const target = s.objective === "target" && s.mode !== "ideal";
+  const budget = target
+    ? money(s.targetBudgetTHB ?? (s.maxNewBins * install + (s.mode === "relocation" ? movableIds.length * s.relocationCostTHB : 0)))
+    : money(s.budgetTHB ?? 0);
   const policy: PlanningScenario["policy"] =
     s.mode === "expansion"
-      ? { mode: "add", budgetTHB: money(s.budgetTHB ?? 0), installationCostTHB: install, maxNewBins: Math.max(0, Math.floor(s.maxNewBins)) }
+      ? { mode: "add", budgetTHB: budget, installationCostTHB: install, maxNewBins: Math.max(0, Math.floor(s.maxNewBins)) }
       : s.mode === "relocation"
-        ? { mode: "relocate", budgetTHB: money(s.budgetTHB ?? 0), installationCostTHB: install, relocationCostTHB: money(s.relocationCostTHB), maxNewBins: Math.max(0, Math.floor(s.maxNewBins)), movableBinIds: observedBinIds.filter((id) => !s.fixedBinIds.includes(id)) }
+        ? { mode: "relocate", budgetTHB: budget, installationCostTHB: install, relocationCostTHB: money(s.relocationCostTHB), maxNewBins: Math.max(0, Math.floor(s.maxNewBins)), movableBinIds: movableIds }
         : { mode: "ideal", budgetTHB: money(s.budgetTHB ?? (s.totalBins ?? 0) * install), installationCostTHB: install, totalBins: Math.max(0, Math.floor(s.totalBins ?? 0)) };
   return {
+    ...(target ? { targetCoveragePct: s.targetCoveragePct ?? 80 } : {}),
     surface: toSurface(s),
     distance: s.distanceMode === "network" ? { mode: "walking", profile: "pedestrian", maxSnapM: 35 } : { mode: "straight_line" },
     policy,

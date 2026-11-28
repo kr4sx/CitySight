@@ -66,6 +66,11 @@ export interface DemandModelSettings {
 
 export interface PlanningSettingsV2 {
   mode: PlanningMode;
+  /** Absent on saved V1 workspaces, whose objective was budgeted coverage. */
+  objective?: "budget" | "target";
+  targetCoveragePct?: number;
+  /** Optional spending limit specific to coverage-target planning. */
+  targetBudgetTHB?: number | null;
   /** Expansion/relocation spending cap. Ideal mode may send null (no budget constraint). */
   budgetTHB: number | null;
   installCostTHB: number;
