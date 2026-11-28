@@ -229,6 +229,8 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
         map.getCanvas().style.cursor = hit ? "pointer" : "";
       });
       mapRef.current = map;
+      // Read-only handle for browser tests (projecting engine coordinates to screen positions).
+      (window as unknown as { __citysightMap?: MLMap }).__citysightMap = map;
       observer = new ResizeObserver(() => {
         if (alive(map)) map.resize();
       });

@@ -5,7 +5,7 @@ import type { UrbanDataset } from "@/lib/contracts";
 import { useAppState } from "../state/AppState";
 import { DatasetGate } from "../shell/DatasetGate";
 import { BinMap, useHeatLayer, type Appearance } from "../map/BinMap";
-import { CoverageLayer, DataLayers, DEFAULT_VISIBILITY, POINT_COLOUR, attributionFor, pointLayerId, type PointKind, type Visibility } from "../map/layers";
+import { CoverageLayer, DataLayers, DEFAULT_VISIBILITY, POINT_COLOUR, STREET_CLASSES, attributionFor, pointLayerId, type PointKind, type Visibility } from "../map/layers";
 import { percentileScale, renderHeatImage, type HeatCell } from "../map/heatmap";
 import { DEFAULT_DISPLAY, HeatLegend, MapDisplayControls, type DisplayState } from "../map/MapControls";
 import { useDemandSurface } from "../map/useDemandSurface";
@@ -148,7 +148,18 @@ function Analysis({ data }: { data: UrbanDataset }) {
       tone={tone}
       method={methodLabel}
       scaleNote={surface.source === "v1-grid" ? "Labelled V1 50 m grid fallback: V2 demand surface unavailable." : `${display.method === "kde" ? `σ ${bandwidth} m. ` : ""}Scale: 99.5th percentile of positive cells (re-fitted per surface).`}
-    />
+    >
+      {vis.streets && (
+        <ul className="mt-2 space-y-1 border-t border-line pt-2 text-[11px]">
+          {STREET_CLASSES.map((c) => (
+            <li key={c.id} className="flex items-center gap-2">
+              <svg width="18" height="6" aria-hidden="true"><line x1="1" y1="3" x2="17" y2="3" stroke={c.colour} strokeWidth="2" strokeDasharray={c.style === "solid" ? undefined : c.style === "dotted" ? "1 3" : "4 3"} strokeLinecap="round" /></svg>
+              {c.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </HeatLegend>
   );
 
   return (

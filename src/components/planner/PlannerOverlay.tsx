@@ -278,6 +278,8 @@ export function PlannerOverlay(p: OverlayProps) {
     }
     const el = map.getCanvasContainer();
     el.style.cursor = painting ? "crosshair" : "";
+    // Markers must not swallow paint strokes (F23).
+    map.getContainer().classList.toggle("cs-painting", painting);
     if (!painting) return;
     let path: Coordinate[] | null = null;
     let pointerId: number | null = null;
@@ -294,7 +296,7 @@ export function PlannerOverlay(p: OverlayProps) {
       setBrush({ type: "FeatureCollection", features: feats });
     };
     const down = (e: PointerEvent) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest(".cs-marker,.maplibregl-ctrl")) return;
+      if (e.button !== 0 || (e.target as HTMLElement).closest(".maplibregl-ctrl")) return;
       e.preventDefault();
       pointerId = e.pointerId;
       el.setPointerCapture(e.pointerId);
@@ -337,6 +339,7 @@ export function PlannerOverlay(p: OverlayProps) {
       el.removeEventListener("pointerleave", leave);
       el.style.cursor = "";
       try {
+        map.getContainer().classList.remove("cs-painting");
         if (map.getStyle()) {
           handlers.forEach((h) => h.enable());
           map.dragRotate.disable();

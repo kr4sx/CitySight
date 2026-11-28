@@ -30,7 +30,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; su
   return (
     <div className="min-w-0 px-3 py-2">
       <p className="eyebrow truncate">{label}</p>
-      <p className={`num mt-0.5 text-[18px] leading-tight font-medium ${tone === "good" ? "text-success" : tone === "bad" ? "text-critical" : tone === "muted" ? "text-muted" : "text-ink"}`}>{value}</p>
+      <p data-stat={label} className={`num mt-0.5 text-[18px] leading-tight font-medium ${tone === "good" ? "text-success" : tone === "bad" ? "text-critical" : tone === "muted" ? "text-muted" : "text-ink"}`}>{value}</p>
       {sub && <p className="num mt-0.5 text-[11px] leading-snug text-muted">{sub}</p>}
     </div>
   );
