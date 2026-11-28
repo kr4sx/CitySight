@@ -9,11 +9,9 @@ interface Camera {
 const key = "cameras";
 const maximumViews = 24;
 export function cameraKey(bbox: BBox) {
-  return [
-    window.location.pathname,
-    window.location.search,
-    bbox.join(","),
-  ].join("|");
+  const page = window.location.pathname;
+  const classic = page === "/optimise" && new URLSearchParams(window.location.search).get("classic") === "1";
+  return [classic ? "/optimise?classic=1" : page, bbox.join(",")].join("|");
 }
 function cameras(): Record<string, Camera> {
   const parsed = readPreference(key);
