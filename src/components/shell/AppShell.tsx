@@ -71,7 +71,7 @@ function StatusBar() {
     body = (
       <span className="flex flex-wrap items-center gap-x-2 text-critical">
         <span className="font-semibold">Dataset unavailable.</span>
-        <span className="text-[#8d3027]">{dataset.error}</span>
+        <span className="text-critical">{dataset.error}</span>
         <button type="button" onClick={reloadDataset} className="font-semibold underline underline-offset-2">
           Retry
         </button>

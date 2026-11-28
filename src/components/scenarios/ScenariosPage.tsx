@@ -16,7 +16,7 @@ function weightsLabel(s: SavedScenario) {
   return `C ${(w.complaint * 100).toFixed(0)} · F ${(w.food * 100).toFixed(0)} · M ${(w.market * 100).toFixed(0)} · R ${(w.retail * 100).toFixed(0)} · T ${(w.transit * 100).toFixed(0)}`;
 }
 function Badge({ children, tone }: { children: React.ReactNode; tone: "warn" | "info" }) {
-  const cls = tone === "warn" ? "bg-[#fbeeec] text-[#8d3027]" : "bg-sage text-forest";
+  const cls = tone === "warn" ? "bg-critical-soft text-critical" : "bg-sage text-forest";
   return <span className={`rounded px-1.5 py-px text-[10px] font-bold tracking-wide uppercase ${cls}`}>{children}</span>;
 }
 
@@ -98,7 +98,7 @@ export function ScenariosPage() {
                   const exploratory = s.warnings.some((w) => w.startsWith("Not a valid recommendation"));
                   return (
                     <tr key={s.id} className="border-b border-line align-top last:border-0">
-                      <td className="px-4 py-3"><input type="radio" name="ref" aria-label={`Use ${s.name} as comparison reference`} className="h-4 w-4 accent-[#123A32]" checked={ref?.id === s.id} onChange={() => setRefId(s.id)} /></td>
+                      <td className="px-4 py-3"><input type="radio" name="ref" aria-label={`Use ${s.name} as comparison reference`} className="h-4 w-4 accent-forest" checked={ref?.id === s.id} onChange={() => setRefId(s.id)} /></td>
                       <td className="py-3 pr-4">
                         <p className="font-semibold text-ink">{s.name}</p>
                         <p className="mt-0.5 text-[11.5px] text-muted">{formatDateTime(s.savedAt)}</p>
@@ -122,7 +122,7 @@ export function ScenariosPage() {
                       <td className="pr-4 py-3 text-[12.5px]">
                         <p>{s.demand.method === "gaussian" ? `Gaussian σ ${s.demand.bandwidthM} m` : "50 m grid"}</p>
                         <p className="num text-muted">{weightsLabel(s)}</p>
-                        {s.demand.adjustments > 0 && <p className="text-[#5b3f78]">{s.demand.adjustments} hypothetical adjustment{s.demand.adjustments > 1 ? "s" : ""}</p>}
+                        {s.demand.adjustments > 0 && <p className="text-scenario">{s.demand.adjustments} hypothetical adjustment{s.demand.adjustments > 1 ? "s" : ""}</p>}
                       </td>
                       <td className="num pr-4 py-3 text-right">
                         <p>{m.totalBins}</p>
