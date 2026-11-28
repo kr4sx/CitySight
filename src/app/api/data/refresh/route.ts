@@ -16,6 +16,11 @@ export async function POST(req: Request) {
     const token = /^Bearer ([A-Za-z0-9._~+\/=-]{1,256})$/i.exec(
       req.headers.get("authorization") ?? "",
     )?.[1];
+    // Hosted refresh is opt-in after the production database passes its privilege checks.
+    if (process.env.VERCEL_ENV && (process.env.VERCEL_ENV !== "production" ||
+        process.env.CITYSIGHT_REFRESH_ENABLED !== "true")) {
+      return token ? response({ error: "Hosted refresh is disabled" }, 403) : response({ error: "Unauthorized" }, 401);
+    }
     const operator = process.env.BINSIGHT_REFRESH_TOKEN;
     if (
       !token ||
