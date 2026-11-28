@@ -12,6 +12,5 @@ jobs:
           node-version: '24.22.3'
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - name: Build and exercise the production handlers with disposable PostGIS and PostgREST
+        run: bash tests/data/local.sh
