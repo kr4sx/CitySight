@@ -38,6 +38,7 @@ export async function deriveContained(
       await readFile(path.join(store.root, "areas", file), "utf8"),
     );
     if (
+      !Array.isArray(p.bbox) ||
       !p.complete ||
       Date.parse(p.freshUntil) <= now.getTime() ||
       !covers(p.bbox, box) ||

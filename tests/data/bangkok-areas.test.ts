@@ -175,6 +175,14 @@ test("cold/warm readers, incomplete overlap, stale snapshots and atomic integrit
     );
     await persist(tmp, child.snapshot, child.rawText);
     await auditArea(tmp, inner);
+    // Old operator indexes lacked a bbox field. Exact data remains readable, and
+    // scanning for covering areas safely skips these indexes until refreshed.
+    const indexFile = path.join(tmp, "areas", areaId(asok) + ".json");
+    const legacyIndex = JSON.parse(await readFile(indexFile, "utf8"));
+    delete legacyIndex.bbox;
+    await writeFile(indexFile, JSON.stringify(legacyIndex));
+    assert(await new AreaStore(tmp).get(asok));
+    assert.equal(await deriveContained(store, crossing, "Crossing", now), null);
     const object = path.join(tmp, "objects", parent.snapshotId + ".json.gz");
     await writeFile(object, "bad archive");
     await assert.rejects(new AreaStore(tmp).get(asok), /checksum/);

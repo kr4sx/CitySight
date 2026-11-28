@@ -34,6 +34,8 @@ export async function pointer(
     throw e;
   }
   const p = JSON.parse(text) as Pointer;
+  // First-milestone indexes identify the box by filename and verified snapshot body.
+  if (!Object.hasOwn(p, "bbox")) p.bbox = box;
   if (
     !Array.isArray(p.bbox) ||
     p.bbox.join() !== box.join() ||
