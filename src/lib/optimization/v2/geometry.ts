@@ -121,6 +121,48 @@ export function geometry(
   const sites: CandidateSite[] = [],
     seen = new Buckets<Point>(20),
     segments = new Buckets<Segment>(96);
+  // Screen in the same local metre tolerance used by exact layout evaluation.
+  // Separate indices keep exclusion evidence independent of graph connectivity.
+  const blockedWays = new Set<string>();
+  const blockedNodes = new Buckets<Point>(20);
+  const blockedSegments = new Buckets<Segment>(96);
+  for (const w of d.ways) {
+    if (unavailable.has(w.source)) continue;
+    for (const i of w.excludedPlacementNodes ?? []) {
+      const point = plane.project(w.coordinates[i]);
+      blockedNodes.insert(point, point, point);
+    }
+    const structure = tags.get(w.id)?.structure;
+    if (
+      w.binPlacement !== "excluded" &&
+      structure !== "bridge" &&
+      structure !== "tunnel"
+    )
+      continue;
+    blockedWays.add(w.id);
+    for (let i = 1; i < w.coordinates.length; i++) {
+      indexSegment(
+        blockedSegments,
+        {
+          a: plane.project(w.coordinates[i - 1]),
+          b: plane.project(w.coordinates[i]),
+        },
+        plane,
+        work,
+      );
+    }
+  }
+  function excluded(p: Point) {
+    for (const node of blockedNodes.query(p, 1)) {
+      work.add("distance");
+      if (distance(p, node) <= 1) return true;
+    }
+    for (const segment of blockedSegments.query(p, 1)) {
+      work.add("distance");
+      if (nearest(p, segment.a, segment.b).d <= 1) return true;
+    }
+    return false;
+  }
   if (excludeExisting)
     for (const b of existing) {
       const p = plane.project(b.coordinate);
@@ -128,6 +170,7 @@ export function geometry(
     }
   for (const w of ways) {
     if (
+      blockedWays.has(w.id) ||
       !siteClasses.has(w.highway) ||
       tags.get(w.id)?.pedestrianAccess === "restricted"
     )
@@ -152,6 +195,7 @@ export function geometry(
           a[0] + ((b[0] - a[0]) * j) / n,
           a[1] + ((b[1] - a[1]) * j) / n,
         ];
+        if (excluded(p)) continue;
         if ([...seen.query(p, 20)].some((prior) => distance(prior, p) < 20))
           continue;
         seen.insert(p, p, p);
@@ -165,11 +209,13 @@ export function geometry(
     }
   }
   function placement(p: Point) {
+    if (excluded(p)) return null;
     let best: ReturnType<typeof nearest> | null = null;
     for (const s of segments.query(p, 25)) {
       work.add("distance");
       const hit = nearest(p, s.a, s.b);
-      if (hit.d <= 25 && (!best || hit.d < best.d)) best = hit;
+      if (hit.d <= 25 && (!best || hit.d < best.d) && !excluded(hit.point))
+        best = hit;
     }
     return best;
   }

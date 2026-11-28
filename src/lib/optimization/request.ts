@@ -61,18 +61,25 @@ const feature = z.strictObject({
     .record(text, z.union([text, num, z.boolean(), z.null()]))
     .optional(),
 });
-const way = z.strictObject({
-  binPlacement: z.enum(["excluded","requires_field_verification"]).optional(),
-  excludedPlacementNodes: capped(num.int().nonnegative(),50000).optional(),
-  id,
-  coordinates: capped(coord, 50000).min(2),
-  highway: text,
-  walkable: z.boolean(),
-  source: id,
-}).refine(w => !w.excludedPlacementNodes || (
-  new Set(w.excludedPlacementNodes).size === w.excludedPlacementNodes.length &&
-  w.excludedPlacementNodes.every(i => i < w.coordinates.length)
-));
+const way = z
+  .strictObject({
+    binPlacement: z
+      .enum(["excluded", "requires_field_verification"])
+      .optional(),
+    excludedPlacementNodes: capped(num.int().nonnegative(), 50000).optional(),
+    id,
+    coordinates: capped(coord, 50000).min(2),
+    highway: text,
+    walkable: z.boolean(),
+    source: id,
+  })
+  .refine(
+    (w) =>
+      !w.excludedPlacementNodes ||
+      (new Set(w.excludedPlacementNodes).size ===
+        w.excludedPlacementNodes.length &&
+        w.excludedPlacementNodes.every((i) => i < w.coordinates.length)),
+  );
 const source = z.strictObject({
   id,
   name: text,

@@ -1,4 +1,4 @@
-type Tags = Record<string,string>;
+type Tags = Record<string, string>;
 export function placement(t: Tags, eligible: boolean) {
   const elevated =
     [t.bridge, t.tunnel, t.conveying].some((v) => v && v !== "no") ||

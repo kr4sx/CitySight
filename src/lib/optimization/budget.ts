@@ -15,3 +15,9 @@ export function affordable(budget: number, price: number, maximum: number) {
     (b.coefficient * 10n ** BigInt(Math.max(0, -exp)));
   return Number(ratio < BigInt(maximum) ? ratio : BigInt(maximum));
 }
+
+/** Multiply the decimal price before converting once to the JSON number. */
+export function installationTotal(price: number, count: number) {
+  const { coefficient, exponent } = decimal(price);
+  return Number((coefficient * BigInt(count)).toString() + "e" + exponent);
+}

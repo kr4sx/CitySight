@@ -1,4 +1,4 @@
-import {placement} from "./pedestrian/placement";
+import { placement } from "./pedestrian/placement";
 import type { BBox, Coordinate, StreetWay, UrbanFeature } from "../contracts";
 import {
   coordinate,
@@ -187,7 +187,13 @@ export function parseOSM(input: OsmInput, box: BBox) {
   );
   const features = new Map<string, UrbanFeature>(),
     ways = new Map<string, StreetWay>();
-  const excludedNodes = new Set(input.elements.filter(r => r.type === "node" && placement(tags(r),true) === "excluded").map(r => osmId(r.id)));
+  const excludedNodes = new Set(
+    input.elements
+      .filter(
+        (r) => r.type === "node" && placement(tags(r), true) === "excluded",
+      )
+      .map((r) => osmId(r.id)),
+  );
   let candidates = 0,
     located = 0;
   for (const r of input.elements) {
@@ -211,16 +217,22 @@ export function parseOSM(input: OsmInput, box: BBox) {
       if (input.adapter === "osm-map" && !geometry) continue;
       if (geometry && street(t)) located++;
       if (geometry && street(t) && intersects(geometry, box)) {
-        const excludedPlacementNodes = Array.isArray(r.nodes) && r.nodes.length === geometry.length
-          ? r.nodes.flatMap((ref,i) => excludedNodes.has(osmId(ref)) ? [i] : []) : [];
+        const excludedPlacementNodes =
+          Array.isArray(r.nodes) && r.nodes.length === geometry.length
+            ? r.nodes.flatMap((ref, i) =>
+                excludedNodes.has(osmId(ref)) ? [i] : [],
+              )
+            : [];
         ways.set(id, {
           id,
           source: "osm",
           highway: t.highway,
           walkable: plausible(t),
           coordinates: geometry,
-          ...(placement(t,true)==="excluded" ? {binPlacement:"excluded" as const} : {}),
-          ...(excludedPlacementNodes.length ? {excludedPlacementNodes} : {}),
+          ...(placement(t, true) === "excluded"
+            ? { binPlacement: "excluded" as const }
+            : {}),
+          ...(excludedPlacementNodes.length ? { excludedPlacementNodes } : {}),
         });
       }
     }

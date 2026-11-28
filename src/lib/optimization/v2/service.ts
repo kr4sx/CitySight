@@ -49,7 +49,10 @@ export function plan(r: PlanningRequest): PlanningResponse {
           e.metrics.weightedMeanDistanceM,
           reference.metrics.weightedMeanDistanceM,
         ),
-        costTHB: e.costs.totalTHB - reference.costs.totalTHB,
+        costTHB:
+          (Math.round(e.costs.totalTHB * 100) -
+            Math.round(reference.costs.totalTHB * 100)) /
+          100,
       })),
     };
   }
