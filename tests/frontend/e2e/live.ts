@@ -5,7 +5,7 @@
  * Optional BINSIGHT_SHARE: a private preview share link opened first (never logged).
  */
 import type { Page } from "playwright";
-import { assert, attributionClear, playwright, run, shot } from "./harness";
+import { assert, attributionClear, launchChromium, run, shot } from "./harness";
 
 const base = (process.env.BINSIGHT_URL ?? "").replace(/\/+$/, "");
 if (!base) {
@@ -13,7 +13,7 @@ if (!base) {
   process.exit(2);
 }
 (async () => {
-  const browser = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const browser = await launchChromium();
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
   if (process.env.BINSIGHT_SHARE) await (await context.newPage()).goto(process.env.BINSIGHT_SHARE).catch(() => {});
   const errors: string[] = [];
@@ -24,7 +24,7 @@ if (!base) {
   const ok = await run("live", [
     ["real dataset loads without fixture or demo labels", async () => {
       await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => /COVERAGE TODAY|could not be loaded/i.test(document.body.innerText), undefined, { timeout: 60000 });
+      await page.waitForFunction(() => /BASELINE COVERAGE|could not be loaded/i.test(document.body.innerText), undefined, { timeout: 60000 });
       const body = await page.locator("body").innerText();
       assert(!/could not be loaded/.test(body), "real dataset unavailable: " + body.slice(0, 300));
       assert(!/LOCAL FIXTURE API|DEMO MODE/.test(body), "fixture or demo shown on a deployment");

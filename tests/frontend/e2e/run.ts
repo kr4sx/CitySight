@@ -8,7 +8,7 @@
  *   E2E_SKIP_BUILD=1 npx tsx tests/frontend/e2e/run.ts
  */
 import type { Browser, Page } from "playwright";
-import { assert, attributionClear, build, builtEnv, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
+import { assert, attributionClear, build, builtEnv, launchChromium, routeData, run, shot, startServer, type DataControl } from "./harness";
 
 const HOLD = "placement,walking";
 type M = { getStyle: () => { sources: Record<string, { coordinates?: number[][]; url?: string }> }; getSource: (id: string) => { url?: string; coordinates?: number[][] } | undefined; getLayoutProperty: (l: string, p: string) => string; getLayer: (id: string) => unknown; zoomTo: (z: number, o?: unknown) => void; panBy: (p: [number, number], o?: unknown) => void; getZoom: () => number; project: (ll: [number, number]) => { x: number; y: number } };
@@ -22,7 +22,7 @@ async function main() {
   if (!process.env.E2E_SKIP_BUILD || builtEnv()?.NEXT_PUBLIC_ENGINE_GATES_HOLD !== HOLD) build({ NEXT_PUBLIC_ENGINE_GATES_HOLD: HOLD });
   const { base, stop } = await startServer();
   console.log("testing fresh production server (gates held for this suite)", base);
-  const browser: Browser = await playwright.chromium.launch();
+  const browser: Browser = await launchChromium();
   const ctl: DataControl = { data: "ok", delayMs: 0, evidence: true, traffy: "ok" };
   const errors: string[] = [];
   const open = async (path: string, w = 1440, h = 960) => {
@@ -38,7 +38,7 @@ async function main() {
     ["navigation reaches all six pages with aria-current", async () => {
       const page = await open("/");
       await page.getByRole("heading", { level: 1 }).first().waitFor();
-      for (const [label, heading] of [["Analysis", "Demand and infrastructure"], ["Optimisation", /planner/], ["Scenarios", "Compare saved plans"], ["Reports", "Planning reports"], ["Data sources", "Sources, freshness and limitations"], ["Overview", /modelled waste demand|Public-bin demand/]] as const) {
+      for (const [label, heading] of [["Analysis", "Demand and infrastructure"], ["Optimisation", /planner/], ["Scenarios", "Compare saved plans"], ["Reports", "Planning reports"], ["Data sources", "Sources, freshness and limitations"], ["Overview", "Infrastructure overview"]] as const) {
         await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label }).click();
         await page.getByRole("heading", { name: heading }).first().waitFor({ timeout: 30000 });
         assert((await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: label }).getAttribute("aria-current")) === "page", `${label} current`);
@@ -62,12 +62,12 @@ async function main() {
       await shot(page, "error-state");
       ctl.data = "ok";
       await page.getByRole("button", { name: "Retry" }).first().click();
-      await page.getByText(/Mapped bins/i).first().waitFor({ timeout: 15000 });
+      await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact: true }).waitFor({ timeout: 15000 });
       await page.close();
     }],
     ["switching to demo requires confirmation and labels every page", async () => {
       const page = await open("/");
-      await page.getByText(/Mapped bins/i).first().waitFor({ timeout: 20000 });
+      await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact: true }).waitFor({ timeout: 20000 });
       await page.getByRole("radio", { name: "Demo" }).first().click();
       await page.getByRole("dialog").getByRole("heading", { name: /demonstration data/ }).waitFor();
       await page.getByRole("button", { name: "Use synthetic demo" }).click();
@@ -84,10 +84,10 @@ async function main() {
     ["overview shows observed, mapped and modelled figures with a continuous georeferenced surface", async () => {
       const page = await open("/");
       await page.waitForFunction(() => !!(window as unknown as { __citysightMap?: M }).__citysightMap?.getSource("cs-heat"), undefined, { timeout: 30000 });
-      await page.waitForFunction(() => /COVERAGE TODAY\s*\d+\.\d%/i.test(document.body.innerText), undefined, { timeout: 20000 });
+      await page.waitForFunction(() => /BASELINE COVERAGE\s*\d+\.\d%/i.test(document.body.innerText), undefined, { timeout: 20000 });
       const body = await page.locator("body").innerText();
-      assert(/MAPPED BINS\s*5/i.test(body) && /COMPLAINTS\s*32/i.test(body), "mapped and observed counts");
-      assert(/COVERAGE TODAY\s*\d+\.\d%/i.test(body), "modelled baseline coverage");
+      assert(/MAPPED PUBLIC BINS\s*5/i.test(body) && /COMPLAINTS\s*32/i.test(body), "mapped and observed counts");
+      assert(/BASELINE COVERAGE\s*\d+\.\d%/i.test(body), "modelled baseline coverage");
       const a = await heatState(page);
       assert(a && a.coordinates?.length === 4 && a.urlLength > 1000, "one image source with four corners");
       await page.evaluate(() => { const m = (window as unknown as { __citysightMap: M }).__citysightMap; m.zoomTo(m.getZoom() + 1.5, { duration: 0 }); m.panBy([120, -80], { duration: 0 }); });
@@ -135,7 +135,7 @@ async function main() {
     ["an unavailable source is shown as missing input, not zero activity", async () => {
       ctl.traffy = "unavailable";
       const page = await open("/analysis");
-      await page.getByText("Source unavailable — no input, not zero activity").first().waitFor({ timeout: 20000 });
+      await page.getByText("Source unavailable", { exact: true }).first().waitFor({ timeout: 20000 });
       await page.goto(base + "/data-sources");
       await page.getByText("unavailable", { exact: true }).first().waitFor({ timeout: 20000 });
       reset();

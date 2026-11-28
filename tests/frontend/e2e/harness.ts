@@ -14,6 +14,12 @@ import { fixtureCompactNetwork, fixtureDataset, fixtureDemo } from "../fixture/d
 
 const require = createRequire(__filename);
 export const playwright = require("playwright") as typeof import("playwright");
+export function launchChromium() {
+  return playwright.chromium.launch(process.env.CHROMIUM_PATH ? {
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  } : {});
+}
 export const ROOT = path.resolve(__dirname, "../../..");
 export const OUT = path.join(ROOT, "test-results", "frontend");
 mkdirSync(OUT, { recursive: true });

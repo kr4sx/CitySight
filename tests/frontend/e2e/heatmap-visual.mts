@@ -6,12 +6,12 @@
  *   E2E_SKIP_BUILD=1 npx tsx tests/frontend/e2e/heatmap-visual.mts
  */
 import h from "./harness.ts";
-const { assert, build, builtEnv, playwright, routeData, run, shot, startServer } = h as typeof import("./harness");
+const { assert, build, builtEnv, launchChromium, routeData, run, shot, startServer } = h as typeof import("./harness");
 
 type M = { getSource: (id: string) => { url?: string; coordinates?: number[][] } | undefined; getZoom: () => number; jumpTo: (o: unknown) => void; once: (e: string, f: () => void) => void; loaded: () => boolean };
 if (!process.env.E2E_SKIP_BUILD || !builtEnv()) build({});
 const { base, stop } = await startServer();
-const browser = await playwright.chromium.launch();
+const browser = await launchChromium();
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 2 });
 await routeData(page, { data: "ok", delayMs: 0, evidence: true, traffy: "ok" });
 await page.goto(base + "/analysis");

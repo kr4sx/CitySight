@@ -8,7 +8,7 @@
  *   BINSIGHT_URL=https://preview.example npx tsx tests/frontend/e2e/run-v2.ts   # live: no interception
  */
 import type { Browser, Page, Request } from "playwright";
-import { assert, attributionClear, build, builtEnv, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
+import { assert, attributionClear, build, builtEnv, launchChromium, routeData, run, shot, startServer, type DataControl } from "./harness";
 import { plan } from "../../../src/lib/optimization/v2/service";
 import { fixtureDataset } from "../fixture/dataset";
 
@@ -88,10 +88,7 @@ async function main() {
     stop = s.stop;
     console.log("testing fresh production server", base);
   }
-  const browser: Browser = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? {
-    executablePath: process.env.CHROMIUM_PATH,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-  } : {});
+  const browser: Browser = await launchChromium();
   const ctl: DataControl = { data: "ok", delayMs: 0, evidence: false, traffy: "ok" };
   const errors: string[] = [];
   async function planner(width = 1440, height = 960) {
