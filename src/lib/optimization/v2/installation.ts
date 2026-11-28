@@ -1,3 +1,4 @@
+import type { ScreenedStreet } from "./geometry";
 import type { Context } from "./context";
 import type { LayoutEvaluation } from "./contracts";
 import { adviceLookup, SITE_RADIUS_M, type SiteAdvice } from "./bin-advice";
@@ -34,6 +35,7 @@ export function installationSchedule(
   evaluation: LayoutEvaluation,
   members: number[][],
   origins: number[][],
+  streets: ReadonlyMap<string, ScreenedStreet>,
 ): InstallationSchedule {
   if (!evaluation.feasible)
     return unavailable(
@@ -188,7 +190,11 @@ export function installationSchedule(
         : null,
       coordinated: coordinationReason !== null,
       coordinationReason,
-      advice: advice(action.bin.coordinate, highDemand),
+      advice: advice(
+        action.bin.coordinate,
+        highDemand,
+        streets.get(action.bin.id),
+      ),
     });
     actions.splice(actions.indexOf(action), 1);
   }

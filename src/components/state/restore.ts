@@ -36,6 +36,7 @@ const savedStep = z.object({
   gainedPP:z.number(), lostPP:z.number(), marginalPP:z.number(), cumulativePct:z.number(),
   efficiency:numberOrNull, coordinated:z.boolean(), coordinationReason:z.string().nullable().optional(),
   advice:z.object({
+    street:z.object({wayId:z.string(),highway:z.string()}).optional(),
     type:z.enum(["standard","capacity","dual","food","enclosed"]), reason:z.string(), highDemand:z.boolean(),
     evidence:z.enum(["Multiple supporting indicators","Limited supporting indicators","Insufficient specialised evidence"]),
     counts:z.object({food:count,retail:count,market:count,transit:count,bin:count,complaint:count,overflow:count}), unavailableSources:strings,

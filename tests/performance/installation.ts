@@ -54,7 +54,14 @@ async function main() {
         );
       const members = layout.map(hits),
         originals = c.g.existing.map(hits);
-      const run = () => installationSchedule(c, exact, members, originals);
+      const streets = new Map(
+        layout.flatMap((bin) => {
+          const hit = c.g.placement(c.g.plane.project(bin.coordinate));
+          return hit && hit.d <= 1 ? [[bin.id, hit.street] as const] : [];
+        }),
+      );
+      const run = () =>
+        installationSchedule(c, exact, members, originals, streets);
       const sequence = run();
       assert.equal(sequence.unavailable, null);
       let phase: LayoutBin[] = c.g.existing.slice(),

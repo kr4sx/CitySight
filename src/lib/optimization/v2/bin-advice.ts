@@ -1,3 +1,4 @@
+import type { ScreenedStreet } from "./geometry";
 import type { Coordinate, UrbanDataset } from "../../contracts";
 import { distance, projection } from "../spatial";
 
@@ -30,6 +31,7 @@ export interface SiteAdvice {
   };
   highDemand: boolean;
   unavailableSources: string[];
+  street?: ScreenedStreet;
 }
 export function adviceLookup(dataset: UrbanDataset) {
   const plane = projection(dataset.bbox);
@@ -50,7 +52,11 @@ export function adviceLookup(dataset: UrbanDataset) {
       subtype: f.complaintSubtype,
       point: plane.project([f.lon, f.lat]),
     }));
-  return (coordinate: Coordinate, highDemand: boolean): SiteAdvice => {
+  return (
+    coordinate: Coordinate,
+    highDemand: boolean,
+    street?: ScreenedStreet,
+  ): SiteAdvice => {
     const centre = plane.project(coordinate);
     const counts = {
       food: 0,
@@ -110,6 +116,7 @@ export function adviceLookup(dataset: UrbanDataset) {
       counts,
       highDemand,
       unavailableSources: [...missing],
+      ...(street ? { street } : {}),
     };
   };
 }

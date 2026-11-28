@@ -61,6 +61,10 @@ test("overlaps and existing coverage are removed sequentially, every phase equal
   ];
   const s = evaluate(c, layout).installation!;
   assert.equal(s.unavailable, null);
+  assert.deepEqual(s.steps[0].advice.street, {
+    wayId: "foot",
+    highway: "footway",
+  });
   assert.deepEqual(
     s.steps.map((r) => r.id),
     ["a", "further", "b", "covered"],

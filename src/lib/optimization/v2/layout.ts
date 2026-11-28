@@ -1,3 +1,4 @@
+import type { ScreenedStreet } from "./geometry";
 import { installationSchedule } from "./installation";
 import { diagnoseCoverage } from "./diagnostics";
 import type { Context } from "./context";
@@ -105,6 +106,7 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
   let installs = 0,
     installation = 0,
     relocation = 0;
+  const streets = c.scenario.installationPriorities ? new Map<string, ScreenedStreet>() : null;
   const result = layout.map((b, i): EvaluatedBin => {
     const original = c.originals.get(b.existingBinId ?? ""),
       action = c.action(b),
@@ -132,6 +134,7 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
     let suggestedSnap: EvaluatedBin["suggestedSnap"] = null;
     if (action !== "retain" || policy.mode === "ideal") {
       const s = c.g.placement(p);
+      if (s && s.d <= 1) streets?.set(b.id, s.street);
       if (!s || s.d > 1) {
         issue(
           "off_eligible_way",
@@ -209,7 +212,7 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
       utilizationPct: budget ? (100 * total) / budget : null,
     },
   };
-  if (c.scenario.installationPriorities) evaluation.installation = installationSchedule(c, evaluation, members, existingScore.members);
+  if (streets) evaluation.installation = installationSchedule(c, evaluation, members, existingScore.members, streets);
   if (c.scenario.coverageDiagnostics) evaluation.coverageDiagnostics = diagnoseCoverage(c, evaluation);
   return evaluation;
 }

@@ -112,6 +112,12 @@ async function main() {
     );
     await page.locator("h1").scrollIntoViewIfNeeded();
     await shot("workspace");
+    await page.screenshot({
+      path: path.join(output, "workspace-full.jpg"),
+      quality: 74,
+      fullPage: true,
+      animations: "disabled",
+    });
     const section = page.getByRole("region", {
       name: "Installation Priorities",
     });
@@ -255,6 +261,8 @@ async function main() {
       await page.locator("article.cs-report").innerText(),
       /marginal/,
     );
+    const pdf = await page.pdf({ format: "A4", printBackground: true });
+    assert(pdf.length > 10000 && pdf.subarray(0, 4).toString() === "%PDF");
     await page.emulateMedia({ media: "screen" });
     for (const route of [
       "/",

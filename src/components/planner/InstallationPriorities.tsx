@@ -45,6 +45,12 @@ export function SiteDetails({ step }: { step: InstallationStep }) {
           : "No high-demand model cell within this radius."}{" "}
         {advice.evidence}.
       </p>
+      {advice.street && (
+        <p>
+          Screened mapped way · {advice.street.highway.replaceAll("_", " ")} (
+          {advice.street.wayId}).
+        </p>
+      )}
       {advice.unavailableSources.length > 0 && (
         <p>
           Unavailable sources · {advice.unavailableSources.join(", ")}. Counts
@@ -78,7 +84,10 @@ export function InstallationPriorities({
 }) {
   const schedule = evaluation?.installation,
     steps = schedule?.steps ?? [];
-  const count = Math.min(phase ?? steps.length, steps.length);
+  const independentPhases = !steps.some((step) => step.coordinated);
+  const count = independentPhases
+    ? Math.min(phase ?? steps.length, steps.length)
+    : steps.length;
   const last = steps[count - 1];
   const types = Object.keys(BIN_TYPES) as BinType[];
   const bins = new Map(evaluation?.layout.map((b) => [b.id, b]));
@@ -123,7 +132,14 @@ export function InstallationPriorities({
               ) : null;
             })}
           </div>
-          {!steps.some((step) => step.coordinated) && (
+          {!independentPhases && (
+            <p className="mb-2 text-sm text-warning-ink">
+              Some moves require coordination. Intermediate coverage describes
+              the modelled order. Verify the affected sites together before
+              setting phase boundaries.
+            </p>
+          )}
+          {independentPhases && (
             <div className="cs-phase">
               <label>
                 Phase through priority{" "}

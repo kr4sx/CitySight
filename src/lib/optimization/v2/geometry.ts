@@ -2,6 +2,7 @@ import type { Coordinate, UrbanDataset } from "../../contracts";
 import { projection, Work, distance, limit, nearest } from "../spatial";
 import type { CandidateSite, WayTopology } from "./contracts";
 export type Point = Coordinate;
+export type ScreenedStreet = { wayId: string; highway: string };
 export type Segment = { a: Point; b: Point };
 export const siteClasses = new Set([
   "footway",
@@ -120,7 +121,7 @@ export function geometry(
   const tags = new Map(topology.map((t) => [t.wayId, t]));
   const sites: CandidateSite[] = [],
     seen = new Buckets<Point>(20),
-    segments = new Buckets<Segment>(96);
+    segments = new Buckets<Segment & { street: ScreenedStreet }>(96);
   // Screen in the same local metre tolerance used by exact layout evaluation.
   // Separate indices keep exclusion evidence independent of graph connectivity.
   const blockedWays = new Set<string>();
@@ -188,7 +189,7 @@ export function geometry(
       const { a, b } = seg,
         n = Math.ceil(distance(a, b) / 35);
       if (!n) continue;
-      indexSegment(segments, seg, plane, work);
+      indexSegment(segments, { ...seg, street: { wayId: w.id, highway: w.highway } }, plane, work);
       work.add("sample", n + 1);
       for (let j = 0; j <= n; j++) {
         const p: Point = [
@@ -210,12 +211,12 @@ export function geometry(
   }
   function placement(p: Point) {
     if (excluded(p)) return null;
-    let best: ReturnType<typeof nearest> | null = null;
+    let best: (ReturnType<typeof nearest> & { street: ScreenedStreet }) | null = null;
     for (const s of segments.query(p, 25)) {
       work.add("distance");
       const hit = nearest(p, s.a, s.b);
       if (hit.d <= 25 && (!best || hit.d < best.d) && !excluded(hit.point))
-        best = hit;
+        best = { ...hit, street: s.street };
     }
     return best;
   }
