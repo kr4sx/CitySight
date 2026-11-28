@@ -8,7 +8,7 @@
  *   BINSIGHT_URL=https://preview.example npx tsx tests/frontend/e2e/run-v2.ts   # live: no interception
  */
 import type { Browser, Page, Request } from "playwright";
-import { assert, attributionClear, build, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
+import { assert, attributionClear, build, builtEnv, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
 import { plan } from "../../../src/lib/optimization/v2/service";
 import { fixtureDataset } from "../fixture/dataset";
 
@@ -82,7 +82,7 @@ async function main() {
   let base = LIVE ?? "";
   let stop = () => {};
   if (!LIVE) {
-    if (!process.env.E2E_SKIP_BUILD) build({});
+    if (!process.env.E2E_SKIP_BUILD || builtEnv()?.NEXT_PUBLIC_ENGINE_GATES_HOLD) build({});
     const s = await startServer();
     base = s.base;
     stop = s.stop;

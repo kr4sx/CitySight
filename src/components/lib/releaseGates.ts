@@ -1,7 +1,13 @@
-/** Both independent placement and walking checks pass in tests/integration/engine-release.gate.ts. */
+/**
+ * Engine release gates. Both independent placement and walking checks pass in
+ * tests/integration/engine-release.gate.ts on the audited engine revision, so both are open.
+ * A build may re-impose a hold (rollback, or browser tests of held behaviour) with
+ * NEXT_PUBLIC_ENGINE_GATES_HOLD=placement,walking.
+ */
+const hold = new Set((process.env.NEXT_PUBLIC_ENGINE_GATES_HOLD ?? "").split(",").map((s) => s.trim()).filter(Boolean));
 export const ENGINE_GATES = {
-  placement: true,
-  walking: true,
+  placement: !hold.has("placement"),
+  walking: !hold.has("walking"),
 } as const;
 export const GATE_COPY = {
   placement:

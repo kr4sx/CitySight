@@ -207,7 +207,12 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
       map.on("style.load", () => {
         if (disposed) return;
         const layers = map.getStyle().layers ?? [];
-        const firstSymbol = layers.find((l) => l.type === "symbol")?.id;
+        // Keep overlays above every basemap fill/line (buildings, roads) and below the labels that follow them.
+        let lastGeometry = -1;
+        layers.forEach((l, i) => {
+          if (l.type !== "symbol" && !l.id.startsWith("cs-")) lastGeometry = i;
+        });
+        const firstSymbol = layers.slice(lastGeometry + 1).find((l) => l.type === "symbol")?.id;
         const hidden = (id: string): LayerSpecification => ({ id, type: "background", layout: { visibility: "none" }, paint: {} });
         for (const a of ANCHORS.slice(0, 3)) if (!map.getLayer(a)) map.addLayer(hidden(a), firstSymbol);
         for (const a of ANCHORS.slice(3)) if (!map.getLayer(a)) map.addLayer(hidden(a));

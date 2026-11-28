@@ -10,6 +10,8 @@
     "test": "tsx --test tests/**/*.test.ts",
     "benchmark": "tsx tests/optimization/benchmark.ts",
     "test:http": "tsx tests/integration/http.ts",
+    "mock:api": "tsx tests/frontend/fixture/server.ts",
+    "test:e2e": "tsx tests/frontend/e2e/run.ts",
     "test:release": "tsx --test tests/integration/engine-release.gate.ts",
     "prebuild": "node scripts/maplibre-worker.mjs",
     "predev": "node scripts/maplibre-worker.mjs"
