@@ -1,20 +1,18 @@
 /**
  * V2 planner browser suite against a fresh production build and the REAL local engine
  * (/api/optimize/v2 is not intercepted). Only /api/data and the pedestrian network are served
- * from the labelled synthetic fixture. Requires a build with NEXT_PUBLIC_ENGINE_GATES=placement,walking
- * for the interaction tests (gate-held behaviour is covered by run.ts on the default build).
+ * from the labelled synthetic fixture. The integration build includes the audited engine gates.
  *
- *   npx tsx tests/frontend/e2e/run-v2.ts            # builds with gates open, then tests
+ *   npx tsx tests/frontend/e2e/run-v2.ts            # builds integration, then tests
  *   E2E_SKIP_BUILD=1 npx tsx tests/frontend/e2e/run-v2.ts
  *   BINSIGHT_URL=https://preview.example npx tsx tests/frontend/e2e/run-v2.ts   # live: no interception
  */
 import type { Browser, Page, Request } from "playwright";
-import { assert, attributionClear, build, builtEnv, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
+import { assert, attributionClear, build, playwright, routeData, run, shot, startServer, type DataControl } from "./harness";
 import { plan } from "../../../src/lib/optimization/v2/service";
 import { fixtureDataset } from "../fixture/dataset";
 
 const LIVE = process.env.BINSIGHT_URL;
-const GATES = "placement,walking";
 
 type Ll = [number, number];
 function candidates(mode: "add" | "relocate" | "ideal"): Ll[] {
@@ -84,13 +82,16 @@ async function main() {
   let base = LIVE ?? "";
   let stop = () => {};
   if (!LIVE) {
-    if (!process.env.E2E_SKIP_BUILD || builtEnv()?.NEXT_PUBLIC_ENGINE_GATES !== GATES) build({ NEXT_PUBLIC_ENGINE_GATES: GATES });
+    if (!process.env.E2E_SKIP_BUILD) build({});
     const s = await startServer();
     base = s.base;
     stop = s.stop;
     console.log("testing fresh production server", base);
   }
-  const browser: Browser = await playwright.chromium.launch();
+  const browser: Browser = await playwright.chromium.launch(process.env.CHROMIUM_PATH ? {
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  } : {});
   const ctl: DataControl = { data: "ok", delayMs: 0, evidence: false, traffy: "ok" };
   const errors: string[] = [];
   async function planner(width = 1440, height = 960) {
