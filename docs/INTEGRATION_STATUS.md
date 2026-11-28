@@ -33,3 +33,6 @@ The server caches up to 24 immutable serialized demand surfaces, bounded to 8 Mi
 
 ## Provenance
 Derived from the supplied BinSight Standalone Build Specification and its prior engineering work. The four TypeScript contracts reproduce the supplied definitions. This project uses AI-assisted engineering. Preserve OpenStreetMap contributors / ODbL, Traffy Fondue and Bangkok Metropolitan Administration credits. Competition rules and source-specific reuse clearance are pending. All numbers in this report are from this implementation's checks.
+
+## Infrastructure handoff update
+The third migration from Codex 1 restricts access to the transient pg_net queue before a refresh can enqueue a bearer. The combined data/engine suite passed 26 of 26 tests. All three ordered migrations and the scheduler and store verification SQL passed on a fresh disposable Supabase PostgreSQL 17 database. Hosted migration history, live ingestion, project bindings and deployment still require provider access. The operator runbook now covers OAuth, the unattended HTTPS alternative, scoped network access and the pinned operator CLI dependencies.
