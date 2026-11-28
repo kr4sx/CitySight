@@ -7,6 +7,7 @@ import { DISTANCE_LABEL, PLANNING_MODE_LABEL, stampDataset, type SavedScenario, 
 import { Button, ScrollableTable, Notice, PageHeader } from "../ui";
 import { BRAND } from "../lib/config";
 import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
+import { ADVICE_NOTE, BIN_TYPES } from "@/lib/optimization/v2/bin-advice";
 import { downloadText, legacyCsv, sourcesCsv, v2Csv } from "../lib/csv";
 import { formatDateTime, formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { V1_MODEL_VERSION } from "../lib/v1";
@@ -85,8 +86,8 @@ export function ReportsPage() {
   const exploratory = s.warnings.filter((w) => w.startsWith("Not a valid recommendation"));
   const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${s.dataset.fixture ? "-FIXTURE" : ""}`;
   const csvRows = s.report.rows;
-  const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered ?? r.coveredDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
-  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: requestedLowerBound, upperBoundPct: search?.upperBoundPct ?? null, certificate: search?.certificate ?? null, minimumNewBinsForAttainedCoverage: fallbackMinimum, status: search?.status ?? (s.manuallyModified ? "edited_layout" : "search_evidence_unavailable"), installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
+  const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
+  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, installation:r.installation, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: requestedLowerBound, upperBoundPct: search?.upperBoundPct ?? null, certificate: search?.certificate ?? null, minimumNewBinsForAttainedCoverage: fallbackMinimum, status: search?.status ?? (s.manuallyModified ? "edited_layout" : "search_evidence_unavailable"), installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
@@ -115,7 +116,7 @@ export function ReportsPage() {
           <Wordmark />
           <div className="min-w-0 flex-1">
             <p className="eyebrow">Public bin planning report</p>
-            <h2 className="mt-1 text-[28px] leading-tight">{s.name}</h2>
+            <h2 className="cs-report-title mt-1 text-[28px] leading-tight">{s.name}</h2>
             <p className="mt-1 text-[13px] text-muted">{s.dataset.areaLabel} · saved {formatDateTime(s.savedAt)} · dataset generated {formatDateTime(s.dataset.generatedAt)}</p>
             {s.dataset.snapshotId && <p className="mt-1 break-all text-xs text-muted">Saved snapshot <code data-report-snapshot-id={s.dataset.snapshotId}>{s.dataset.snapshotId}</code></p>}
           </div>
@@ -180,22 +181,23 @@ export function ReportsPage() {
                 <tbody>
                   {csvRows.map((r) => (
                     <tr key={r.id} className="border-b border-line align-top last:border-0">
-                      <td className="num py-1.5 pr-3">{r.rank ?? "—"}</td>
+                      <td className="num py-1.5 pr-3">{(s.kind === "v2" ? r.installation?.rank : r.rank) ?? "—"}</td>
                       <td className="pr-3">{r.action === "install" ? "Install" : r.action === "relocate" ? "Relocate" : "Keep"}</td>
                       <td className="num pr-3">{r.lat.toFixed(6)}, {r.lon.toFixed(6)}{r.originalLat !== null && r.originalLon !== null && <span className="block text-muted">from {r.originalLat.toFixed(6)}, {r.originalLon.toFixed(6)}</span>}</td>
                       <td className="num pr-3 text-right">{formatTHB(r.costTHB, true)}</td>
-                      <td className="num pr-3 text-right">{formatDemand(r.marginalDemandCovered ?? r.coveredDemand, 4)}</td>
+                      <td className="num pr-3 text-right">{formatDemand(s.kind === "v1" ? r.marginalDemandCovered : r.coveredDemand, 4)}</td>
                       <td className="pr-3">Requires field verification</td>
-                      <td className="text-muted">{r.reasons.join(" ")}</td>
+                      <td className="text-muted">{r.installation && <><strong>{BIN_TYPES[r.installation.advice.type]}</strong><br/>{formatPP(r.installation.marginalPP,2)} marginal · {formatPct(r.installation.cumulativePct,2)} cumulative. {r.installation.advice.reason} {r.installation.coordinated && "Coordinated implementation required."} </>}{r.reasons.join(" ")}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </ScrollableTable>
           )}
-          <p className="mt-2 text-[11.5px] text-muted">{s.kind === "v1" ? "Demand covered = marginal demand-index units added in greedy order (V1)." : "Demand covered = demand-index units within the radius of each site under the saved distance method; order reflects the optimiser's selection where generated."}</p>
+          <p className="mt-2 text-[11.5px] text-muted">{s.kind === "v1" ? "Demand covered = marginal demand-index units added in greedy order (V1)." : "Demand covered = demand-index units within the radius of each site under the saved distance method. Installation priorities are available for scenarios saved with a verified sequence."}</p>
         </section>
 
+        {csvRows.some(r=>r.installation) && <p className="mt-2 text-xs text-muted">{ADVICE_NOTE}</p>}
         <section className="print-break mt-8 grid gap-8 md:grid-cols-2">
           <div>
             <h3 className="text-[19px]">Field verification required</h3>

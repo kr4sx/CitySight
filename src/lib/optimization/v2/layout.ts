@@ -1,3 +1,4 @@
+import { installationSchedule } from "./installation";
 import { diagnoseCoverage } from "./diagnostics";
 import type { Context } from "./context";
 import type {
@@ -81,11 +82,12 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
   ) => issues.push({ code, binIds, message, severity });
   const policy = c.scenario.policy,
     supported = c.routes.network.status !== "unsupported";
-  const baseline = score(
+  const existingScore = score(
     c,
     c.g.existing,
     supported && c.g.existing.length > 0,
-  ).metrics;
+  );
+  const baseline = existingScore.metrics;
   const { metrics, details, members, counts } = score(c, layout, supported);
   metrics.improvementPP =
     metrics.coveragePct !== null && baseline.coveragePct !== null
@@ -207,6 +209,7 @@ export function evaluate(c: Context, layout: LayoutBin[]): LayoutEvaluation {
       utilizationPct: budget ? (100 * total) / budget : null,
     },
   };
+  if (c.scenario.installationPriorities) evaluation.installation = installationSchedule(c, evaluation, members, existingScore.members);
   if (c.scenario.coverageDiagnostics) evaluation.coverageDiagnostics = diagnoseCoverage(c, evaluation);
   return evaluation;
 }

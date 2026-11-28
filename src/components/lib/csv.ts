@@ -1,3 +1,5 @@
+import { BIN_TYPES } from "@/lib/optimization/v2/bin-advice";
+import type { InstallationStep } from "@/lib/optimization/v2/installation";
 import type { SourceEvidence } from "../sources/provenance";
 /**
  * UTF-8 CSV with BOM and CRLF line endings. The legacy header is retained for compatibility;
@@ -35,6 +37,7 @@ export function legacyCsv(recs: CsvRecommendation[], coverageRadiusM: number, so
   ]);
 }
 export interface CsvLayoutBin {
+  installation?: InstallationStep;
   rank: number | null;
   id: string;
   lat: number;
@@ -48,8 +51,8 @@ export interface CsvLayoutBin {
 }
 export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string, sources?: SourceEvidence[], target?: { requestedPct: number; achievedPct: number | null; lowerBoundNewBins: number | null; upperBoundPct?: number | null; certificate?: string | null; minimumNewBinsForAttainedCoverage?: number | null; status: string; installationTHB?: number; relocationTHB?: number; totalTHB: number }): string {
   return toCsv([
-    [...V2_HEADER, ...(sources ? ["source_provenance_json"] : []), ...(target ? ["coverage_target_json"] : [])],
-    ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; "), ...(sources ? [JSON.stringify(sources)] : []), ...(target ? [JSON.stringify(target)] : [])]),
+    [...V2_HEADER, ...(sources ? ["source_provenance_json"] : []), ...(target ? ["coverage_target_json"] : []), "installation_priority", "indicative_bin_type", "marginal_pp", "cumulative_pct", "pp_per_1000_thb", "coordinated", "site_evidence_json"],
+    ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; "), ...(sources ? [JSON.stringify(sources)] : []), ...(target ? [JSON.stringify(target)] : []), b.installation?.rank, b.installation && BIN_TYPES[b.installation.advice.type], b.installation?.marginalPP, b.installation?.cumulativePct, b.installation?.efficiency, b.installation?.coordinated, b.installation && JSON.stringify(b.installation.advice)]),
   ]);
 }
 export function downloadText(filename: string, text: string, type = "text/csv;charset=utf-8") {

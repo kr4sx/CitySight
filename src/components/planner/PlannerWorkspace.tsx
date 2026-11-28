@@ -20,6 +20,7 @@ import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseG
 import { MAX_ADJUSTMENTS, walkingEligible, type CompactNetwork, type PlannerBin, type PlannerResult } from "./api-v2";
 import { usePlanner } from "./usePlanner";
 import { isModified, wireRecommended, resultStatus, type EditBin, type PlannerAction, type PlannerState } from "./state";
+import { InstallationPriorities, SiteDetails } from "./InstallationPriorities";
 import { PlannerOverlay, canDrag, dabAt } from "./PlannerOverlay";
 import { PlanningPanel } from "./PlanningPanel";
 import { BRUSH_RANGE, DEFAULT_BRUSH, dabPeak, type BrushSettings, type BrushTool } from "./brush";
@@ -204,9 +205,11 @@ function BinInspector({ bin, edit, state, dispatch, onClose, map, candidates, on
 /* ---------------------------------------------------------------------- save */
 function buildSnapshot(name: string, data: UrbanDataset, state: PlannerState, result: PlannerResult, fixture: boolean, validity: ReturnType<typeof recommendationValidity>): SavedV2 {
   const e = result.evaluation, s = state.settings;
+  const byId = new Map(e.installation?.steps.map(step => [step.id,step]));
   const rows: ReportRow[] = result.bins
     .filter((b) => b.action !== "retain")
-    .map((b, i) => ({ rank: b.rank ?? i + 1, id: b.id, lon: b.lon, lat: b.lat, action: b.action, costTHB: b.costTHB, marginalDemandCovered: null, coveredDemand: b.coveredDemand ?? null, exclusiveDemand: b.uniqueDemandCovered, siteStatus: "requires_field_verification", reasons: b.reasons, originalLon: b.originalLon, originalLat: b.originalLat }));
+    .map((b): ReportRow => ({ installation: byId.get(b.id), rank: b.rank, id: b.id, lon: b.lon, lat: b.lat, action: b.action, costTHB: b.costTHB, marginalDemandCovered: byId.has(b.id) ? byId.get(b.id)!.marginalPP * result.surface.scenarioTotal / 100 : null, coveredDemand: b.coveredDemand ?? null, exclusiveDemand: b.uniqueDemandCovered, siteStatus: "requires_field_verification", reasons: b.reasons, originalLon: b.originalLon, originalLat: b.originalLat }))
+    .sort((a,b) => (a.rank ?? Infinity) - (b.rank ?? Infinity));
   const counts = { retain: 0, install: 0, relocate: 0 };
   for (const b of e.layout) counts[b.action]++;
   const warnings = [...result.warnings, ...validity.reasons.map((r) => "Not a valid recommendation: " + r), ...e.issues.map((i) => `${i.severity}: ${i.message}`)];
@@ -336,6 +339,8 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
     return () => window.removeEventListener("keydown", onKey);
   }, [tool, dispatch]);
 
+  const schedule = exactBasis?.evaluation.installation;
+  const selectedStep = schedule?.steps.find(step => step.id === state.selectedId);
   const selectedEdit = state.selectedId ? state.layout.find((b) => b.id === state.selectedId) ?? null : null;
   const selectedView = selectedEdit && result?.bins.find((b) => b.id === selectedEdit.id) ? result.bins.find((b) => b.id === selectedEdit.id)! : null;
   const inspecting = !!selectedEdit && !draggingId;
@@ -363,7 +368,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
     setSaveName(`${MODE_LABEL[s.mode]} · ${s.objective === "target" ? `${s.targetCoveragePct ?? 80}% target` : formatTHB(s.budgetTHB)} · ${s.coverageRadiusM} m ${walking ? "walking" : "straight-line"}${isModified(state) ? " · edited" : ""}`);
     setSaveOpen(true);
   };
-  const canSave = !!result && resultStatus(state) === "current";
+  const canSave = !!exactBasis;
 
   return (
     <div className="cs-planner-page">
@@ -537,6 +542,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 walking={walking}
                 adjustments={s.demand.adjustments}
                 showAdjustments={showAdjustments}
+                priorities={schedule?.steps}
                 selectedId={state.selectedId}
                 tool={tool}
                 brush={brush}
@@ -554,6 +560,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
           </div>
           {inspecting && selectedEdit && (
             <div className="border-b border-line bg-surface p-4">
+              {selectedStep && <SiteDetails step={selectedStep}/>}
               <BinInspector bin={selectedView} edit={selectedEdit} state={state} dispatch={dispatch} onClose={() => dispatch({ type: "select", id: null })} map={map} candidates={result?.candidates ?? []} onRemove={() => dispatch({ type: "removeBin", id: selectedEdit.id })} editingHeld={editingHeld} />
             </div>
           )}
@@ -566,6 +573,14 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
 
     </div>
       {inspectorOpen && <CoverageInspection cells={cells} exact={inspection?.exact} error={inspection?.error} show={classes} setShow={setClasses} selected={selectedCell} onSelect={setCellId} walking={walking}/>}
+      <InstallationPriorities evaluation={exactBasis?.evaluation} selected={state.selectedId} ideal={state.settings.mode === "ideal"}
+        budget={state.settings.objective === "target" ? state.settings.targetBudgetTHB ?? null : state.settings.budgetTHB}
+        onSelect={id => {
+          const bin = state.layout.find(b => b.id === id);
+          if (!bin) return;
+          setTool("select"); dispatch({ type: "select", id });
+          map?.easeTo({center:[bin.lon,bin.lat], duration:350});
+        }}/>
       {/* selectable layout list */}
       <section className="border-t border-line bg-surface px-4 py-4 sm:px-6" aria-labelledby="layout-list">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -39,6 +39,7 @@ export type LayoutPolicy =
 
 export interface PlanningScenario {
   targetCoveragePct?: number;
+  installationPriorities?: boolean;
   coverageDiagnostics?: boolean;
   surface?: SurfaceOptions;
   distance: DistanceOptions;
@@ -151,6 +152,7 @@ export interface CoverageDiagnostics {
   causes: Partial<Record<CoverageGapReason, number>>;
 }
 export interface LayoutEvaluation {
+  installation?: import("./installation").InstallationSchedule;
   coverageDiagnostics?: CoverageDiagnostics;
   highDemandThreshold: number | null;
   layout: EvaluatedBin[];

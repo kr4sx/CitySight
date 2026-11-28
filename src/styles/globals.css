@@ -74,13 +74,13 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1,
-  h2,
-  h3 {
+  h1, .cs-report-title {
     font-family: var(--font-serif);
     font-weight: 500;
     letter-spacing: -0.01em;
   }
+  h2, h3, h4, button, input, select, textarea, table, svg text { font-family: var(--font-sans); }
+  body { font-variant-numeric: tabular-nums; }
   :focus-visible {
     outline: 2px solid var(--color-forest);
     outline-offset: 2px;
@@ -1162,3 +1162,23 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   }
   .cs-bin-picker ol button { min-height: 40px; }
 }
+
+.maplibregl-popup, .maplibregl-ctrl { font-family: var(--font-sans); }
+.maplibregl-marker.cs-marker[data-priority]:not([data-priority=""]) {
+  min-width: 22px; min-height: 22px; font-size: 11px; color: white; background: #134b3c; border-color: white;
+}
+.cs-priority-list { border-top: 1px solid var(--color-line); }
+.cs-priority-list > li { display:grid; grid-template-columns:minmax(220px,1fr) minmax(300px,1fr); gap:6px 18px; padding:14px 8px; border-bottom:1px solid var(--color-line); }
+.cs-priority-list > li[data-selected=true] { background:var(--color-surface-alt); box-shadow:inset 3px 0 var(--color-forest); }
+.cs-priority-pick { display:flex; text-align:left; align-items:center; gap:12px; font-size:14px; }
+.cs-priority-pick small { display:block; font-size:12px; color:var(--color-muted); }
+.cs-priority-number { display:grid; place-items:center; min-width:30px; height:30px; border:1px solid var(--color-line-strong); border-radius:50%; font-weight:600; }
+[data-phase=true] > .cs-priority-pick .cs-priority-number { color:white; background:#164e3e; }
+.cs-step-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.cs-step-metrics dt { color:var(--color-muted); font-size:11px; }
+.cs-step-metrics dd { font-weight:600; font-size:13px; }
+.cs-step-reason, .cs-site-detail { grid-column:1 / -1; font-size:12px; color:var(--color-muted); }
+.cs-site-detail { padding:12px; background:var(--color-ivory); border-radius:8px; display:grid; gap:4px; }
+.cs-phase { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; font-size:13px; padding:10px 0; }
+.cs-phase select { border:1px solid var(--color-line-strong); border-radius:5px; padding:3px 6px; background:var(--color-surface); }
+@media(max-width:760px) { .cs-priority-list > li { grid-template-columns:minmax(0,1fr); } }

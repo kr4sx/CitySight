@@ -156,12 +156,12 @@ export function joinCells(surface: DemandSurface, evaluation: LayoutEvaluation |
   });
 }
 export function toViewBins(evaluation: LayoutEvaluation, generated: boolean, manualIds: Set<string>, fixedIds: Set<string>, radiusM: number, walking: boolean): PlannerBin[] {
-  let order = 0;
+  const ranks = new Map(evaluation.installation?.steps.map(step => [step.id,step.rank]));
   return evaluation.layout.map((b) => {
     const issues = evaluation.issues.filter((i) => i.binIds.includes(b.id));
     const error = issues.find((i) => i.severity === "error" && ISSUE_TO_REASON[i.code]);
     const moved = b.action === "relocate" && b.originalCoordinate ? haversineM(b.originalCoordinate, b.coordinate) : b.existingBinId ? 0 : null;
-    const ranked = generated && b.action !== "retain" ? ++order : null;
+    const ranked = ranks.get(b.id) ?? null;
     const reasons = [
       `Covers ${b.coveredDemand.toFixed(3)} demand-index units within ${radiusM} m (${walking ? "walking" : "straight-line"}).`,
       `${b.exclusiveDemand.toFixed(3)} units would be lost if only this site were removed.`,
@@ -233,7 +233,7 @@ function request(inp: PlannerInputs) {
   if (walking && !walkingEligible(inp.dataset, inp.network)) throw new ApiFailure("Walking distance requires the verified pedestrian network for this study area.", 0);
   const datasetRef = snapshotReference(inp.dataset, walking);
   const spatial = datasetRef ? { datasetRef } : wireDataset(inp.dataset, inp.network, walking);
-  return { ...spatial, scenario: toScenario(inp.settings, observedIds(inp.dataset)) };
+  return { ...spatial, scenario: { ...toScenario(inp.settings, observedIds(inp.dataset)), installationPriorities: true } };
 }
 
 /** Demand surface for display (memoised by dataset + full surface options). */

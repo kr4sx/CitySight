@@ -31,6 +31,7 @@ export const datasetVersion = (d: Pick<UrbanDataset, "mode" | "generatedAt">) =>
 
 /** One recommended or evaluated site, in a shape shared by V1 and V2 reports. */
 export interface ReportRow {
+  installation?: import("@/lib/optimization/v2/installation").InstallationStep;
   rank: number | null;
   id: string;
   lon: number;

@@ -192,6 +192,7 @@ const policy = z.discriminatedUnion("mode", [
 const scenario = z.strictObject({
   targetCoveragePct: num.min(0).max(100).optional(),
   coverageDiagnostics: z.boolean().optional(),
+  installationPriorities: z.boolean().optional(),
   surface: surface.optional(),
   distance: z.discriminatedUnion("mode", [
     z.strictObject({ mode: z.literal("straight_line") }),

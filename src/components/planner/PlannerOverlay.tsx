@@ -34,6 +34,7 @@ export interface OverlayProps {
   walking: boolean;
   adjustments: DemandAdjustment[];
   showAdjustments: boolean;
+  priorities?: import("@/lib/optimization/v2/installation").InstallationStep[];
   selectedId: string | null;
   tool: BrushTool;
   brush: BrushSettings;
@@ -174,10 +175,10 @@ export function PlannerOverlay(p: OverlayProps) {
     const current = markers.current;
     const viewById = new Map(p.bins.map((b) => [b.id, b]));
     const seen = new Set<string>();
-    let newIndex = 0;
+    const ranks = new Map(p.priorities?.map(step => [step.id, step.rank]));
     for (const b of p.layout) {
       const isNew = b.kind === "new";
-      if (isNew) newIndex++;
+      const rank = ranks.get(b.id);
       if (isNew ? p.showProposed === false : p.showExisting === false) continue;
       seen.add(b.id);
       const view = viewById.get(b.id);
@@ -252,12 +253,13 @@ export function PlannerOverlay(p: OverlayProps) {
       el.dataset.invalid = String(!!view && !view.valid);
       el.dataset.selected = String(p.selectedId === b.id);
       el.dataset.binId = b.id;
-      const text = isNew ? String(newIndex) : "";
+      el.dataset.priority = rank ? String(rank) : "";
+      const text = rank ? String(rank) : "";
       if (el.textContent !== text) el.textContent = text;
       const status = view ? (view.status === "kept" ? "kept" : view.status === "relocated" ? "relocated" : "new") : "pending evaluation";
-      el.setAttribute("aria-label", `${isNew ? `New site ${newIndex}` : `Mapped basket ${b.existingBinId ?? b.id}`} (${status}${view && !view.valid ? ", invalid" : ""})${draggable ? ", draggable" : ""}. Press Enter to inspect.`);
+      el.setAttribute("aria-label", `${rank ? `Priority ${rank} · ` : ""}${isNew ? "New site" : `Mapped basket ${b.existingBinId ?? b.id}`} (${status}${view && !view.valid ? ", invalid" : ""})${draggable ? ", draggable" : ""}. Press Enter to inspect.`);
       el.setAttribute("aria-pressed", String(p.selectedId === b.id));
-      el.title = isNew ? `New site ${newIndex}` : `Mapped basket · ${b.existingBinId ?? b.id}`;
+      el.title = (rank ? `Priority ${rank} · ` : "") + (isNew ? "New site" : `Mapped basket · ${b.existingBinId ?? b.id}`);
     }
     for (const [id, entry] of current)
       if (!seen.has(id)) {
