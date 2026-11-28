@@ -1,3 +1,6 @@
+/** Maximum lifetime of one multi-step conversation turn, including user approval and external acquisition. */
+export const MAX_TURN_MS = 10 * 60_000;
+
 /** Browser and route communicate one validated dashboard action at a time. */
 export type AssistantEvent =
   | { type: "progress"; message: string }

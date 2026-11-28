@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { AssistantMessage } from "./protocol";
 
-export const MAX_TURN_MS = 10 * 60_000;
+export { MAX_TURN_MS } from "./protocol";
 export const MAX_MODEL_CALLS = 8;
 export const MAX_ACTIONS = 7;
 export const MAX_INPUT_TOKENS = 32768;
