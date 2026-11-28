@@ -5,7 +5,7 @@ const thb = new Intl.NumberFormat("en-TH", { style: "currency", currency: "THB",
 const thbExact = new Intl.NumberFormat("en-TH", { style: "currency", currency: "THB", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const int = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 
-export function formatTHB(v: number | null | undefined, exact = false): string {
+export function formatTHB(v: number | null | undefined, exact = true): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return UNAVAILABLE;
   return (exact ? thbExact : thb).format(v).replace("THB", "฿").replace(/\s/g, "");
 }
@@ -16,8 +16,8 @@ export function formatPct(v: number | null | undefined, digits = 1): string {
 /** Percentage points, always signed. */
 export function formatPP(v: number | null | undefined, digits = 1): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return UNAVAILABLE;
-  const s = v.toFixed(digits);
-  return `${v > 0 ? "+" : v < 0 ? "" : "±"}${s === "-0.0" ? "0.0" : s} pp`;
+  const rounded = Number(v.toFixed(digits));
+  return `${rounded > 0 ? "+" : rounded < 0 ? "" : "±"}${rounded.toFixed(digits)} pp`;
 }
 export function formatMetres(v: number | null | undefined): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return UNAVAILABLE;

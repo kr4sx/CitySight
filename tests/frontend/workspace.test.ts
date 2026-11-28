@@ -59,3 +59,12 @@ test("a full storage quota keeps the edit pending and retries it successfully", 
     if (originalLocal) Object.defineProperty(globalThis,"localStorage",originalLocal); else Reflect.deleteProperty(globalThis,"localStorage");
   }
 });
+
+test("historical genuine reports without priorities still restore; malformed saved advice is rejected",()=>{
+  const row={id:"site",lat:13.74,lon:100.53,originalLat:null,originalLon:null,action:"install",reasons:[]};
+  const report={kind:"v2",id:"old",name:"Earlier",savedAt:dataset.generatedAt,dataset:{...dataset,mode:"real",fixture:false},
+    report:{rows:[row],metrics:{}},warnings:[],settings:{},modelVersion:"v2",coverageRadiusM:150,planningMode:"expansion",distanceMode:"walking",
+    demand:{method:"gaussian",bandwidthM:75,weights:null,adjustments:0}};
+  assert.equal(validScenario(report),true);
+  assert.equal(validScenario({...report,report:{...report.report,rows:[{...row,installation:{rank:1,advice:null}}]}}),false);
+});

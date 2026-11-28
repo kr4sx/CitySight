@@ -4,6 +4,7 @@ import { useAreaPreference } from "../state/preferences";
 import { useMemo } from "react";
 import { AlertTriangle, FileText, Trash2 } from "lucide-react";
 import { useAppState } from "../state/AppState";
+import { BIN_TYPES } from "@/lib/optimization/v2/bin-advice";
 import { comparabilityIssues, costPerPP, DISTANCE_LABEL, PLANNING_MODE_LABEL, type SavedScenario } from "../state/scenarios";
 import { Button, ScrollableTable, Notice, PageHeader, Segmented } from "../ui";
 import { formatDateTime, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
@@ -71,6 +72,7 @@ export function ScenariosPage() {
                 {m.feasible === false && <Badge tone="warn">Infeasible</Badge>}
                 {[{label:"Baseline",value:m.baselineCoveragePct},{label:"Proposed",value:m.proposedCoveragePct}].map(row =>
                   <div className="cs-comparison-bar" key={row.label}><span>{row.label}</span><i>{row.value != null && <b style={{ width: `${row.value}%` }} />}</i><strong>{formatPct(row.value)}</strong></div>)}
+                {s.report.rows[0]?.installation && <p>First priority · {BIN_TYPES[s.report.rows[0].installation.advice.type]}</p>}
                 <div className="cs-scenario-cost"><strong>{formatTHB(m.totalCostTHB, true)}</strong> of {formatTHB(m.budgetTHB, true)} · {m.newInstallations} new · {m.relocations} moved</div>
               </article>;
             })}

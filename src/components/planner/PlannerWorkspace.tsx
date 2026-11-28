@@ -273,6 +273,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const networkAvailable = walkingEligible(data, network);
   const { state, dispatch, generate, retry, observed } = usePlanner(data, network);
   const [map, setMap] = useState<MLMap | null>(null);
+  const [phase, setPhase] = useState<number | null>(null);
   const [tool, setTool] = useState<BrushTool>("select");
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
   const theme = useTheme();
@@ -356,7 +357,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
     >
       <ul className="mt-2 space-y-1 border-t border-line pt-2 text-[11px]">
         <li className="flex items-center gap-2"><span className="cs-marker !h-3.5 !w-3.5 !border" data-kind="existing" style={{ display: "inline-block" }} /> Mapped basket</li>
-        <li className="flex items-center gap-2"><span className="cs-marker !h-3.5 !w-3.5 !border" data-kind="new" style={{ display: "inline-block" }} /> New site (requires field verification)</li>
+        <li className="flex items-center gap-2"><span className="cs-marker !h-3.5 !w-3.5 !border" data-kind="new" style={{ display: "inline-block" }} /> Proposed site · a number gives its installation priority</li>
         {s.mode === "ideal" && <li className="flex items-center gap-2"><span className="cs-ghost inline-block" /> Observed basket (comparison)</li>}
         {showCoverage && !inspectorOpen && <li className="flex items-center gap-2"><span className="inline-block h-2.5 w-3.5 rounded-sm bg-forest/20 ring-1 ring-forest/40" /> {walking ? "Covered cells (walking)" : `${s.coverageRadiusM} m catchment (display)`}</li>}
       </ul>
@@ -422,6 +423,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
         </aside>
 
         <section className="cs-planning-surface min-w-0">
+          {!!schedule?.steps.length && <div className="border-b border-line bg-surface px-4 py-1.5 text-xs"><a className="font-semibold text-forest underline" href="#installation-priorities">Installation priorities ({schedule.steps.length}) ↓</a></div>}
           <MetricsStrip inspectionOpen={inspectorOpen} toggleInspection={()=>setInspectorOpen(v=>!v)} state={state} result={result} onRetry={retry} validity={validity} />
           {/* toolbar — outside the map so it never intercepts map gestures */}
           <div className="cs-map-tools flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
@@ -543,6 +545,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 adjustments={s.demand.adjustments}
                 showAdjustments={showAdjustments}
                 priorities={schedule?.steps}
+                phase={schedule?.steps.some(step=>step.coordinated) ? null : phase}
                 selectedId={state.selectedId}
                 tool={tool}
                 brush={brush}
@@ -573,11 +576,12 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
 
     </div>
       {inspectorOpen && <CoverageInspection cells={cells} exact={inspection?.exact} error={inspection?.error} show={classes} setShow={setClasses} selected={selectedCell} onSelect={setCellId} walking={walking}/>}
-      <InstallationPriorities evaluation={exactBasis?.evaluation} selected={state.selectedId} ideal={state.settings.mode === "ideal"}
+      <InstallationPriorities phase={phase} setPhase={setPhase} evaluation={exactBasis?.evaluation} selected={state.selectedId} ideal={state.settings.mode === "ideal"}
         budget={state.settings.objective === "target" ? state.settings.targetBudgetTHB ?? null : state.settings.budgetTHB}
         onSelect={id => {
           const bin = state.layout.find(b => b.id === id);
           if (!bin) return;
+          if (bin.kind === "new") setShowProposed(true); else setShowExisting(true);
           setTool("select"); dispatch({ type: "select", id });
           map?.easeTo({center:[bin.lon,bin.lat], duration:350});
         }}/>
@@ -598,11 +602,11 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 </tr>
               </thead>
               <tbody>
-                {layoutRows.map((b, i) => (
+                {layoutRows.map((b) => (
                   <tr key={b.id} className={`border-b border-line last:border-0 ${state.selectedId === b.id ? "bg-sage/40" : ""}`}>
                     <td className="py-1.5 pr-3">
                       <button type="button" className="font-medium text-forest underline-offset-2 hover:underline" onClick={() => { dispatch({ type: "select", id: b.id }); map?.easeTo({ center: [b.lon, b.lat], duration: 400 }); }}>
-                        {b.kind === "existing" ? `Basket ${observed.findIndex((o) => o.existingBinId === b.existingBinId) + 1}` : `New ${layoutRows.slice(0, i + 1).filter((x) => x.kind === "new").length}`}{b.manual ? " · manual" : ""}
+                        {b.kind === "existing" ? `Basket ${observed.findIndex((o) => o.existingBinId === b.existingBinId) + 1}` : exactBasis && b.rank ? `Priority ${b.rank} · New site` : `New site · ${b.id}`}{b.manual ? " · manual" : ""}
                       </button>
                     </td>
                     <td className="pr-3">{b.status === "kept" ? "Kept" : b.status === "relocated" ? `Relocated ${b.movedM !== null ? Math.round(b.movedM) + " m" : ""}` : "New"}</td>
@@ -637,7 +641,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
       }}>Save</Button></>}>
         <label className="field-label mb-1 block" htmlFor="scenario-name">Name</label>
         <input id="scenario-name" value={saveName} onChange={(e) => setSaveName(e.target.value)} className="h-9 w-full rounded-lg border border-line-strong px-2.5 text-sm outline-none focus:border-forest" />
-        <p className="mt-2 text-[12px] text-muted">Saves the evaluated layout, settings, recommendation, metrics and source dates for this browser tab. Saved results are not recalculated later.</p>
+        <p className="mt-2 text-[12px] text-muted">Saves this evaluated layout, its installation priorities, settings and source dates on this device. The report preserves this result.</p>
         {!validity.valid && <p className="mt-2 text-[12px] text-warning-ink">This layout will be saved as exploratory: {validity.reasons.join(" ")}</p>}
       </Dialog>
     </div>

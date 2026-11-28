@@ -79,7 +79,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
   const tone = display.appearance === "light" ? "light" : "dark";
   const appearance: Appearance = display.appearance;
 
-  const unavailable = new Set(data.sources.filter((s) => s.status === "unavailable").map((s) => s.id));
+  const available = new Set(data.sources.filter((s) => s.status !== "unavailable").map((s) => s.id));
   const provenance = useMemo(() => describeSources(data), [data]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -118,7 +118,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
             <ProvenanceTag kind={g.group} />
           </div>
           {g.items.map((it) => {
-            const off = unavailable.has(it.source);
+            const off = !available.has(it.source);
             return (
               <Toggle
                 key={it.kind}

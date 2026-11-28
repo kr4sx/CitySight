@@ -30,8 +30,19 @@ const stamp = z.object({
   fixture: z.boolean(), warnings: strings,
   sources: z.array(z.object({ id: z.string(), name: z.string(), attribution: z.string(), status: z.string(), recordCount: z.number(), fetchedAt: z.string().nullable() })),
 });
+const count = z.number().int().nonnegative();
+const savedStep = z.object({
+  id:z.string(), rank:count.min(1), costTHB:money, spentTHB:money,
+  gainedPP:z.number(), lostPP:z.number(), marginalPP:z.number(), cumulativePct:z.number(),
+  efficiency:numberOrNull, coordinated:z.boolean(), coordinationReason:z.string().nullable().optional(),
+  advice:z.object({
+    type:z.enum(["standard","capacity","dual","food","enclosed"]), reason:z.string(), highDemand:z.boolean(),
+    evidence:z.enum(["Multiple supporting indicators","Limited supporting indicators","Insufficient specialised evidence"]),
+    counts:z.object({food:count,retail:count,market:count,transit:count,bin:count,complaint:count,overflow:count}), unavailableSources:strings,
+  }),
+});
 const report = z.object({
-  rows: z.array(z.object({ id: z.string(), reasons: strings, lat: z.number(), lon: z.number(), originalLat: numberOrNull, originalLon: numberOrNull, action: z.enum(["install","retain","relocate"]) })),
+  rows: z.array(z.object({ installation:savedStep.optional(), id: z.string(), reasons: strings, lat: z.number(), lon: z.number(), originalLat: numberOrNull, originalLon: numberOrNull, action: z.enum(["install","retain","relocate"]) })),
   metrics: z.record(z.string(), z.union([z.number(),z.boolean(),z.null()])),
 });
 const scenario = z.object({ kind: z.enum(["v1","v2"]), id: z.string(), name: z.string(), savedAt: z.string(),

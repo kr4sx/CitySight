@@ -155,7 +155,7 @@ export function joinCells(surface: DemandSurface, evaluation: LayoutEvaluation |
     };
   });
 }
-export function toViewBins(evaluation: LayoutEvaluation, generated: boolean, manualIds: Set<string>, fixedIds: Set<string>, radiusM: number, walking: boolean): PlannerBin[] {
+export function toViewBins(evaluation: LayoutEvaluation, manualIds: Set<string>, fixedIds: Set<string>, radiusM: number, walking: boolean): PlannerBin[] {
   const ranks = new Map(evaluation.installation?.steps.map(step => [step.id,step.rank]));
   return evaluation.layout.map((b) => {
     const issues = evaluation.issues.filter((i) => i.binIds.includes(b.id));
@@ -277,7 +277,7 @@ function assemble(
     network,
     candidates: cands,
     cells: joinCells(surface, evaluation),
-    bins: toViewBins(evaluation, operation === "generate", manualIds, new Set(s.fixedBinIds), s.coverageRadiusM, s.distanceMode === "network"),
+    bins: toViewBins(evaluation, manualIds, new Set(s.fixedBinIds), s.coverageRadiusM, s.distanceMode === "network"),
     plan,
     warnings,
     datasetMode,

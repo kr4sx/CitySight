@@ -34,6 +34,7 @@ export interface OverlayProps {
   walking: boolean;
   adjustments: DemandAdjustment[];
   showAdjustments: boolean;
+  phase?: number | null;
   priorities?: import("@/lib/optimization/v2/installation").InstallationStep[];
   selectedId: string | null;
   tool: BrushTool;
@@ -253,6 +254,8 @@ export function PlannerOverlay(p: OverlayProps) {
       el.dataset.invalid = String(!!view && !view.valid);
       el.dataset.selected = String(p.selectedId === b.id);
       el.dataset.binId = b.id;
+      el.dataset.priorityLarge = String((rank ?? 0) >= 100);
+      el.dataset.later = String(!!rank && p.phase != null && rank > p.phase);
       el.dataset.priority = rank ? String(rank) : "";
       const text = rank ? String(rank) : "";
       if (el.textContent !== text) el.textContent = text;

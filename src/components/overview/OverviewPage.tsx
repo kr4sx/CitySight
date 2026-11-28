@@ -67,8 +67,8 @@ function Overview({ data }: { data: UrbanDataset }) {
   const osm = data.sources.find((s) => s.id === "osm");
   const unavailable = data.sources.filter((s) => s.status === "unavailable");
 
-  const osmMissing = osm?.status === "unavailable";
-  const complaintMissing = traffy?.status === "unavailable";
+  const osmMissing = !osm || osm.status === "unavailable";
+  const complaintMissing = !traffy || traffy.status === "unavailable";
   const coverage = osmMissing ? null : m?.baselineCoveragePct;
   const uncoveredShare = coverage == null ? null : 100 - coverage;
   const kpis = [

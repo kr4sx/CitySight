@@ -96,3 +96,9 @@ test("vendored MapLibre worker is byte-identical to the installed package", () =
   const vendored = readFileSync(`public/vendor/maplibre-gl-worker-${pkg.version}.mjs`);
   assert.ok(vendored.equals(readFileSync("node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs")));
 });
+
+test("CSV preserves numeric coordinates and renders externally supplied formula-like labels as text",()=>{
+  assert.equal(csvField("=site"), "'=site");
+  assert.equal(csvField("-0.125"), "-0.125");
+  assert.equal(csvField(-3.5), "-3.5");
+});

@@ -79,7 +79,7 @@
     font-weight: 500;
     letter-spacing: -0.01em;
   }
-  h2, h3, h4, button, input, select, textarea, table, svg text { font-family: var(--font-sans); }
+  h2, h3, h4, button, input, select, textarea, table, code, kbd, samp, pre, svg text { font-family: var(--font-sans); }
   body { font-variant-numeric: tabular-nums; }
   :focus-visible {
     outline: 2px solid var(--color-forest);
@@ -1165,11 +1165,11 @@ select option { background: var(--color-surface); color: var(--color-ink); }
 
 .maplibregl-popup, .maplibregl-ctrl { font-family: var(--font-sans); }
 .maplibregl-marker.cs-marker[data-priority]:not([data-priority=""]) {
-  min-width: 22px; min-height: 22px; font-size: 11px; color: white; background: #134b3c; border-color: white;
+  min-width: 18px; min-height: 18px; font-size: 10px; color: var(--color-marker-ink); background: var(--color-demand); border-color: var(--color-surface);
 }
 .cs-priority-list { border-top: 1px solid var(--color-line); }
 .cs-priority-list > li { display:grid; grid-template-columns:minmax(220px,1fr) minmax(300px,1fr); gap:6px 18px; padding:14px 8px; border-bottom:1px solid var(--color-line); }
-.cs-priority-list > li[data-selected=true] { background:var(--color-surface-alt); box-shadow:inset 3px 0 var(--color-forest); }
+.cs-priority-list > li[data-selected=true] { background:var(--color-ivory); box-shadow:inset 3px 0 var(--color-forest); }
 .cs-priority-pick { display:flex; text-align:left; align-items:center; gap:12px; font-size:14px; }
 .cs-priority-pick small { display:block; font-size:12px; color:var(--color-muted); }
 .cs-priority-number { display:grid; place-items:center; min-width:30px; height:30px; border:1px solid var(--color-line-strong); border-radius:50%; font-weight:600; }
@@ -1182,3 +1182,8 @@ select option { background: var(--color-surface); color: var(--color-ink); }
 .cs-phase { display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; font-size:13px; padding:10px 0; }
 .cs-phase select { border:1px solid var(--color-line-strong); border-radius:5px; padding:3px 6px; background:var(--color-surface); }
 @media(max-width:760px) { .cs-priority-list > li { grid-template-columns:minmax(0,1fr); } }
+
+.maplibregl-marker.cs-marker[data-priority-large=true] { min-width:23px; min-height:23px; }
+.maplibregl-marker.cs-marker[data-later=true]:not([data-selected=true]) { background:var(--color-surface); color:var(--color-ink); border-color:var(--color-line-strong); }
+
+#installation-priorities { scroll-margin-top: 76px; }

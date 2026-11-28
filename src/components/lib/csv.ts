@@ -11,7 +11,9 @@ export const V2_HEADER = ["rank", "id", "latitude", "longitude", "action", "cost
 
 export function csvField(v: unknown): string {
   if (v === null || v === undefined) return "";
-  const s = typeof v === "number" ? (Number.isFinite(v) ? String(v) : "") : String(v);
+  let s = typeof v === "number" ? (Number.isFinite(v) ? String(v) : "") : String(v);
+  // Quote text as spreadsheet text if a provider or saved site supplies a formula prefix.
+  if (typeof v === "string" && /^[\s\uFEFF]*[=+@-]/.test(s) && !/^-?\d+(?:\.\d+)?$/.test(s)) s = "'" + s;
   return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 export function toCsv(rows: unknown[][]): string {
