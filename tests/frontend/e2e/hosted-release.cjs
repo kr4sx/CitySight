@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
+const { tourStoredAreas } = require("./tour-stored-areas.cjs");
 
 const origin = new URL(process.env.CITY_CHECK_ORIGIN).origin;
 const pilot = [100.527,13.738,100.542,13.751];
@@ -185,7 +186,14 @@ async function release() {
     assert.equal(await page.getByRole("radio",{name:"Reach a target"}).getAttribute("aria-checked"),"true");
     addCheck("Mobile layout, confirmed area switch, area persisted through reload, independent planner settings and pilot reset");
     assert.deepEqual(errors,[]);assert.ok(received.length);await ctx.close();
-    await fs.writeFile(path.join(output,"acceptance.json"),JSON.stringify({origin,checks,dataCounts},null,2));
+    const tourContext = await prepareContext(browser);
+    const tourPage = await tourContext.newPage();
+    watch(tourPage);
+    const storedAreas = await tourStoredAreas(tourPage,origin);
+    await tourContext.close();
+    assert.deepEqual(errors,[]);
+    addCheck("Six complete Bangkok acquisitions and one drawn subarea matched stored evidence");
+    await fs.writeFile(path.join(output,"acceptance.json"),JSON.stringify({origin,checks,dataCounts,storedAreas},null,2));
   }finally{await browser.close();}
 }
 release().catch(error=>{console.error(String(error.message).replaceAll(process.env.CITY_CHECK_ACCESS || "[no-test-credential]","[redacted]"));process.exitCode=1;});
