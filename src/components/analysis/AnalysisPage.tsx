@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useDashboardTools } from "../assistant/useDashboardTools";
+import { dashboardSchemas } from "@/lib/assistant/dashboard-tools";
+import { MapCamera } from "../assistant/MapCamera";
 import { useTheme } from "../shell/ThemeToggle";
 import { useAreaPreference } from "../state/preferences";
 import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
@@ -104,6 +107,35 @@ function Analysis({ data }: { data: UrbanDataset }) {
     return vc ? { id: vc.id, demand: vc.score, factors: vc.factors, covered: vc.coveredBefore } : null;
   }, [selected, surface.surface, v1]);
 
+  useDashboardTools({
+    map_inspect: () => ({area:data.areaLabel,counts,visibility:vis,display,surface:surface.status,selected:feature ?? cell}),
+    map_display(input) {
+      const {layer,visible,...changes} = dashboardSchemas.map_display.parse(input);
+      if ((layer === null) !== (visible === null)) throw new Error("Specify both a layer and its visibility.");
+      if (layer && visible !== null) {
+        const source = layer === "complaint" ? "traffy" : "osm";
+        if (layer !== "coverage" && !available.has(source)) throw new Error("The selected layer's source is unavailable.");
+        setVis({...vis,[layer]:visible});
+      }
+      const next = {...display,...Object.fromEntries(Object.entries(changes).filter(([,value]) => value !== null))};
+      setDisplay(next);
+      return {display:next,visibility:layer ? {...vis,[layer]:visible} : vis};
+    },
+    map_find(input) {
+      const {kind,skip,limit}=dashboardSchemas.map_find.parse(input);
+      if (kind === "hotspot" && surface.status !== "ready") throw new Error("The demand surface is still loading or unavailable.");
+      const rows = kind === "hotspot" ? [...surface.cells].sort((a,b) => b.value-a.value || a.id.localeCompare(b.id))
+        : data.features.filter(f => f.kind===kind);
+      return {area:data.areaLabel,kind,total:rows.length,records:rows.slice(skip,skip+limit)};
+    },
+    map_select(input) {
+      const {kind,id}=dashboardSchemas.map_select.parse(input);
+      const record = kind === "feature" ? data.features.find(f => f.id===id) : surface.cells.find(c => c.id===id);
+      if (!record) throw new Error("This ID does not appear in the current study area.");
+      setSelected({type:kind,id});
+      return {area:data.areaLabel,selection:record};
+    },
+  });
   const detail = feature ? <FeatureDetail feature={feature} dataset={data} onClose={() => setSelected(null)} /> : cell ? <CellDetail cell={cell} method={surface.source === "v1-grid" ? "V1 grid" : display.method === "kde" ? `KDE σ ${bandwidth} m` : "50 m grid"} onClose={() => setSelected(null)} /> : null;
   const methodLabel = surface.source === "v1-grid" ? "grid" : display.method === "kde" ? "gaussian" : "grid";
 
@@ -209,6 +241,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
           >
             <Heat cells={surface.cells} scale={scale} opacity={display.opacity} visible={display.heat} tone={tone} />
             <CoverageLayer data={coverage} visible={vis.coverage} appearance={appearance} />
+            <MapCamera data={data} />
             <DataLayers dataset={data} visibility={vis} selectedId={feature?.id ?? null} appearance={appearance} />
           </BinMap>
           {!detail && <div className="float-panel pointer-events-none absolute top-3 left-3 z-10 hidden w-[240px] p-3 md:block">{legend}</div>}

@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+import { useAssistantEnabled } from "../assistant/Enabled";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -11,6 +13,10 @@ import { ThemeToggle } from "./ThemeToggle";
 import { StudyAreaPicker } from "./StudyAreaPicker";
 import { clearWorkspace, readPreference, writePreference, subscribeStorage, storageStatus, serverStorageStatus } from "../state/workspace-store";
 import { Button, Dialog } from "../ui";
+
+const AssistantPanel = dynamic(() => import("../assistant/AssistantPanel"), { ssr: false });
+const AreaBridge = dynamic(() => import("../assistant/AreaBridge"), { ssr: false });
+const ScenarioBridge = dynamic(() => import("../assistant/ScenarioBridge"), { ssr: false });
 
 const NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -63,6 +69,7 @@ function WorkspaceStatus() {
 }
 
 function StatusBar() {
+  const assistant = useAssistantEnabled();
   const path = usePathname();
   const { bbox, setBbox, snapshotId, dataset, data, fixture, reloadDataset } = useAppState();
   const [showSnapshot, setShowSnapshot] = useState(false);
@@ -115,6 +122,7 @@ function StatusBar() {
         <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
           {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
           <StudyAreaPicker bbox={bbox} onConfirm={setBbox} />
+          {assistant && <AssistantPanel />}
           <ThemeToggle />
           <WorkspaceStatus />
         </div>
@@ -135,6 +143,7 @@ function StatusBar() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const assistant = useAssistantEnabled();
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const { data, hydrated } = useAppState();
@@ -217,6 +226,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <div className="app-frame lg:flex lg:h-dvh lg:flex-col lg:pl-[218px]">
         <StatusBar />
+        {assistant && <><div id="assistant-workspace-slot" /><AreaBridge /><ScenarioBridge /></>}
         <main id="main" tabIndex={-1} className="app-main outline-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {children}
         </main>

@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useDashboardTools } from "../assistant/useDashboardTools";
+import { dashboardSchemas } from "@/lib/assistant/dashboard-tools";
 import { useMemo, useState } from "react";
 import { Save } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
@@ -60,6 +62,39 @@ export function ClassicOptimise({ data, v2Available }: { data: UrbanDataset; v2A
   const r = run?.result;
   const m = r?.metrics;
   const set = (p: Partial<typeof v1Settings>) => setV1Settings({ ...v1Settings, ...p });
+  function saveClassic(label: string) {
+        if (!run || stale) throw new Error("Run the classic planner with the current settings before saving.");
+        const res = run.result, mm = res.metrics;
+        const snap: SavedV1 = {
+          kind: "v1", id: `v1:${crypto.randomUUID()}`, name: label, savedAt: new Date().toISOString(), dataset: stampDataset(data, fixture), planningMode: "classic", distanceMode: "straight_line", coverageRadiusM: run.settings.coverageRadiusM, manuallyModified: false, modelVersion: res.modelVersion || V1_MODEL_VERSION, warnings: res.warnings,
+          demand: { method: "grid", bandwidthM: null, weights: { complaint: 0.4, food: 0.25, market: 0.15, retail: 0.1, transit: 0.1 }, adjustments: 0, observedTotal: null, scenarioTotal: null },
+          settings: run.settings,
+          report: { rows: res.recommendations.map((x) => ({ rank: x.rank, id: x.id, lon: x.lon, lat: x.lat, action: "install" as const, costTHB: x.costTHB, marginalDemandCovered: x.marginalDemandCovered, coveredDemand: null, exclusiveDemand: null, siteStatus: x.siteStatus, reasons: x.reasons, originalLon: null, originalLat: null })),
+            metrics: { existingMappedBins: mm.existingMappedBins, newInstallations: mm.recommendedNewBins, relocations: 0, totalBins: mm.existingMappedBins + mm.recommendedNewBins, totalCostTHB: mm.totalCostTHB, budgetTHB: run.settings.budgetTHB, baselineCoveragePct: mm.baselineCoveragePct, proposedCoveragePct: mm.proposedCoveragePct, coverageImprovementPP: mm.coverageImprovementPP, baselineMeanDistanceM: mm.baselineMeanDistanceM, proposedMeanDistanceM: mm.proposedMeanDistanceM, reachableDemandPct: null, baselineUncoveredHighDemandCells: mm.baselineUncoveredHighDemandCells, proposedUncoveredHighDemandCells: mm.proposedUncoveredHighDemandCells, feasible: null } },
+        };
+        saveScenario(snap);
+    return {id:snap.id,name:snap.name,metrics:snap.report.metrics};
+  }
+  useDashboardTools({
+    classic_settings(input) {
+      const args=dashboardSchemas.classic_settings.parse(input);
+      const {showCoverage:nextCoverage,...rest}=args;
+      const settings={...v1Settings,...Object.fromEntries(Object.entries(rest).filter(([,v])=>v!==null))};
+      const problem=validateV1(settings);
+      if (problem) throw new Error(problem);
+      setV1Settings(settings);
+      if(nextCoverage!==null) setShowCoverage(nextCoverage);
+      return {settings,showCoverage:nextCoverage ?? showCoverage};
+    },
+    async classic_generate(_,signal) {
+      if (held || error) throw new Error(error ?? "Existing placement evidence prevents classic generation.");
+      const result=await runClassic(signal);
+      signal.throwIfAborted();
+      if(!result) throw new Error("Classic generation failed or the study area changed; check the classic planner.");
+      return {settings:result.settings,metrics:result.result.metrics,recommendations:result.result.recommendations.slice(0,12),warnings:result.result.warnings};
+    },
+    classic_save(input) { return saveClassic(dashboardSchemas.classic_save.parse(input).name); },
+  });
   const coverage = useMemo<GeoJSON.FeatureCollection | null>(() => {
     if (!r || !showCoverage) return null;
     const bins = [...data.features.filter((f) => f.kind === "bin").map((b) => ({ lon: b.lon, lat: b.lat, state: "before" })), ...r.recommendations.map((x) => ({ lon: x.lon, lat: x.lat, state: "after" }))];
@@ -87,11 +122,11 @@ export function ClassicOptimise({ data, v2Available }: { data: UrbanDataset; v2A
             <Button size="sm" variant="ghost" onClick={() => setV1Settings(V1_DEFAULTS)}>Defaults</Button>
           </div>
           {error && <p className="text-[12px] text-critical" role="alert">{error}</p>}
-          <Button variant="primary" className="w-full" disabled={!!error || held || classic.status === "loading"} onClick={runClassic}>
+          <Button variant="primary" className="w-full" disabled={!!error || held || classic.status === "loading"} onClick={() => void runClassic()}>
             {classic.status === "loading" ? <Spinner label="Optimising…" /> : "Run optimisation"}
           </Button>
           {stale && <Notice tone="warning">Settings changed since this result was computed. Run again to update it.</Notice>}
-          {classic.status === "error" && <Notice tone="critical" title="Optimisation failed" action={<Button size="sm" onClick={runClassic}>Retry</Button>}>{classic.error}</Notice>}
+          {classic.status === "error" && <Notice tone="critical" title="Optimisation failed" action={<Button size="sm" onClick={() => void runClassic()}>Retry</Button>}>{classic.error}</Notice>}
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="h-4 w-4 accent-[#123A32]" checked={showCoverage} onChange={(e) => setShowCoverage(e.target.checked)} /> Show coverage circles</label>
           {r && (
             <Button className="w-full" disabled={stale} onClick={() => { setName(`Classic · ${formatTHB(run!.settings.budgetTHB)} · ${run!.settings.coverageRadiusM} m`); setSaveOpen(true); }}>
@@ -148,16 +183,7 @@ export function ClassicOptimise({ data, v2Available }: { data: UrbanDataset; v2A
         </div>
       </div>
       <Dialog open={saveOpen} title="Save classic scenario" onClose={() => setSaveOpen(false)} actions={<><Button onClick={() => setSaveOpen(false)}>Cancel</Button><Button variant="primary" disabled={!name.trim()} onClick={() => {
-        if (!run) return;
-        const res = run.result, mm = res.metrics;
-        const snap: SavedV1 = {
-          kind: "v1", id: `v1:${Date.now().toString(36)}`, name: name.trim(), savedAt: new Date().toISOString(), dataset: stampDataset(data, fixture), planningMode: "classic", distanceMode: "straight_line", coverageRadiusM: run.settings.coverageRadiusM, manuallyModified: false, modelVersion: res.modelVersion || V1_MODEL_VERSION, warnings: res.warnings,
-          demand: { method: "grid", bandwidthM: null, weights: { complaint: 0.4, food: 0.25, market: 0.15, retail: 0.1, transit: 0.1 }, adjustments: 0, observedTotal: null, scenarioTotal: null },
-          settings: run.settings,
-          report: { rows: res.recommendations.map((x) => ({ rank: x.rank, id: x.id, lon: x.lon, lat: x.lat, action: "install" as const, costTHB: x.costTHB, marginalDemandCovered: x.marginalDemandCovered, coveredDemand: null, exclusiveDemand: null, siteStatus: x.siteStatus, reasons: x.reasons, originalLon: null, originalLat: null })),
-            metrics: { existingMappedBins: mm.existingMappedBins, newInstallations: mm.recommendedNewBins, relocations: 0, totalBins: mm.existingMappedBins + mm.recommendedNewBins, totalCostTHB: mm.totalCostTHB, budgetTHB: run.settings.budgetTHB, baselineCoveragePct: mm.baselineCoveragePct, proposedCoveragePct: mm.proposedCoveragePct, coverageImprovementPP: mm.coverageImprovementPP, baselineMeanDistanceM: mm.baselineMeanDistanceM, proposedMeanDistanceM: mm.proposedMeanDistanceM, reachableDemandPct: null, baselineUncoveredHighDemandCells: mm.baselineUncoveredHighDemandCells, proposedUncoveredHighDemandCells: mm.proposedUncoveredHighDemandCells, feasible: null } },
-        };
-        saveScenario(snap);
+        saveClassic(name.trim());
         setSaveOpen(false);
       }}>Save</Button></>}>
         <label className="field-label mb-1 block" htmlFor="v1-name">Name</label>
