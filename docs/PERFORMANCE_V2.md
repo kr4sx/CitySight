@@ -27,6 +27,29 @@ Each number is the median of five repetitions after a first measured invocation.
 
 On the same immutable snapshot, requests to generate a walking layout went from **1,085,290 bytes to 427 bytes**. Exact evaluation went from **1,086,243 to 1,380 bytes**, preparation from **1,085,289 to 426 bytes**, and the demand request from **343,891 to 244 bytes**. These are UTF-8 JSON body sizes before transport encoding. Responses still contain the full requested results. The initial study-area response includes observations and topology.
 
+## Hosted acceptance
+
+The authenticated V2 preview served application commit `f9467d5a647b244520a323fc2ec4606668a18d52`. Production served `e49de2e49c8e34eff6805de6a3a7eeecf8273f1d`. The driver fetched the genuine V2 pilot snapshot in 180 ms, confirmed its ETag returned 304, then used those exact observations, acquisition time, topology, policy and settings on both hosts. Each of five rounds produced identical demand surfaces, candidate lists, walking-network summaries, evaluation metrics, site identities and costs. Timing includes HTTP transport and decoding. “First” is the first call of this run. Serverless instance cold-start status was unavailable. Repeats are medians of the remaining four calls. [Hosted HTTP measurements and output digests](audits/v2/performance/hosted-planner.json) · [Protected preview](https://citysight-bn92ppan1-kris33814-1333.vercel.app)
+
+| Operation | Production first / repeat median (ms) | V2 first / repeat median (ms) |
+| --- | ---: | ---: |
+| Demand | 2153 / 1885 | 723 / 780 |
+| Prepare | 2489 / 2291 | 1009 / 658 |
+| Generate | 2424 / 2563 | 1093 / 939 |
+| Exact evaluate | 2353 / 2082 | 470 / 642 |
+
+Chromium opened the actual planner with an empty browser profile on each host. Measurements below are single observed runs from the managed TLS proxy on the shared integration machine. The production browser used its genuine installed snapshot with 1,182 streets, and V2 used the new genuine acquisition with 1,183 streets. Both had 410 point observations. These user-visible timings include normal differences in network, concurrent test load and the two real releases. Use the matched hosted API and compute tests above to compare identical geographical inputs. [Production Chromium trace](audits/v2/performance/browser-before.jsonl) · [V2 Chromium trace](audits/v2/performance/browser-after.jsonl)
+
+| Milestone, milliseconds from navigation | Production desktop | V2 desktop | Production mobile | V2 mobile |
+| --- | ---: | ---: | ---: | ---: |
+| DOMContentLoaded | 1678 | 1087 | 1365 | 500 |
+| Real dataset HTTP response headers | 8706 | 2405 | 3228 | 1480 |
+| Map available with panning enabled | 16846 | 4028 | 7161 | 2434 |
+| First observed planner markers visible | 22348 | 4877 | 9678 | 2970 |
+| Continuous heatmap source installed | 26399 | 5575 | 10688 | 3587 |
+
+On the V2 desktop, confirming Asok took **4,970 ms** to load its genuine observations, recenter the map and attach its heatmap. The previous release supported only the pilot. The heatmap timer observes the applied MapLibre source and does not measure raster-frame presentation by a physical GPU. [Compute measurements before](audits/v2/performance/compute-before.json) · [Compute measurements after](audits/v2/performance/compute-after.json)
+
 ## Reproduction
 
 For direct engine measurements, download the same resolver response once, save its `dataset` and `network` properties to separate JSON files and run the following from each checkout. For the older checkout, pass an absolute path to the V2 benchmark script. The script dynamically loads the engine from its current working directory.
