@@ -29,6 +29,18 @@ function layout() {
     if(el.tagName !== "SELECT" && el.scrollWidth>el.clientWidth+3 && !el.classList.contains("maplibregl-ctrl-icon") && !/auto|scroll/.test(getComputedStyle(el).overflowX))
       issues.push({tag:el.tagName, label:(el.getAttribute("aria-label")||el.textContent).trim().slice(0,80),width:el.clientWidth,content:el.scrollWidth});
   }
+  const plannerTitle=main.querySelector(".cs-work-header h1");
+  if(plannerTitle){
+    const group=plannerTitle.parentElement;
+    const actions=group.nextElementSibling.getBoundingClientRect();
+    for(const label of group.children) {
+      const content=document.createRange();
+      content.selectNodeContents(label);
+      if([...content.getClientRects()].some(line=>line.right>actions.left+1 && line.left<actions.right-1 && line.bottom>actions.top+1 && line.top<actions.bottom-1)) {
+        issues.push({tag:label.tagName,label:label.textContent,reason:"planner heading intersects actions"});
+      }
+    }
+  }
   const tableScroll = [...main.querySelectorAll("table")].map(table=>{
     let el=table.parentElement;
     while(el && el!==main && !/auto|scroll/.test(getComputedStyle(el).overflowX))el=el.parentElement;
