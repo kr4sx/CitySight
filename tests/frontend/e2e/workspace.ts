@@ -23,7 +23,7 @@ async function main() {
     const reopened = await browser.newContext({storageState:state});
     const page = await reopened.newPage();await routeData(page,cfg);
     await page.goto(base.origin);
-    await page.waitForURL(base.origin+"/optimise");
+    await page.waitForURL(base.origin+"/optimise",{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>{const e=document.querySelector<HTMLInputElement>('[aria-label="Budget"]');return e?.value==="23250" || [...document.querySelectorAll("input")].some(x=>x.value==="23250")});
     await page.waitForFunction(k=>!!JSON.parse(localStorage.getItem(k)??"null")?.snapshotId,draft);
     assert.equal(await page.getByLabel("Budget",{exact:true}).inputValue(),"23250");
@@ -41,7 +41,7 @@ async function main() {
     assert.equal(await page.getByLabel("Budget",{exact:true}).inputValue(),"150000");
     await page.getByRole("button",{name:"Reset workspace",exact:true}).click();
     await page.getByRole("dialog").getByRole("button",{name:"Reset workspace",exact:true}).click();
-    await page.waitForURL(base.origin+"/");
+    await page.waitForURL(base.origin+"/",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Infrastructure overview"}).waitFor();
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),draft),null);
     console.log("PASS reopened tab restores active route/settings; stale snapshot discards old layout; corrupt draft recovers; unavailable-area fallback; cancellable workspace reset.");

@@ -81,6 +81,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [baselineToken, setBaselineToken] = useState(0);
   const [classic, setClassic] = useState<Load<ClassicRun>>({ status: "idle" });
   const classicAbort = useRef<AbortController | null>(null);
+  const areaAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const s = readSession();
@@ -104,7 +105,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const setBbox = useCallback((box: BBox) => {
     if (!validStudyBox(box) || box.join(",") === bbox.join(",")) return;
     if (!flushWorkspace() && !window.confirm("Local storage is unavailable. Leave this area with unsaved changes?")) return;
+    areaAbort.current?.abort();
     classicAbort.current?.abort();
+    classicAbort.current = null;
     setClassic({ status: "idle" });
     setBaseline({ status: "idle" });
     setDataset({ status: "loading", previous: null });
@@ -115,6 +118,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const ac = new AbortController();
+    areaAbort.current = ac;
     setDataset({ status: "loading", previous: null });
     setSnapshot(null);
     getJson<StudyAreaSnapshot>(`/api/areas/resolve?bbox=${bbox.join(",")}`, ac.signal)
@@ -155,7 +159,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setBaseline((b) => ({ status: "loading", previous: b.status === "ready" ? b.value : null }));
     const t = setTimeout(() => {
       optimizeV1(data, { budgetTHB: 0, maxNewBins: 0, coverageRadiusM, costPerBinTHB }, ac.signal)
-        .then((r) => setBaseline({ status: "ready", value: r }))
+        .then((r) => { if (!ac.signal.aborted) setBaseline({ status: "ready", value: r }); })
         .catch((e) => {
           if (!isAbort(e)) setBaseline({ status: "error", error: describeError(e), httpStatus: e instanceof ApiFailure ? e.status : null, previous: null });
         });
@@ -190,7 +194,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       dataset,
       data,
       version,
-      reloadDataset: () => setReloadToken((t) => t + 1),
+      reloadDataset: () => { areaAbort.current?.abort(); setReloadToken((t) => t + 1); },
       fixture: USING_FIXTURE_API,
       baseline,
       retryBaseline: () => setBaselineToken((t) => t + 1),

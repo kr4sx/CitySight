@@ -4,7 +4,7 @@ export const LEGACY_KEY = "binsight.session.v1";
 const pending = new Map<string, unknown>();
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setTimeout> | null = null;
-type SaveStatus = "idle" | "restored" | "pending" | "saved" | "unavailable" | "damaged";
+type SaveStatus = "idle" | "restored" | "pending" | "saved" | "unavailable";
 let status: SaveStatus = "idle";
 let resetting = false;
 

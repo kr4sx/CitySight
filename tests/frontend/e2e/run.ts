@@ -46,10 +46,16 @@ async function main() {
       await page.close();
     }],
     ["loading state is shown while the dataset loads", async () => {
-      ctl.delayMs = 2500;
+      let release!: () => void;
+      ctl.waitForRead = new Promise<void>(resolve => { release = resolve; });
       const page = await open("/");
-      await page.getByText("Loading dataset…").first().waitFor({ timeout: 2000 });
-      await page.getByRole("region", { name: "Pilot indicators" }).waitFor({ timeout: 15000 });
+      try {
+        await page.getByText("Loading dataset…").first().waitFor({timeout:20000});
+      } finally {
+        delete ctl.waitForRead;
+        release();
+      }
+      await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins",{exact:true}).waitFor({ timeout:30000 });
       reset();
       await page.close();
     }],
@@ -111,10 +117,19 @@ async function main() {
       assert(demandReqs.some((r) => r.method === "grid"), "grid surface requested");
       await page.getByRole("radio", { name: "Gaussian KDE" }).first().click();
       const slider = page.getByLabel("Gaussian bandwidth (σ)");
-      await slider.focus();
-      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
-      await page.waitForTimeout(1200);
-      assert(demandReqs.some((r) => r.method === "gaussian" && r.bandwidthM === 95), "bandwidth 95 requested after debounce");
+      // Use the native control setter and await the server request after the debounce.
+      // The asynchronous map renderer can consume keyboard events during a theme change.
+      const demand95 = page.waitForRequest(r => {
+        if (r.method() !== "POST" || !r.url().includes("/api/optimize/v2")) return false;
+        const body = r.postDataJSON();
+        return body.operation === "demand" && body.surface?.method === "gaussian" && body.surface.bandwidthM === 95;
+      });
+      await slider.evaluate((el: HTMLInputElement) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        setter.call(el,"95");
+        el.dispatchEvent(new Event("input",{bubbles:true}));
+      });
+      await demand95;
       // Click a mapped basket to inspect provenance.
       const pt = await page.evaluate(() => { const m = (window as unknown as { __citysightMap: M }).__citysightMap; return m.project([100.53413, 13.74512]); });
       const box = (await page.locator("[role=region]").first().boundingBox())!;

@@ -82,6 +82,7 @@ export async function startServer(): Promise<{ base: string; stop: () => void; c
 export interface DataControl {
   data: "ok" | "503";
   delayMs: number;
+  waitForRead?: Promise<void>;
   /** Strip placement evidence so placement-held paths can be exercised separately. */
   evidence: boolean;
   traffy: "ok" | "unavailable";
@@ -89,6 +90,7 @@ export interface DataControl {
 export async function routeData(page: Page, ctl: DataControl) {
   await page.route(url => ["/api/data", "/api/areas/resolve"].includes(url.pathname), async (route: Route) => {
     const url = new URL(route.request().url());
+    if (ctl.waitForRead) await ctl.waitForRead;
     if (ctl.delayMs) await new Promise((r) => setTimeout(r, ctl.delayMs));
     if (ctl.data === "503") return route.fulfill({ status: 503, json: { error: "Persistent data store unavailable. Check server bindings and migrations." } });
     const { dataset } = fixtureDataset();
