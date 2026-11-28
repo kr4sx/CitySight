@@ -6,6 +6,9 @@ const { chromium } = require("playwright-core");
 
 async function main() {
   const origin = new URL(process.env.BINSIGHT_URL).origin;
+  if (process.env.CITY_CHECK_ACCESS) {
+    assert.ok(/^https:\/\/citysight-[a-z0-9]+-kris33814-1333\.vercel\.app$/.test(origin), "Preview credential requires the authorised CitySight deployment hostname");
+  }
   const out = process.env.CITYSIGHT_SCREENSHOTS || "test-results/frontend/themes";
   await fs.mkdir(out, { recursive: true });
   const replay = process.env.CITYSIGHT_THEME_REPLAY;

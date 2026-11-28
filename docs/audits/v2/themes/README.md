@@ -15,4 +15,4 @@ The local application served the packaged, genuine Siam–Chula snapshot with it
 
 Eight dark text/background token pairs were measured in each page context. The lowest ratio was 7.09:1. Print uses paper colours. A later patch aligns the Analysis basket and walking-street legend swatches with the rendered dark map layers. [Contrast measurements](contrast.json)
 
-Run `tests/frontend/e2e/theme.cjs` with Playwright Core on Node's module path, a Chromium binary and `BINSIGHT_URL` set to the test deployment. The script supports a private preview's ephemeral automation credential via `CITY_CHECK_ACCESS` when `CITYSIGHT_BROWSER_PROXY=1` is set. Origin forwarding must be restricted to the authorised preview by the calling operator.
+Run `tests/frontend/e2e/theme.cjs` with Playwright Core on Node's module path, a Chromium binary and `BINSIGHT_URL` set to the test deployment. The script supports a private preview's ephemeral automation credential via `CITY_CHECK_ACCESS` when `CITYSIGHT_BROWSER_PROXY=1` is set. The harness restricts credential forwarding to the exact CitySight preview origin.
