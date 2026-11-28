@@ -1,11 +1,11 @@
 # Protected planning-assistant preview
 
-The feature branch is `feat/planning-assistant`. Deploy the verified commit to the existing CitySight project as a protected Preview. Use a signed-in CitySight project account to open it. Leave production on its approved release.
+The feature branch is `feat/planning-assistant`. Deploy the verified commit to the existing CitySight project as a protected Preview. Use a signed-in CitySight project account to open it. For an authorised production release, use the production target and the additional opt-in below.
 
 | Configuration | Location and purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Vercel → CitySight → Settings → Environment Variables. Store as Sensitive, server-side, scoped to Preview. The operator authorised project-wide Preview scope because this Vercel project has no linked Git repository. Other trusted preview builds on the project can access the same key. |
-| `CITYSIGHT_PLANNING_ASSISTANT=true` | Set for the assistant deployment's build and runtime. The flag defaults off. The code also blocks the feature when Vercel identifies production. |
+| `OPENAI_API_KEY` | Vercel → CitySight → Settings → Environment Variables. Store as Sensitive, server-side, scoped to Preview and Production for the approved release. The operator authorised project-wide Preview scope because this Vercel project has no linked Git repository. Other trusted preview builds on the project can access the same key. |
+| `CITYSIGHT_PLANNING_ASSISTANT=true` | Set for the assistant deployment's build and runtime. The flag defaults off. Production additionally requires `CITYSIGHT_PRODUCTION_ASSISTANT=true` at build and runtime. |
 | `ASSISTANT_SIGNING_SECRET` | Set a cryptographically random, deployment-specific runtime secret of at least 32 bytes. This signs session and continuation tickets. Rotation ends existing assistant turns. |
 | Existing Supabase server bindings | The same CitySight server URL and privileged RPC credential used by the existing data service. The browser receives no assistant management credentials. |
 
