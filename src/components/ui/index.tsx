@@ -28,7 +28,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
   disabled?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-full rounded-lg bg-ivory-deep p-0.5">
+    <div role="radiogroup" aria-label={label} className="cs-segmented flex w-full rounded-lg bg-ivory-deep p-0.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -263,7 +263,7 @@ export function Dialog({ open, title, children, onClose, actions }: { open: bool
 
 export function PageHeader({ eyebrow, title, children, actions }: { eyebrow?: string; title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <header className="cs-page-header flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
         <h1 className="text-[30px] leading-[1.1] text-ink sm:text-[34px]">{title}</h1>

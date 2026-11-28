@@ -40,26 +40,18 @@ export function DataSourcesPage() {
       {dataset.status === "error" && <Notice tone="critical" className="mt-5" title="Dataset unavailable">{dataset.error}</Notice>}
       {data && (
         <>
-          <div className="card mt-6 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-[13px]">
-              <thead className="border-b border-line bg-ivory text-[11px] tracking-wide text-muted uppercase">
-                <tr><th className="px-4 py-2.5 font-semibold">Source</th><th className="pr-4 font-semibold">Availability</th><th className="pr-4 text-right font-semibold">Records</th><th className="pr-4 font-semibold">Retrieved</th><th className="pr-4 font-semibold">Notes</th><th className="pr-4 font-semibold">Attribution</th></tr>
-              </thead>
-              <tbody>
-                {data.sources.map((s) => (
-                  <tr key={s.id} className="border-b border-line align-top last:border-0">
-                    <td className="px-4 py-3 font-medium">{s.name}<span className="block text-[11px] font-normal text-muted">{s.id}</span></td>
-                    <td className="pr-4 py-3"><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold capitalize ${STATUS_STYLE[s.status] ?? ""}`}>{s.status}</span></td>
-                    <td className="num pr-4 py-3 text-right">{formatInt(s.recordCount)}</td>
-                    <td className="num pr-4 py-3">{s.status === "demo" ? "Synthetic" : formatDateTime(s.fetchedAt)}{s.fetchedAt && s.status !== "demo" && <span className="block text-[11px] text-muted">{formatAge(s.fetchedAt)}</span>}</td>
-                    <td className="pr-4 py-3 text-[12.5px] text-muted">{s.note ?? "—"}</td>
-                    <td className="pr-4 py-3 text-[12.5px]">{s.attribution}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-[12px] text-muted">Dataset generated {formatDateTime(data.generatedAt)} · mode {mode} · {formatInt(data.features.length)} point records and {formatInt(data.ways.length)} street ways in the study box. Observation, retrieval and generation times are distinct.</p>
+          <section className="cs-source-list" aria-label="Dataset providers">
+            {data.sources.map(s => <article className="card" key={s.id}>
+              <header><h2>{s.name}</h2><span className={STATUS_STYLE[s.status]}>{s.status}</span></header>
+              <dl>
+                <div><dt>Source records</dt><dd>{s.status === "unavailable" ? "Unavailable" : formatInt(s.recordCount)}</dd></div>
+                <div><dt>Retrieved</dt><dd>{s.status === "demo" ? "Synthetic" : formatDateTime(s.fetchedAt)}{s.fetchedAt && s.status !== "demo" && <small>{formatAge(s.fetchedAt)}</small>}</dd></div>
+              </dl>
+              <p>{s.attribution}</p>
+              {s.note && <p>{s.note}</p>}
+            </article>)}
+          </section>
+          <p className="mt-2 text-[12px] text-muted">{data.areaLabel} · Dataset generated {formatDateTime(data.generatedAt)} · mode {mode} · {formatInt(data.features.length)} point records and {formatInt(data.ways.length)} street ways in the study box. Observation, retrieval and generation times are distinct.</p>
 
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
             <section className="card p-5">

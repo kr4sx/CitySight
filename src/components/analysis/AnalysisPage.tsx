@@ -112,11 +112,11 @@ function Analysis({ data }: { data: UrbanDataset }) {
                 key={it.kind}
                 label={it.label}
                 colour={POINT_COLOUR[it.kind]}
-                count={counts[it.kind] ?? 0}
+                count={off ? undefined : counts[it.kind] ?? 0}
                 checked={vis[it.kind]}
                 onChange={(v) => setVis({ ...vis, [it.kind]: v })}
                 disabled={off}
-                note={off ? "Source unavailable — no input, not zero activity" : (counts[it.kind] ?? 0) === 0 ? "None mapped (completeness unknown)" : undefined}
+                note={off ? "Source unavailable" : (counts[it.kind] ?? 0) === 0 ? "None mapped (completeness unknown)" : undefined}
               />
             );
           })}
@@ -133,12 +133,10 @@ function Analysis({ data }: { data: UrbanDataset }) {
         <Toggle label="Demand surface" checked={display.heat} onChange={(heat) => setDisplay({ ...display, heat })} />
         <Toggle label={`Coverage today (${v1Settings.coverageRadiusM} m, straight-line)`} checked={vis.coverage} onChange={(v) => setVis({ ...vis, coverage: v })} />
       </section>
-      <section className="px-5 py-4">
-        <h2 className="mb-3 font-sans text-[12px] font-semibold tracking-wide text-ink uppercase" style={{ fontFamily: "var(--font-sans)" }}>
-          Map display
-        </h2>
+      <details className="cs-display-details px-5 py-4" open>
+        <summary className="field-label mb-3 cursor-pointer">Map display</summary>
         <MapDisplayControls value={display} onChange={setDisplay} showSurface={surface.source !== "v1-grid"} />
-      </section>
+      </details>
     </div>
   );
 
@@ -163,9 +161,9 @@ function Analysis({ data }: { data: UrbanDataset }) {
   );
 
   return (
-    <div className="flex flex-col lg:h-full lg:flex-row">
+    <div className="cs-analysis flex flex-col lg:h-full lg:flex-row">
       <aside className="no-print hidden w-[300px] shrink-0 overflow-y-auto border-r border-line bg-surface lg:block">
-        <div className="px-5 pt-5 pb-2">
+        <div className="cs-analysis-head px-5 pt-5 pb-4">
           <p className="eyebrow">Analysis</p>
           <h1 className="mt-1 text-[24px] leading-tight">Demand and infrastructure</h1>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">Toggle observed, mapped and modelled layers. Click points or cells to inspect provenance.</p>

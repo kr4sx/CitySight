@@ -58,7 +58,7 @@ export function PlanningPanel({
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <section className="border-b border-line px-4 py-4">
+        <section className="cs-plan-mode border-b border-line px-4 py-4">
           <p className="field-label mb-1.5">Planning mode</p>
           <Segmented
             label="Planning mode"
@@ -109,8 +109,9 @@ export function PlanningPanel({
                 <div className={`h-full rounded-full ${costs.totalTHB > costs.budgetTHB ? "bg-critical" : "bg-forest"}`} style={{ width: `${Math.min(100, costs.utilizationPct ?? 0)}%` }} />
               </div>
               <p className="num mt-1 text-[11px] text-muted">
-                Installations {formatTHB(costs.installationTHB)}
-                {settings.mode === "relocation" ? ` · moves ${formatTHB(costs.relocationTHB)}` : ""}. Costs are procurement assumptions.
+                {costs.totalTHB <= costs.budgetTHB ? "Remaining budget" : "Over budget"} <strong>{formatTHB(Math.abs(costs.budgetTHB - costs.totalTHB), true)}</strong><br/>
+                Installations {formatTHB(costs.installationTHB, true)}
+                {settings.mode === "relocation" ? ` · moves ${formatTHB(costs.relocationTHB, true)}` : ""}. Costs are procurement assumptions.
               </p>
             </div>
           )}

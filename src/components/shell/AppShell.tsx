@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BarChart3, Columns3, Database, FileText, Layers, Menu, Route, X } from "lucide-react";
+import { LayoutDashboard, MapPin, ArrowUpRight, Columns3, Database, FileText, Layers, Menu, Route, X } from "lucide-react";
 import { CitySketch, Wordmark } from "../brand/Brand";
 import { BRAND_MODULE } from "../lib/config";
 import { formatAge } from "../lib/format";
@@ -10,7 +10,7 @@ import { useAppState, type DataMode } from "../state/AppState";
 import { Button, Dialog } from "../ui";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: BarChart3 },
+  { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/analysis", label: "Analysis", icon: Layers },
   { href: "/optimise", label: "Optimisation", icon: Route },
   { href: "/scenarios", label: "Scenarios", icon: Columns3 },
@@ -21,7 +21,7 @@ const NAV = [
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <ul className="space-y-0.5">
+    <ul className="cs-navigation space-y-1">
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? path === "/" : path.startsWith(href);
         return (
@@ -96,6 +96,7 @@ export function ModeSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
 }
 
 function StatusBar() {
+  const path = usePathname();
   const { mode, dataset, data, fixture, reloadDataset } = useAppState();
   let body: ReactNode;
   if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading {mode === "demo" ? "demonstration" : "pilot"} dataset…</span>;
@@ -142,10 +143,11 @@ function StatusBar() {
         </div>
       )}
       <div
-        className={`flex min-h-9 items-center gap-3 border-b px-4 py-1.5 text-[12px] sm:px-8 ${data?.mode === "demo" ? "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink" : "border-line bg-surface/70"}`}
-        aria-live="polite"
+        className={`cs-context-bar flex min-h-9 items-center gap-3 border-b px-4 py-1.5 text-[12px] sm:px-8 ${data?.mode === "demo" ? "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink" : "border-line bg-surface/70"}`}
       >
-        <div className="min-w-0 flex-1">{body}</div>
+        <div className="cs-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{NAV.find(n => n.href === path)?.label ?? "CitySight"}</strong></div>
+        <div className="min-w-0 flex-1" aria-live="polite">{body}</div>
+        {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
         <div className="hidden w-[168px] shrink-0 sm:block lg:hidden">
           <ModeSwitch />
         </div>
@@ -168,18 +170,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [open]);
 
   const sidebar = (onNavigate?: () => void) => (
-    <div className="on-dark flex h-full flex-col bg-forest text-ivory">
-      <div className="px-5 pt-6 pb-7">
+    <div className="cs-sidebar on-dark flex h-full flex-col text-ivory">
+      <div className="px-5 pt-7 pb-5">
         <Link href="/" onClick={onNavigate} aria-label="CitySight overview" className="inline-block">
           <Wordmark tone="light" />
         </Link>
-        <p className="mt-2 pl-[40px] text-[11px] tracking-wide text-sage/60">{BRAND_MODULE}</p>
+        <p className="mt-3 text-[11px] font-medium tracking-wide text-sage/80">{BRAND_MODULE}</p>
       </div>
+      <div className="cs-location"><MapPin size={16} /><div><small>Study area</small><strong>Siam–Chula, Bangkok</strong></div></div>
       <nav aria-label="Primary" className="px-3">
         <NavLinks onNavigate={onNavigate} />
       </nav>
       <div className="mt-auto px-5 pb-5">
-        <CitySketch className="mb-5 w-full text-sage/25" />
+        <CitySketch className="cs-contours mb-5 w-full text-sage/20" />
         <p className="eyebrow mb-2 !text-sage/60">Data mode</p>
         <ModeSwitch tone="light" />
         <p className="mt-4 text-[10.5px] leading-relaxed text-sage/50">Coverage is modelled. Every proposed site requires field verification.</p>
@@ -192,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only z-[200] rounded-md bg-forest px-3 py-2 text-ivory focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[248px] lg:block">{sidebar()}</aside>
+      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[218px] lg:block">{sidebar()}</aside>
       <header className="no-print sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-forest-deep bg-forest px-4 text-ivory lg:hidden">
         <button type="button" aria-label="Open navigation" aria-expanded={open} aria-controls="nav-drawer" onClick={() => setOpen(true)} className="on-dark -ml-1 rounded-md p-2 hover:bg-forest-soft">
           <Menu size={20} />
@@ -200,6 +203,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/" className="on-dark">
           <Wordmark tone="light" />
         </Link>
+        {path !== "/optimise" && <Link className="ml-auto text-xs font-semibold" href="/optimise">Open planner <ArrowUpRight className="inline" size={14}/></Link>}
       </header>
       {open && (
         <div className="no-print fixed inset-0 z-50 lg:hidden">
@@ -212,7 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <div className="app-frame lg:flex lg:h-dvh lg:flex-col lg:pl-[248px]">
+      <div className="app-frame lg:flex lg:h-dvh lg:flex-col lg:pl-[218px]">
         <StatusBar />
         <main id="main" tabIndex={-1} className="app-main outline-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {children}
