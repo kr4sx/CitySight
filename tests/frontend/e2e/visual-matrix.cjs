@@ -12,6 +12,8 @@ const baseline = process.env.CITYSIGHT_VISUAL_BASELINE === "1";
 const pages = {overview:"/",analysis:"/analysis",optimise:"/optimise",scenarios:"/scenarios",reports:"/reports",sources:"/data-sources"};
 const sizes = (process.env.CITYSIGHT_VISUAL_SIZES || "1024:1,1280:1,1440:1,1920:1,390:1,430:1,1280:1.25,1024:1.5,1440:0.8").split(",").map(entry=>entry.split(":").map(Number));
 const themes = (process.env.CITYSIGHT_VISUAL_THEMES || "light,dark").split(",");
+const selected=(process.env.CITYSIGHT_VISUAL_PAGES||Object.keys(pages).join(",")).split(",");
+assert.ok(selected.every(name=>Object.hasOwn(pages,name)),"Unknown visual page");
 const results = [], errors = [], checks = {};
 const expected = process.env.CITYSIGHT_EXPECTED_SHA;
 const height = width => width < 700 ? 844 : 940;
@@ -149,7 +151,7 @@ async function run(){
     await prepare(page);
     const health=await page.evaluate(async()=>{const r=await fetch("/api/health");return(await r.json()).deployment});
     if(expected)assert.equal(health.commit,expected);checks.deployment=health;
-    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:Object.entries(pages))){
+    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:selected.map(name=>[name,pages[name]]))){
       await page.goto(origin+route,{waitUntil:"domcontentloaded"});
       await page.getByText(checks.area.area,{exact:true}).first().waitFor({state:"attached"});
       if(["overview","analysis","optimise"].includes(name)){
