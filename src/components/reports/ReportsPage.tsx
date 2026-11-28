@@ -10,6 +10,7 @@ import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
 import { downloadText, legacyCsv, sourcesCsv, v2Csv } from "../lib/csv";
 import { formatDateTime, formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { V1_MODEL_VERSION } from "../lib/v1";
+import { targetConclusion } from "../planner/coverage-diagnostics";
 import { CitySketch, Wordmark } from "../brand/Brand";
 
 const LIMITATIONS = [
@@ -18,7 +19,7 @@ const LIMITATIONS = [
   "Complaints are a bounded sample of public reports, classified from text. Absence of reports is not evidence of absence of waste.",
   "Food, retail, market and transit locations are demand proxies. A layer missing from a source means no input, not zero activity.",
   "Costs are procurement assumptions supplied by the planner, not quotations.",
-  "Recommendations come from a greedy heuristic and are not proven optimal.",
+  "The planner uses a bounded search. Each reported proof applies only to its stated objective, screened sites, distance method and demand snapshot.",
 ];
 const FIELD_CHECKS = [
   "Confirm the exact point is public footway with adequate clear width and no obstruction of accessible routes.",
@@ -78,11 +79,14 @@ export function ReportsPage() {
   const walking = s.distanceMode === "walking";
   const v2 = s.kind === "v2" ? s : null;
   const target = v2?.settings.objective === "target" ? v2.settings.targetCoveragePct ?? 80 : null;
+  const search = !s.manuallyModified ? v2?.targetSearch : undefined;
+  const requestedLowerBound = search?.status === "infeasible_on_candidates" ? null : search?.lowerBoundNewBins ?? null;
+  const fallbackMinimum = search?.fallbackMinimumCertified ? search.installed : null;
   const exploratory = s.warnings.filter((w) => w.startsWith("Not a valid recommendation"));
   const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${s.dataset.fixture ? "-FIXTURE" : ""}`;
   const csvRows = s.report.rows;
   const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered ?? r.coveredDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
-  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: v2?.targetSearch?.lowerBoundNewBins ?? null, status: v2?.targetSearch?.status ?? "edited_layout", installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
+  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: requestedLowerBound, upperBoundPct: search?.upperBoundPct ?? null, certificate: search?.certificate ?? null, minimumNewBinsForAttainedCoverage: fallbackMinimum, status: search?.status ?? (s.manuallyModified ? "edited_layout" : "search_evidence_unavailable"), installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
@@ -141,7 +145,16 @@ export function ReportsPage() {
             <Table rows={[
               ["Planning mode", PLANNING_MODE_LABEL[s.planningMode]],
               ["Objective", target === null ? "Maximise coverage within budget" : `Reach ${formatPct(target)} with the fewest installations`],
-              ...(target !== null ? [["Retained bins", formatInt(m.existingMappedBins - m.relocations)], ["New-installation lower bound", formatInt(v2?.targetSearch?.lowerBoundNewBins)], ["Installation expenditure", formatTHB(v2?.costs.installationTHB, true)], ["Relocation expenditure", formatTHB(v2?.costs.relocationTHB, true)]] as [string,string][] : []),
+              ...(target !== null ? [
+                ["Achieved coverage", formatPct(m.proposedCoveragePct, 2)],
+                ...(search ? [["Target result", targetConclusion(search)]] : []),
+                ...(search?.upperBoundPct != null ? [["Coverage upper bound on screened sites", formatPct(search.upperBoundPct, 2)]] : []),
+                ...(requestedLowerBound != null ? [["New-installation lower bound for requested target", formatInt(requestedLowerBound)]] : []),
+                ...(fallbackMinimum != null ? [["Certified minimum new installations for attained coverage", formatInt(fallbackMinimum)]] : []),
+                ["Retained bins", formatInt(m.existingMappedBins - m.relocations)],
+                ["Installation expenditure", formatTHB(v2?.costs.installationTHB, true)],
+                ["Relocation expenditure", formatTHB(v2?.costs.relocationTHB, true)],
+              ] as [string, string][] : []),
               ["Distance method", DISTANCE_LABEL[s.distanceMode]],
               ["Spending limit", m.budgetTHB === null ? "No explicit cap" : formatTHB(m.budgetTHB, true)],
               ["Total cost", formatTHB(m.totalCostTHB, true)],

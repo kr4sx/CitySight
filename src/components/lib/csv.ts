@@ -46,7 +46,7 @@ export interface CsvLayoutBin {
   siteStatus: string;
   reasons: string[];
 }
-export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string, sources?: SourceEvidence[], target?: { requestedPct: number; achievedPct: number | null; lowerBoundNewBins: number | null; status: string; installationTHB?: number; relocationTHB?: number; totalTHB: number }): string {
+export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string, sources?: SourceEvidence[], target?: { requestedPct: number; achievedPct: number | null; lowerBoundNewBins: number | null; upperBoundPct?: number | null; certificate?: string | null; minimumNewBinsForAttainedCoverage?: number | null; status: string; installationTHB?: number; relocationTHB?: number; totalTHB: number }): string {
   return toCsv([
     [...V2_HEADER, ...(sources ? ["source_provenance_json"] : []), ...(target ? ["coverage_target_json"] : [])],
     ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; "), ...(sources ? [JSON.stringify(sources)] : []), ...(target ? [JSON.stringify(target)] : [])]),

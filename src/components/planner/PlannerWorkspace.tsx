@@ -73,14 +73,14 @@ function MetricsStrip({ state, result, onRetry, validity, inspectionOpen, toggle
           {target?.upperBoundPct != null && <p>Screened-site coverage ceiling <strong>{formatPct(target.upperBoundPct,2)}</strong> before spending, count and separation limits.</p>}
           <p>{target ? targetConclusion(target) : e.metrics.coveragePct === null ? "Coverage is unavailable." :
             e.feasible && e.metrics.coveragePct + 1e-10 >= targetPct ? "This evaluated layout reaches the target." : "This evaluated layout does not meet the target and constraints."}</p>
-          {target && target.status !== "met" && target.status !== "undefined" && <p>{target.fallbackMinimumCertified ? "The returned layout reaches the screened-site ceiling with the fewest additional installations for that attainable coverage." : "The returned layout shows the best feasible coverage found in this search. Its bin count applies to that achieved coverage."}</p>}
+          {target && target.status !== "met" && target.status !== "undefined" && <p>{target.fallbackMinimumCertified ? `Verified minimum: ${target.installed} new installations to attain the ${formatPct(target.achievedPct, 2)} screened-site ceiling.` : "The returned layout shows the best feasible coverage found in this search. Its bin count applies to that achieved coverage."}</p>}
           <p>{counts.retain} retained · {counts.relocate} relocated · {counts.install} new · {e.layout.length} total</p>
           <p>Installations {formatTHB(e.costs.installationTHB, true)} · relocation {formatTHB(e.costs.relocationTHB, true)} · required budget {formatTHB(e.costs.totalTHB, true)}</p>
           {target?.lowerBoundNewBins != null && target.status !== "infeasible_on_candidates" && <p className="text-muted">
             Lower bound on new installations: {target.lowerBoundNewBins}.
             {target.status === "met" && e.feasible && counts.install === target.lowerBoundNewBins ? " This layout attains that bound." : ""}
           </p>}
-          <p className="text-muted">The search prioritises fewer installations, then spending. An independent search for the lowest budget could choose a different layout.</p>
+          {target && !target.fallbackMinimumCertified && target.status !== "undefined" && <p className="text-muted">The search prioritises fewer installations, then spending. An independent search for the lowest budget could choose a different layout.</p>}
         </section>
       )}
       <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-1.5 text-[12px]">
@@ -104,7 +104,7 @@ function MetricsStrip({ state, result, onRetry, validity, inspectionOpen, toggle
           </span>
         )}
         {status === "current" && !validity.valid && e && <span className="text-warning-ink">Not a valid recommendation: {validity.reasons.join(" ")}</span>}
-        {status === "current" && validity.valid && result?.plan && !isModified(state) && <span className="text-muted">{result.plan.method}. {stopExplanations[result.plan.stopReason]}</span>}
+        {status === "current" && validity.valid && result?.plan && !target?.fallbackMinimumCertified && !isModified(state) && <span className="text-muted">{result.plan.method}. {stopExplanations[result.plan.stopReason]}</span>}
       </div>
     </div>
   );
