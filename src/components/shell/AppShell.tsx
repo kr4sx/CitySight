@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { LayoutDashboard, MapPin, ArrowUpRight, Columns3, Database, FileText, Layers, Menu, Route, X } from "lucide-react";
 import { CitySketch, Wordmark } from "../brand/Brand";
 import { BRAND_MODULE } from "../lib/config";
-import { formatDateTime } from "../lib/format";
+import { Timestamp } from "../sources/SourceEvidenceCards";
 import { useAppState } from "../state/AppState";
 import { ThemeToggle } from "./ThemeToggle";
 import { StudyAreaPicker } from "./StudyAreaPicker";
@@ -121,7 +121,7 @@ function StatusBar() {
           <p className="break-all"><strong>Snapshot </strong><code>{snapshotId}</code></p>
           <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
             {data.sources.map(source => <p key={source.id}><strong>{source.name}</strong>{" · "}
-              {source.fetchedAt ? <>CitySight retrieval <time dateTime={source.fetchedAt} title={new Date(source.fetchedAt).toISOString()}>{formatDateTime(source.fetchedAt)}</time></> : "Retrieval unavailable"}
+              CitySight retrieval <Timestamp iso={source.fetchedAt} />
             </p>)}
           </div>
         </section>

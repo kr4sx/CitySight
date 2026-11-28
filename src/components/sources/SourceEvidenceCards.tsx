@@ -1,7 +1,7 @@
 import { formatDateTime, formatInt } from "../lib/format";
 import type { SourceEvidence } from "./provenance";
 
-function Timestamp({ iso }: { iso?: string | null }) {
+export function Timestamp({ iso }: { iso?: string | null }) {
   if (!iso || !Number.isFinite(Date.parse(iso))) return <>Unavailable</>;
   return <time dateTime={iso} title={new Date(iso).toISOString()}>{formatDateTime(iso)}</time>;
 }

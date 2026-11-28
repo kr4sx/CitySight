@@ -38,14 +38,19 @@ function layout() {
     height:root.scrollHeight, visibleHeight:root.clientHeight, scroll:root.scrollTop, mainTop:Math.round(bounds.top),
     mainLeft:Math.round(bounds.left),mainWidth:Math.round(bounds.width), clip:issues, tableScroll};
 }
-async function fullShot(page,id,initial) {
+async function fullShot(page,devtools,id,initial) {
   const {cssWidth:w,cssHeight:h,nested,mainTop,mainLeft,mainWidth}=initial;
   const scroll=async(y)=>page.evaluate(({y,nested})=>{
     const el=nested ? document.querySelector("main") : document.scrollingElement;
     el.scrollTo({top:y,behavior:"instant"});
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(el.scrollTop))));
   },{nested,y});
-  const image=async()=>sharp(await page.screenshot({type:"jpeg",quality:74,timeout:30000})).resize(w,h,{fit:"fill"}).jpeg({quality:78}).toBuffer();
+  // A Playwright page screenshot applies a CSS clip to a device-pixel canvas at
+  // page zoom. Direct compositor capture keeps sticky elements at their real positions.
+  const image=async()=>{
+    const shot=await devtools.send("Page.captureScreenshot",{format:"jpeg",quality:74,captureBeyondViewport:false});
+    return sharp(Buffer.from(shot.data,"base64")).resize(w,h,{fit:"fill"}).jpeg({quality:78}).toBuffer();
+  };
   await scroll(0);
   const strips=[{input:await image(),top:0,left:0}];
   let previous=0;
@@ -106,17 +111,33 @@ async function switchArea(page,option) {
   await page.locator('[data-snapshot-id="'+area.snapshotId+'"]').waitFor();
   return {area:area.dataset.areaLabel,id:area.snapshotId,points:area.dataset.features.length,streets:area.dataset.ways.length};
 }
+async function inspectAnalysis(page,devtools) {
+  await page.setViewportSize({width:1280,height:940});
+  await page.goto(origin+"/analysis",{waitUntil:"domcontentloaded"});
+  await page.locator('[data-snapshot-id="'+checks.area.id+'"]').waitFor();
+  const aside=page.locator("main aside:visible");
+  await aside.hover();
+  await page.mouse.wheel(0,4000);
+  await page.waitForFunction(()=>{const el=document.querySelector("main aside");return el.scrollTop>=el.scrollHeight-el.clientHeight-2});
+  checks.analysisSidebar=await aside.evaluate(el=>({height:el.scrollHeight,visible:el.clientHeight,bottom:el.scrollTop}));
+  await fullShot(page,devtools,"analysis-desktop-controls",await page.evaluate(layout));
+  await page.setViewportSize({width:390,height:844});
+  const controls=page.getByRole("button",{name:/Layers and display/});
+  if(await controls.getAttribute("aria-expanded")==="false")await controls.click();
+  assert.equal(await controls.getAttribute("aria-expanded"),"true");
+  await fullShot(page,devtools,"analysis-mobile-controls",await page.evaluate(layout));
+}
 async function run(){
   await fs.mkdir(output,{recursive:true});
   const ctx=await chromium.launchPersistentContext("",{executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",viewport:{width:1440,height:940},colorScheme:"light",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
   try{
-    await registerTransport(ctx);const page=await ctx.newPage();
+    await registerTransport(ctx);const page=await ctx.newPage();const devtools=await ctx.newCDPSession(page);
     const zoomPage=await ctx.newPage();await zoomPage.goto("chrome://settings/appearance");await page.bringToFront();
     page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(60000);
     await prepare(page);
     const health=await page.evaluate(async()=>{const r=await fetch("/api/health");return(await r.json()).deployment});
     if(expected)assert.equal(health.commit,expected);checks.deployment=health;
-    for(const [name,route] of Object.entries(pages)){
+    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:Object.entries(pages))){
       await page.goto(origin+route,{waitUntil:"domcontentloaded"});
       await page.getByText(checks.area.area,{exact:true}).first().waitFor({state:"attached"});
       if(["overview","analysis","optimise"].includes(name)){
@@ -153,7 +174,7 @@ async function run(){
             await page.waitForFunction(label=>document.querySelector('[aria-label="'+label+'"]').scrollLeft>0,await table.getAttribute("aria-label"));
             await table.evaluate(el=>el.scrollLeft=0);
           }
-          const screens=await fullShot(page,id,shape);
+          const screens=await fullShot(page,devtools,id,shape);
           const evidence=await page.evaluate(()=>({area:document.querySelector("[data-snapshot-id]")?.getAttribute("data-snapshot-id")??null,
             dates:[...document.querySelectorAll("time[datetime]")].map(t=>t.dateTime)}));
           results.push({name,theme,width,zoom,id,screens,...shape,...evidence});
@@ -162,6 +183,7 @@ async function run(){
       }
       await zoomPage.evaluate(()=>chrome.settingsPrivate.setDefaultZoom(1));await page.setViewportSize({width:1440,height:940});
     }
+    if(!baseline)await inspectAnalysis(page,devtools);
     await page.setViewportSize({width:390,height:844});
     for(const route of Object.values(pages)) {
       await button(page,"Open navigation").click();
@@ -173,6 +195,8 @@ async function run(){
     if(!baseline) {
       const alternate=await switchArea(page,2);
       assert.notEqual(alternate.id,checks.area.id);
+      await button(page,"Snapshot details").click();
+      await fullShot(page,devtools,"asok-source-evidence",await page.evaluate(layout));
       const initial=await switchArea(page,1);
       assert.equal(initial.id,checks.area.id);
       checks.areaSwitch={alternate,restored:initial};

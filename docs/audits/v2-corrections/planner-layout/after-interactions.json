@@ -1,0 +1,15 @@
+{
+  "lastControlReachable": true,
+  "generateReachable": true,
+  "switchedArea": {
+    "bbox": [
+      100.53,
+      13.74,
+      100.537,
+      13.747
+    ],
+    "snapshotId": "2283769369dce4e2957316dcaafa40664dbb4e5efbb5ed68b56e08fa1407e590",
+    "features": 155,
+    "overlap": 0
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "snapshotId": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+  "before": "https://citysight-bn92ppan1-kris33814-1333.vercel.app",
+  "after": "https://citysight-lglrooget-kris33814-1333.vercel.app",
+  "layouts": {
+    "previous": {
+      "count": 62,
+      "coverage": 93.81674319723712,
+      "cost": 465000
+    },
+    "corrected": {
+      "count": 49,
+      "coverage": 93.81674319723712,
+      "cost": 367500
+    }
+  },
+  "summary": [
+    {
+      "series": "previous.generate",
+      "medianMs": 1572,
+      "minMs": 1298,
+      "maxMs": 1720,
+      "responseBytes": 388790
+    },
+    {
+      "series": "previous.evaluate",
+      "medianMs": 801,
+      "minMs": 645,
+      "maxMs": 969,
+      "responseBytes": 117512
+    },
+    {
+      "series": "corrected.generate",
+      "medianMs": 1676,
+      "minMs": 1430,
+      "maxMs": 1867,
+      "responseBytes": 385588
+    },
+    {
+      "series": "corrected.evaluate",
+      "medianMs": 768,
+      "minMs": 364,
+      "maxMs": 891,
+      "responseBytes": 114217
+    },
+    {
+      "series": "corrected.diagnostics",
+      "medianMs": 730,
+      "minMs": 644,
+      "maxMs": 1156,
+      "responseBytes": 133005
+    }
+  ],
+  "samples": [
+    {
+      "build": "previous",
+      "round": 1,
+      "operation": "generate",
+      "elapsedMs": 1572,
+      "responseBytes": 388790
+    },
+    {
+      "build": "previous",
+      "round": 1,
+      "operation": "evaluate",
+      "elapsedMs": 698,
+      "responseBytes": 117512
+    },
+    {
+      "build": "corrected",
+      "round": 1,
+      "operation": "generate",
+      "elapsedMs": 1818,
+      "responseBytes": 385588
+    },
+    {
+      "build": "corrected",
+      "round": 1,
+      "operation": "evaluate",
+      "elapsedMs": 768,
+      "responseBytes": 114217
+    },
+    {
+      "build": "corrected",
+      "round": 1,
+      "operation": "diagnostics",
+      "elapsedMs": 730,
+      "responseBytes": 133005
+    },
+    {
+      "build": "corrected",
+      "round": 2,
+      "operation": "generate",
+      "elapsedMs": 1430,
+      "responseBytes": 385588
+    },
+    {
+      "build": "corrected",
+      "round": 2,
+      "operation": "evaluate",
+      "elapsedMs": 364,
+      "responseBytes": 114217
+    },
+    {
+      "build": "corrected",
+      "round": 2,
+      "operation": "diagnostics",
+      "elapsedMs": 719,
+      "responseBytes": 133005
+    },
+    {
+      "build": "previous",
+      "round": 2,
+      "operation": "generate",
+      "elapsedMs": 1720,
+      "responseBytes": 388790
+    },
+    {
+      "build": "previous",
+      "round": 2,
+      "operation": "evaluate",
+      "elapsedMs": 969,
+      "responseBytes": 117512
+    },
+    {
+      "build": "previous",
+      "round": 3,
+      "operation": "generate",
+      "elapsedMs": 1487,
+      "responseBytes": 388790
+    },
+    {
+      "build": "previous",
+      "round": 3,
+      "operation": "evaluate",
+      "elapsedMs": 645,
+      "responseBytes": 117512
+    },
+    {
+      "build": "corrected",
+      "round": 3,
+      "operation": "generate",
+      "elapsedMs": 1676,
+      "responseBytes": 385588
+    },
+    {
+      "build": "corrected",
+      "round": 3,
+      "operation": "evaluate",
+      "elapsedMs": 659,
+      "responseBytes": 114217
+    },
+    {
+      "build": "corrected",
+      "round": 3,
+      "operation": "diagnostics",
+      "elapsedMs": 1156,
+      "responseBytes": 133005
+    },
+    {
+      "build": "corrected",
+      "round": 4,
+      "operation": "generate",
+      "elapsedMs": 1867,
+      "responseBytes": 385588
+    },
+    {
+      "build": "corrected",
+      "round": 4,
+      "operation": "evaluate",
+      "elapsedMs": 891,
+      "responseBytes": 114217
+    },
+    {
+      "build": "corrected",
+      "round": 4,
+      "operation": "diagnostics",
+      "elapsedMs": 894,
+      "responseBytes": 133005
+    },
+    {
+      "build": "previous",
+      "round": 4,
+      "operation": "generate",
+      "elapsedMs": 1705,
+      "responseBytes": 388790
+    },
+    {
+      "build": "previous",
+      "round": 4,
+      "operation": "evaluate",
+      "elapsedMs": 885,
+      "responseBytes": 117512
+    },
+    {
+      "build": "previous",
+      "round": 5,
+      "operation": "generate",
+      "elapsedMs": 1298,
+      "responseBytes": 388790
+    },
+    {
+      "build": "previous",
+      "round": 5,
+      "operation": "evaluate",
+      "elapsedMs": 801,
+      "responseBytes": 117512
+    },
+    {
+      "build": "corrected",
+      "round": 5,
+      "operation": "generate",
+      "elapsedMs": 1648,
+      "responseBytes": 385588
+    },
+    {
+      "build": "corrected",
+      "round": 5,
+      "operation": "evaluate",
+      "elapsedMs": 799,
+      "responseBytes": 114217
+    },
+    {
+      "build": "corrected",
+      "round": 5,
+      "operation": "diagnostics",
+      "elapsedMs": 644,
+      "responseBytes": 133005
+    }
+  ]
+}

@@ -29,7 +29,13 @@ async function verifyCoverageInspection(page,origin,output) {
   assert.ok(generated.plan.target.upperBoundPct<100);
   const target=page.getByRole("region",{name:"Coverage target result"});
   await target.getByText(/union of all screened sites/).waitFor();
+  assert.equal(generated.plan.target.fallbackMinimumCertified,true);
+  await target.getByText(`Verified minimum: ${generated.plan.target.installed} new installations to attain the ${generated.plan.target.achievedPct.toFixed(2)}% screened-site ceiling.`,{exact:true}).waitFor();
+  assert.doesNotMatch(await target.innerText(),/Lower bound on new installations|independent search/);
   await target.scrollIntoViewIfNeeded();await snap("target-certificate");
+  const savedName="Certified pilot layout";
+  await btn("Save scenario").click();await page.locator("#scenario-name").fill(savedName);
+  await btn("Save").click();await page.getByRole("dialog").waitFor({state:"hidden"});
 
   const [r]=await Promise.all([score("evaluate",true),btn("Inspect coverage").click()]);
   const exact=(await r.json()).evaluation;
@@ -47,7 +53,7 @@ async function verifyCoverageInspection(page,origin,output) {
   const gap=gaps[0].gap;
   const formatM=d=>d==null?"Unavailable":d>=1000?(d/1000).toFixed(2)+" km":Math.round(d)+" m";
   assert.ok((await card.innerText()).includes("Nearest screened candidate · "+formatM(gap.nearestCandidateDistanceM)));
-  await snap("cell-explanation");
+  await card.scrollIntoViewIfNeeded();await snap("cell-explanation");
   const sourceStates=await page.evaluate(()=>{
     const src=window.__citysightMap.getSource("pl-diagnostics");return src.getData().then(fc=>fc.features.map(f=>[f.properties.id,f.properties.classification]));
   });
@@ -63,7 +69,16 @@ async function verifyCoverageInspection(page,origin,output) {
   const cursor=await page.evaluate(async xy=>{
     const m=window.__citysightMap;
     m.jumpTo({center:xy,zoom:16});
-    await new Promise(resolve=>m.once("idle",resolve));
+    // Wait for the projected diagnostic cell itself, independent of remote basemap tile availability.
+    await new Promise((resolve,reject)=>{
+      const until=performance.now()+10000;
+      function rendered() {
+        if(m.queryRenderedFeatures(m.project(xy),{layers:["pl-diagnostic-cells"]}).length){resolve();return;}
+        if(performance.now()>until){reject(new Error("Diagnostic cell did not render at the requested centre"));return;}
+        requestAnimationFrame(rendered);
+      }
+      rendered();
+    });
     const rect=m.getCanvas().getBoundingClientRect(),p=m.project(xy);
     return {x:rect.x+p.x,y:rect.y+p.y};
   },centre);
@@ -104,6 +119,17 @@ async function verifyCoverageInspection(page,origin,output) {
   const networkPlot=await page.evaluate(async()=>(await window.__citysightMap.getSource("pl-diagnostics").getData()).features.filter(f=>f.properties.classification==="unroutable").map(f=>f.properties.id));
   assert.deepEqual(networkPlot.sort(),disconnected.map(c=>c.id).sort());
   assert.equal(await page.evaluate(()=>Boolean(window.__citysightMap.getLayer("pl-cov-line"))),false);
+  await page.goto(origin+"/reports");
+  await page.locator("#report-select").selectOption({label:savedName});
+  await page.getByRole("row",{name:`Certified minimum new installations for attained coverage ${generated.plan.target.installed}`,exact:true}).waitFor();
+  assert.equal(await page.getByRole("row",{name:/lower bound for requested target/i}).count(),0);
+  const [csv]=await Promise.all([page.waitForEvent("download"),btn("CSV (v2)").click()]);
+  const chunks=[];
+  for await (const chunk of await csv.createReadStream()) chunks.push(chunk);
+  const exported=Buffer.concat(chunks).toString("utf8").replaceAll('""','"');
+  assert.ok(exported.includes('"certificate":"site_union"'));
+  assert.ok(exported.includes('"lowerBoundNewBins":null'));
+  assert.ok(exported.includes('"minimumNewBinsForAttainedCoverage":'+generated.plan.target.installed));
   const evidence={snapshot: g.request().postDataJSON().datasetRef?.snapshotId,target:100,achieved:exact.metrics.coveragePct,upperBound:summary.screenedUpperBoundPct,cost:exact.costs.totalTHB,
     installations:generated.plan.target.installed,gaps:gaps.length,causes:summary.causes,manualCoverage:updated.metrics.coveragePct,walkingUnsupportedCells:disconnected.length};
   await fs.writeFile(path.join(output,"coverage-inspection.json"),JSON.stringify(evidence,null,2));
