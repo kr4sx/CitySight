@@ -47,3 +47,5 @@ select id, status_code, timed_out, created from net._http_response order by crea
 The first two migrations were published at 5299c1c4efdb8c69dfe716db2443b7003c077d2e.
 
 Run `psql -X -v ON_ERROR_STOP=1 -f tests/data/scheduler.sql` in an owner session after all three migrations. This checks the Vault token against the digest and checks grants without sending a refresh or displaying credentials. Distribute only pass/fail evidence. For read-only API verification after initial ingestion, run `BINSIGHT_URL="$AUTHORIZED_DEPLOYMENT" npx tsx tests/data/audit.ts` from the checkout. Include the deployment commit in the handoff.
+
+**Migration set ready for Codex 2 at `1f9aca562abaec717ddf103242dbfdf7c75d47ab`.** Apply through the third file before enabling authenticated refresh. All three files and both SQL verification suites passed against a disposable local database using the PostgreSQL binaries and extensions from supabase/postgres:17.6.1.054. The production operator owns hosted verification and job activation.
