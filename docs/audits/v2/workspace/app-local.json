@@ -1,0 +1,73 @@
+{
+  "suite": "app-local",
+  "at": "2026-11-28T13:41:06.271Z",
+  "passed": 13,
+  "total": 13,
+  "results": [
+    {
+      "name": "navigation reaches all six pages with aria-current",
+      "ok": true,
+      "ms": 24815
+    },
+    {
+      "name": "loading state is shown while the dataset loads",
+      "ok": true,
+      "ms": 2158
+    },
+    {
+      "name": "data-store failure shows an actionable error, never a silent demo, and Retry recovers",
+      "ok": true,
+      "ms": 4877
+    },
+    {
+      "name": "legacy demo preferences restore the genuine area",
+      "ok": true,
+      "ms": 4351
+    },
+    {
+      "name": "overview shows observed, mapped and modelled figures with a continuous georeferenced surface",
+      "ok": true,
+      "ms": 11453
+    },
+    {
+      "name": "analysis layer toggles, surface method/bandwidth, inspection and basemap appearance",
+      "ok": true,
+      "ms": 19097
+    },
+    {
+      "name": "an unavailable source is shown as missing input, not zero activity",
+      "ok": true,
+      "ms": 5540
+    },
+    {
+      "name": "release gates hold installations and walking when placement evidence is present",
+      "ok": true,
+      "ms": 8973
+    },
+    {
+      "name": "without exclusion evidence the defect cannot apply: generation runs, walking stays held",
+      "ok": true,
+      "ms": 3102
+    },
+    {
+      "name": "classic planner runs, saves and exports the legacy CSV",
+      "ok": true,
+      "ms": 9576
+    },
+    {
+      "name": "mobile: drawer navigation, no horizontal overflow, attribution visible",
+      "ok": true,
+      "ms": 31030
+    },
+    {
+      "name": "keyboard: skip link and focus indicators",
+      "ok": true,
+      "ms": 2920
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "ms": 0
+    }
+  ]
+}

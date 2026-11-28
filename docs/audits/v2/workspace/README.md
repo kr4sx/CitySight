@@ -1,0 +1,7 @@
+# Local workspace acceptance
+
+On 28 November 2026 the release-hold build passed 13 Chromium checks with intercepted fixture acquisition and the local mathematical APIs. The run exercised the six-page interface, loading, retry, old demo preferences, the continuous demand surface, source availability, planning holds, classic planning, CSV export, narrow screens, keyboard navigation and uncaught page errors. [Case results](app-local.json)
+
+A separate Chromium run against an isolated local production build closed the browser context after editing a budget and reopened a fresh context with only its saved local storage. Opening the site root restored the planner URL and the exact edited budget. Changing the stored snapshot identity cleared the old proposal. An unavailable rectangle offered the verified pilot, corrupt draft storage recovered, and reset required confirmation. Cancelling retained the workspace and confirming removed its saved draft. [Browser procedure](../../../../tests/frontend/e2e/workspace.ts)
+
+Four unit checks exercised round-trip preservation of manual bin identity and painting, rejection of stale or inconsistent snapshots, rejection of invalid or artificial report records, and retry after browser quota failure. The restored editor starts with no calculated metrics, and the current server evaluates the saved geometry. [Unit tests](../../../../tests/frontend/workspace.test.ts)
