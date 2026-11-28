@@ -1,6 +1,20 @@
 # CitySight integration status
 
-**The protected Singapore preview is live at [citysight-37bml9vih-kris33814-1333.vercel.app](https://citysight-37bml9vih-kris33814-1333.vercel.app). Production release is on hold.** Vercel deployment `dpl_FJsYvKYoh11NoT977evrBnwetrfd` and its health endpoint both identified the application commit as `d4ba7b76d908741aa60fe01d84b4896b6d3a3922`. Supabase connectivity passed. A hosted ACL still permits queue access, so authenticated ingestion and scheduling remain disabled. The real-mode API currently returns zero points, zero ways and unavailable source statuses.
+**The protected release candidate serves genuine stored Bangkok observations.** The initial acquisition and the security checks below supersede the earlier empty-store results. [Protected Singapore preview](https://citysight-37bml9vih-kris33814-1333.vercel.app)
+
+## One-time genuine import, 28 November 2026
+
+| Source | Retrieval time (UTC) | Persisted records in the Siam–Chula study box |
+| --- | --- | --- |
+| Traffy Fondue / Bangkok Metropolitan Administration | 12:25:27.394 | 32 classified complaints |
+| OpenStreetMap contributors (ODbL), official map API | 12:24:30.391 | 5 mapped public baskets, 286 food, 44 retail, 43 transit, 0 market features and 1,182 streets |
+| Total | | **410 point observations and 1,182 street geometries** |
+
+Both acquisitions began at 12:24:01.711 UTC. The operator used the existing adapters, row normaliser, claim RPC and transactional finish RPC without using pg_net or the hosted refresh endpoint. Both sources committed in a single database transaction. Exactly 1,592 snapshot memberships matched their source acquisition times. All geometries were valid EPSG:4326 and intersected the study box. Provider observation times were preserved when available. A repeated initialisation refused the occupied store before contacting the providers.
+
+**Snapshot security acceptance.** The managed pg_net SQL queue retains its broad grant. It is empty, has no active cron jobs or outbound user triggers, and is absent from Realtime. The fourth reviewed function definition, hosted ledger version `20261128122319`, disarms even owner invocation of the former Vault-to-network refresh function. All nine application tables have RLS. Neither browser role can log in to PostgreSQL, access the private or Vault schemas, or execute any public application RPC. A live request using the browser key for the net schema returned HTTP 406 / PGRST106. The GraphQL endpoint reported that the extension is disabled. Vercel has neither hosted-refresh enable flag nor operator bearer configured. Unauthorised POST returned 401 and a bearer probe returned 403. Under these verified public access paths the unused queue poses no identified material risk to this static-snapshot release. The residual SQL grant still blocks any future credentialed pg_net use. [Database assertions](../tests/integration/direct-import-security.sql)
+
+The preview returned both sources as cached with the exact database counts and timestamps. The served full and compact OSM topology matched. The stored-data audit sent the preview’s own observations to its walking planner. Generate and exact evaluate agreed at 25.71% modelled coverage under the audit’s 60,000 THB budget. The displayed coverage and mapped baskets remain model estimates and an incomplete inventory, respectively.
 
 The application includes Claude’s six-page frontend at `8d7bef5f9fd98fb630de359befb9ad3874fb6c51`, Codex 1’s network acquisition at `ba207cdc738938f05037fca3b7cdd74a8f64500c` and the audited mathematical engine. Main retains the shared foundation.
 
@@ -30,7 +44,7 @@ The OSM upstream epoch was unavailable. Of 205 unnoded crossing pairs, 204 had b
 
 The screenshots show application responses on loopback. All planner, comparison and report images use explicit demo mode. [Desktop planner](audits/screenshots/desktop-demo-planner.png) · [Mobile planner](audits/screenshots/mobile-demo-planner.png) · [Scenario comparison](audits/screenshots/desktop-demo-comparison.png) · [Report](audits/screenshots/desktop-demo-report.png) · [Unavailable real store](audits/screenshots/real-store-unavailable.png)
 
-## Hosted verification, 28 November 2026
+## Earlier hosted verification before the direct import, 28 November 2026
 
 The running CitySight environment matches the onboarding draft’s published base version. Both domain-scoped HTTP credentials are bound and ready. No direct provider plugin tools were exposed. Requests using the proxy bindings in Bearer headers returned HTTP 200 for the expected Supabase project and organisation, its migration ledger, the Vercel team and project, and its deployment history. The active network policy permits both management API domains. The release uses the existing Vercel Hobby project.
 
@@ -42,7 +56,7 @@ The running CitySight environment matches the onboarding draft’s published bas
 
 The hosted schema and ledger were empty before migration. Supabase's migration API assigned the versions above. Reconcile by file name and recorded content before using a CLI runner. PostgreSQL 17.12 has PostGIS 3.3.7, pgcrypto 1.3, Vault 0.3.2, pg_cron 1.6.4 and pg_net 0.20.4. RLS is enabled on all nine application tables. Both browser roles lack private schema, Vault, refresh-credential and data-read RPC access. Server RPC and Vault verifier checks passed.
 
-**Queue security gate failed.** `tests/data/scheduler.sql` detected effective SELECT on `net.http_request_queue` for anon, authenticated and service_role. The table owner and PUBLIC grantor are `supabase_admin`. The management SQL identity `postgres` lacks owner membership and grant option. The migration appeared in history without clearing that grant. Only metadata was inspected. No bearer was queued. Hosted source membership, observations and CitySight scheduled jobs were all zero. The state was independently confirmed through the real dataset API. [Owner remediation and resumption](OPERATIONS.md#hosted-pg_net-owner-remediation)
+**Scheduled-refresh security gate failed.** `tests/data/scheduler.sql` detected effective SELECT on `net.http_request_queue` for anon, authenticated and service_role. The table owner and PUBLIC grantor are `supabase_admin`. The management SQL identity `postgres` lacks owner membership and grant option. The migration appeared in history without clearing that grant. Only metadata was inspected. No bearer was queued. Before the one-time import, hosted source membership, observations and CitySight scheduled jobs were all zero. The state was independently confirmed through the real dataset API. [Owner remediation and resumption](OPERATIONS.md#hosted-pg_net-owner-remediation)
 
 The server credential is sensitive on Vercel. The URL and publishable key are configured for preview and production. Node 24 and Next.js are configured. Hosted refresh requires an explicit production-only enable flag after the security gate passes. The preview returned 401 without a credential and 403 with a test bearer. V1, all five V2 operations, HTTP error handling and the packaged genuine network passed against the protected preview. The packaged-network check matched 7,796 nodes, 2,281 ways and the recorded SHA-256.
 

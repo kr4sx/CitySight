@@ -41,3 +41,17 @@ FROM PUBLIC, anon, authenticated, service_role;
 Codex 2 can verify remediation through the management SQL API using `tests/data/scheduler.sql` and direct role privilege checks. Run the Vault and RLS checks again. Set `CITYSIGHT_REFRESH_ENABLED=true` only on an authorised staged production deployment after the gate passes. Keep previews read-only. Verify the exact deployment URL, commit, source commits and real browser workflows before attaching the public production alias. Register the six-hour job only after the real dataset passes acceptance. Setting the enable flag to false and redeploying disables hosted writes. Unschedule the CitySight job separately if it has been created.
 
 The provider integrations use a scoped HTTPS credential placeholder in the Bearer header. Node must use the environment proxy when calling either management API. The native Vercel CLI may reject the placeholder during local token-format validation. The HTTPS API works for this environment. For automatic Git-triggered deployment the Vercel account owner can add GitHub under account Authentication/Login Connections and grant the app access to `kr4sx/CitySight`. Manual source deployment to the verified project does not require that connection.
+
+## Direct-import release
+
+The hackathon release uses an immutable, one-time pilot import. Leave `CITYSIGHT_REFRESH_ENABLED` unset, leave the CitySight cron job absent, and retain the fourth migration, `binsight_disable_network_refresh`. It makes the private scheduler function fail before any network or Vault operation. Calling the hosted refresh endpoint is unnecessary.
+
+The one-time importer is `ops/cloud/import-initial.ts`. On the original empty CitySight database the operator ran the following from the repository root on Node 24 with a management credential bound to `api.supabase.com`.
+
+```sh
+NODE_USE_ENV_PROXY=1 node --conditions=react-server --import tsx ops/cloud/import-initial.ts
+```
+
+The importer verifies the target, acquires and normalises both sources through the shared adapters, and uses the existing lease and finish RPCs inside one owner transaction. It checks counts, preserves provider acquisition and observation timestamps, and rolls both sources back on failure. An existing snapshot prevents replay. Do not clear snapshots to rerun this initial import. The separate packaged OSM network retains its own retrieval time.
+
+For this read-only pilot, run `tests/integration/direct-import-security.sql`, verify the REST schema allowlist and fresh hosted responses, then run the stored-data audit with `BINSIGHT_URL=<authorised-origin> npx --no-install tsx tests/data/audit.ts --engine`. Recheck public-role exposure whenever schemas, GraphQL, Realtime, webhooks, login grants or HTTP workflows change. The uncorrected managed queue ACL still blocks future pg_net use. Resuming a scheduler also requires separate review and replacement of the disarmed function. Preserve the snapshot during any rollback. The existing classic planner is available at `/optimise?classic=1`.
