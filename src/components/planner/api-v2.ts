@@ -314,3 +314,14 @@ export async function evaluatePlan(inp: PlannerInputs, layout: { id: string; lon
   const [r, surface, cands] = await Promise.all([call<"evaluate">({ version: "2", operation: "evaluate", ...base, layout: wire }, signal), surfaceP, candP]);
   return assemble("evaluate", inp, r.evaluation, same ? r.evaluation : null, surface, r.network, cands, null, r.warnings, r.datasetMode, manualIds);
 }
+
+/** Additional exact scoring is opt-in. It never mutates a layout, demand or the search settings. */
+export async function inspectCoverage(inputs: PlannerInputs, result: PlannerResult, signal: AbortSignal): Promise<LayoutEvaluation> {
+  const base = request(inputs);
+  const layout = result.evaluation.layout.map(({id,coordinate,existingBinId})=>({id,coordinate,...(existingBinId ? {existingBinId}:{})}));
+  const response = await call<"evaluate">({
+    ...base, version:"2", operation:"evaluate", scenario:{...base.scenario,coverageDiagnostics:true}, layout,
+  },signal);
+  if (!response.evaluation.coverageDiagnostics) throw new ApiFailure("The planner omitted coverage diagnostics.",200);
+  return response.evaluation;
+}

@@ -23,16 +23,12 @@ import { isModified, wireRecommended, resultStatus, type EditBin, type PlannerAc
 import { PlannerOverlay, canDrag, dabAt } from "./PlannerOverlay";
 import { PlanningPanel } from "./PlanningPanel";
 import { BRUSH_RANGE, DEFAULT_BRUSH, dabPeak, type BrushSettings, type BrushTool } from "./brush";
+import { CoverageCellsLayer, CoverageInspection, COVERAGE_LAYER, useCoverageInspection } from "./CoverageInspection";
+import { diagnosticCells, stopExplanations, targetConclusion, type CoverageClass } from "./coverage-diagnostics";
+import { projection } from "@/lib/optimization/spatial";
 import { ISSUE_COPY, recommendationValidity } from "./validity";
 
 const MODE_LABEL = { expansion: "Fixed bins", relocation: "Movable bins", ideal: "Ideal network" } as const;
-const TARGET_STATUS = {
-  met: "The layout reaches the target.",
-  infeasible_on_candidates: "The target is infeasible on the screened sites under these constraints.",
-  heuristic_shortfall: "The search stopped below the target. A different feasible layout may reach it.",
-  undefined: "Coverage is unavailable for this demand surface or routing network.",
-};
-
 /* ------------------------------------------------------------------ metrics strip */
 function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "bad" | "muted" }) {
   return (
@@ -44,7 +40,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; su
   );
 }
 
-function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerState; result: PlannerResult | null; onRetry: () => void; validity: ReturnType<typeof recommendationValidity> }) {
+function MetricsStrip({ state, result, onRetry, validity, inspectionOpen, toggleInspection }: { inspectionOpen:boolean; toggleInspection:()=>void; state: PlannerState; result: PlannerResult | null; onRetry: () => void; validity: ReturnType<typeof recommendationValidity> }) {
   const status = resultStatus(state);
   const e = result?.evaluation;
   const walking = state.settings.distanceMode === "network";
@@ -74,8 +70,10 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
           <p className="font-medium text-ink">
             Target {formatPct(targetPct)} · layout {formatPct(e.metrics.coveragePct)} · baseline {formatPct(target?.baselinePct ?? e.baseline.coveragePct)}
           </p>
-          <p>{target ? TARGET_STATUS[target.status] : e.metrics.coveragePct === null ? "Coverage is unavailable." :
+          {target?.upperBoundPct != null && <p>Screened-site coverage ceiling <strong>{formatPct(target.upperBoundPct,2)}</strong> before spending, count and separation limits.</p>}
+          <p>{target ? targetConclusion(target) : e.metrics.coveragePct === null ? "Coverage is unavailable." :
             e.feasible && e.metrics.coveragePct + 1e-10 >= targetPct ? "This evaluated layout reaches the target." : "This evaluated layout does not meet the target and constraints."}</p>
+          {target && target.status !== "met" && target.status !== "undefined" && <p>The returned layout is the best feasible coverage found within this search. Its bin count does not establish a minimum for the unmet target.</p>}
           <p>{counts.retain} retained · {counts.relocate} relocated · {counts.install} new · {e.layout.length} total</p>
           <p>Installations {formatTHB(e.costs.installationTHB, true)} · relocation {formatTHB(e.costs.relocationTHB, true)} · required budget {formatTHB(e.costs.totalTHB, true)}</p>
           {target?.lowerBoundNewBins != null && <p className="text-muted">
@@ -86,6 +84,9 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
         </section>
       )}
       <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-1.5 text-[12px]">
+        <button type="button" aria-expanded={inspectionOpen} aria-controls="coverage-inspection" onClick={toggleInspection} className="rounded px-2 py-1 font-medium text-forest underline underline-offset-2">
+          {inspectionOpen ? "Close coverage inspection" : "Inspect coverage"}
+        </button>
         {status === "recalculating" && <Spinner label="Recalculating — figures above describe the previous layout" size={13} />}
         {status === "none" && (state.evaluatingSeq !== null || state.generatingFrom !== null) && <Spinner label="Evaluating layout…" size={13} />}
         {status === "stale" && <span className="text-warning-ink">Waiting to evaluate the latest edit…</span>}
@@ -103,7 +104,7 @@ function MetricsStrip({ state, result, onRetry, validity }: { state: PlannerStat
           </span>
         )}
         {status === "current" && !validity.valid && e && <span className="text-warning-ink">Not a valid recommendation: {validity.reasons.join(" ")}</span>}
-        {status === "current" && validity.valid && result?.plan && !isModified(state) && <span className="text-muted">{result.plan.method} · stopped: {result.plan.stopReason.replace(/_/g, " ")}. Heuristic, not a proven optimum.</span>}
+        {status === "current" && validity.valid && result?.plan && !isModified(state) && <span className="text-muted">{result.plan.method}. {stopExplanations[result.plan.stopReason]}</span>}
       </div>
     </div>
   );
@@ -277,6 +278,12 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const [showHeat, setShowHeat] = useAreaPreference("planner.showHeat", true);
   const [opacity, setOpacity] = useAreaPreference("planner.opacity", 0.85);
   const [showCoverage, setShowCoverage] = useAreaPreference("planner.showCoverage", true);
+  const [showExisting,setShowExisting] = useAreaPreference("planner.showExisting",true);
+  const [showProposed,setShowProposed] = useAreaPreference("planner.showProposed",true);
+  const [showCandidates,setShowCandidates] = useAreaPreference("planner.showCandidates",false);
+  const [inspectorOpen,setInspectorOpen] = useState(false);
+  const [cellId,setCellId] = useState<string | null>(null);
+  const [classes,setClasses] = useAreaPreference<Record<CoverageClass,boolean>>("planner.coverageClasses",{covered:true,uncovered:true,unroutable:true});
   const [showAdjustments, setShowAdjustments] = useAreaPreference("planner.showAdjustments", true);
   const [demandView, setDemandView] = useAreaPreference<"scenario" | "observed">("planner.demandView", "scenario");
   const [displayOpen, setDisplayOpen] = useState(false);
@@ -289,6 +296,11 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const result = state.result;
   const s = state.settings;
   const walking = s.distanceMode === "network";
+  const exactBasis = resultStatus(state) === "current" && state.generatingFrom===null ? result : null;
+  const inspection = useCoverageInspection(inspectorOpen,exactBasis,{dataset:data,network,settings:s});
+  const cells = useMemo(()=>inspection?.exact && exactBasis ? diagnosticCells(exactBasis.cells,inspection.exact) : [], [inspection,exactBasis]);
+  const selectedCell = cells.find(c=>c.id===cellId && classes[c.classification]);
+  const studyPlane = useMemo(()=>projection(data.bbox),[data.bbox]);
   const evidenceWays = walking && network ? network.ways : data.ways;
   const placementEvidence = useMemo(() => hasPlacementExclusions(evidenceWays), [evidenceWays]);
   const placementHeld = !ENGINE_GATES.placement && placementEvidence;
@@ -335,13 +347,13 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
       scale={heatScale}
       tone={appearance === "light" ? "light" : "dark"}
       method={result?.surface.method ?? null}
-      scaleNote={`${demandView === "observed" ? "Observed-only demand" : s.demand.adjustments.length ? "Scenario demand incl. adjustments" : "Scenario demand"} · scale fixed at first result${currentMax && heatScale && currentMax > heatScale * 1.001 ? " (some cells exceed it)" : ""}.`}
+      scaleNote={`${demandView === "observed" ? "Observed-only demand" : s.demand.adjustments.length ? "Scenario demand incl. adjustments" : "Scenario demand"} · interpolated between cell centres; scale fixed at first result${currentMax && heatScale && currentMax > heatScale * 1.001 ? " (some cells exceed it)" : ""}.`}
     >
       <ul className="mt-2 space-y-1 border-t border-line pt-2 text-[11px]">
         <li className="flex items-center gap-2"><span className="cs-marker !h-3.5 !w-3.5 !border" data-kind="existing" style={{ display: "inline-block" }} /> Mapped basket</li>
         <li className="flex items-center gap-2"><span className="cs-marker !h-3.5 !w-3.5 !border" data-kind="new" style={{ display: "inline-block" }} /> New site (requires field verification)</li>
         {s.mode === "ideal" && <li className="flex items-center gap-2"><span className="cs-ghost inline-block" /> Observed basket (comparison)</li>}
-        {showCoverage && <li className="flex items-center gap-2"><span className="inline-block h-2.5 w-3.5 rounded-sm bg-forest/20 ring-1 ring-forest/40" /> {walking ? "Covered cells (walking)" : `${s.coverageRadiusM} m catchment (display)`}</li>}
+        {showCoverage && !inspectorOpen && <li className="flex items-center gap-2"><span className="inline-block h-2.5 w-3.5 rounded-sm bg-forest/20 ring-1 ring-forest/40" /> {walking ? "Covered cells (walking)" : `${s.coverageRadiusM} m catchment (display)`}</li>}
       </ul>
     </HeatLegend>
   );
@@ -405,7 +417,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
         </aside>
 
         <section className="cs-planning-surface min-w-0">
-          <MetricsStrip state={state} result={result} onRetry={retry} validity={validity} />
+          <MetricsStrip inspectionOpen={inspectorOpen} toggleInspection={()=>setInspectorOpen(v=>!v)} state={state} result={result} onRetry={retry} validity={validity} />
           {/* toolbar — outside the map so it never intercepts map gestures */}
           <div className="cs-map-tools flex flex-wrap items-center gap-1 border-b border-line bg-surface px-2 py-1.5">
             <div role="group" aria-label="Map tools" className="flex items-center gap-0.5 rounded-lg bg-ivory p-0.5">
@@ -476,8 +488,11 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
               <Slider label="Surface opacity" min={0.2} max={1} step={0.05} value={opacity} onChange={setOpacity} format={(v) => `${Math.round(v * 100)}%`} disabled={!showHeat} />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
                 <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /> Demand</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showCoverage} onChange={(e) => setShowCoverage(e.target.checked)} /> Coverage</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showCoverage} onChange={(e) => setShowCoverage(e.target.checked)} /> {walking?"Covered cells":"Radius outlines"}</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showAdjustments} onChange={(e) => setShowAdjustments(e.target.checked)} /> Edit outlines</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showExisting} onChange={e=>setShowExisting(e.target.checked)}/>Existing bins</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showProposed} onChange={e=>setShowProposed(e.target.checked)}/>Proposed bins</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showCandidates} onChange={e=>setShowCandidates(e.target.checked)}/>Screened candidate sites</label>
                 <Button size="sm" onClick={() => setHeatScale(currentMax)} disabled={!currentMax}><Eye size={13} /> Rescale</Button>
               </div>
             </div>
@@ -490,10 +505,20 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
           )}
 
           <div className="cs-planning-map">
-            <BinMap bbox={data.bbox} appearance={appearance} attribution={attributionFor(data)} label="Planning map. Bins are focusable buttons; use the inspector to move them by keyboard." className="absolute inset-0" onMap={setMap} pickLayers={[]}
-              onPick={() => { if (tool === "select" && !draggingId) dispatch({ type: "select", id: null }); }}>
+            <BinMap bbox={data.bbox} appearance={appearance} attribution={attributionFor(data)} label="Planning map. Bins are focusable buttons; use the inspector to move them by keyboard." className="absolute inset-0" onMap={setMap} pickLayers={inspectorOpen ? [COVERAGE_LAYER] : []}
+              onPick={(hit,coordinate) => {
+                if (tool !== "select" || draggingId) return;
+                dispatch({type:"select",id:null});
+                if (!inspectorOpen) return;
+                const [x,y]=studyPlane.project(coordinate);
+                setCellId(hit?.layer===COVERAGE_LAYER ? `cell:${Math.floor(x/50)}:${Math.floor(y/50)}` : null);
+              }}>
               <DataLayers dataset={data} visibility={{ ...DEFAULT_VISIBILITY, bin: false, complaint: false }} selectedId={null} appearance={appearance} />
+              {inspectorOpen && <CoverageCellsLayer bbox={data.bbox} cells={cells} show={classes} selectedId={selectedCell?.id ?? null}/>}
               <PlannerOverlay
+                showExisting={showExisting}
+                showProposed={showProposed}
+                showCandidates={showCandidates}
                 bbox={data.bbox}
                 appearance={appearance}
                 layout={state.layout}
@@ -507,7 +532,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 heatScale={heatScale}
                 heatOpacity={opacity}
                 heatVisible={showHeat}
-                coverageVisible={showCoverage}
+                coverageVisible={showCoverage && !inspectorOpen}
                 radiusM={s.coverageRadiusM}
                 walking={walking}
                 adjustments={s.demand.adjustments}
@@ -521,6 +546,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 dragDisabled={editingHeld}
               />
             </BinMap>
+            {inspectorOpen && selectedCell && !inspecting && !brushActive && <a href="#coverage-inspection" className="float-panel absolute right-3 top-3 z-10 px-2 py-1 text-xs text-ink">Cell details · {selectedCell.id} ↓</a>}
             {brushActive && <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-6 w-6 -translate-x-1/2 -translate-y-1/2 opacity-60"><Crosshair size={24} /></div>}
             {!inspecting && !brushActive && <div className="float-panel absolute top-3 left-3 z-10 hidden w-[230px] p-3 md:block">{legend}</div>}
             {inspecting && selectedEdit && (
@@ -542,6 +568,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
       </div>
 
     </div>
+      {inspectorOpen && <CoverageInspection cells={cells} exact={inspection?.exact} error={inspection?.error} show={classes} setShow={setClasses} selected={selectedCell} onSelect={setCellId} walking={walking}/>}
       {/* selectable layout list */}
       <section className="border-t border-line bg-surface px-4 py-4 sm:px-6" aria-labelledby="layout-list">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
