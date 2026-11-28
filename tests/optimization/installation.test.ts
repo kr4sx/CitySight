@@ -8,6 +8,7 @@ import type {
 } from "../../src/lib/optimization/v2/contracts";
 import { Work } from "../../src/lib/optimization/spatial";
 import { context } from "../../src/lib/optimization/v2/context";
+import { generate } from "../../src/lib/optimization/v2/generate";
 import { evaluate } from "../../src/lib/optimization/v2/layout";
 import { adviceLookup } from "../../src/lib/optimization/v2/bin-advice";
 
@@ -47,6 +48,19 @@ const study = {
 function setup(features: UrbanFeature[], settings = scenario) {
   return context({ ...study, features }, [], settings, new Work());
 }
+test("requesting priorities preserves the generated plan, layout and exact score", () => {
+  const food = [0, 0.002, 0.002, 0.0038].map((x, i) => point("food", x, i));
+  const withAdvice = setup(food);
+  const withoutAdvice = setup(food, { ...scenario, installationPriorities: false });
+  const generated = generate(withAdvice);
+  assert(generated.layout.length > 0);
+  assert.deepEqual(generated, generate(withoutAdvice));
+  const { installation, ...scored } = evaluate(withAdvice, generated.layout);
+  const { installation: absent, ...original } = evaluate(withoutAdvice, generated.layout);
+  assert(installation && installation.steps.length > 0);
+  assert.equal(absent, undefined);
+  assert.deepEqual(scored, original);
+});
 test("overlaps and existing coverage are removed sequentially, every phase equals exact evaluation, and moves invalidate ranks", () => {
   const food = [0, 0, 0, 0, 0.002, 0.002, 0.0038].map((x, i) =>
     point("food", x, i),

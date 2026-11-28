@@ -42,6 +42,38 @@ async function save(p, name) {
   await btn(p, "Save").click();
   await p.getByRole("dialog").waitFor({ state: "hidden" });
 }
+// The workspace scrolls inside main. Capture each visible slice at its real size.
+async function captureFullWorkspace(page) {
+  const main = page.locator("#main");
+  const box = await main.boundingBox();
+  const { height, viewport } = await main.evaluate((e) => ({
+    height: e.scrollHeight,
+    viewport: e.clientHeight,
+  }));
+  const width = Math.floor(box.width);
+  const pieces = [];
+  for (let offset = 0; offset < height; ) {
+    const top = await main.evaluate((e, y) => {
+      e.scrollTo({ top: y, behavior: "instant" });
+      return e.scrollTop;
+    }, offset);
+    await main.evaluate(() => new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    ));
+    const skip = offset - top;
+    const rows = Math.min(viewport - skip, height - offset);
+    assert(rows > 0);
+    const input = await page.screenshot({
+      clip: { x: Math.ceil(box.x), y: Math.ceil(box.y) + skip, width, height: rows },
+      animations: "disabled",
+    });
+    pieces.push({ input, left: 0, top: offset });
+    offset += rows;
+  }
+  await require("sharp")({ create: { width, height, channels: 3, background: "white" } })
+    .composite(pieces).jpeg({ quality: 78 }).toFile(path.join(output, "workspace-full.jpg"));
+  await main.evaluate((e) => e.scrollTo({ top: 0, behavior: "instant" }));
+}
 async function main() {
   await fs.mkdir(output, { recursive: true });
   const browser = await chromium.launch({
@@ -112,12 +144,7 @@ async function main() {
     );
     await page.locator("h1").scrollIntoViewIfNeeded();
     await shot("workspace");
-    await page.screenshot({
-      path: path.join(output, "workspace-full.jpg"),
-      quality: 74,
-      fullPage: true,
-      animations: "disabled",
-    });
+    await captureFullWorkspace(page);
     const section = page.getByRole("region", {
       name: "Installation Priorities",
     });
@@ -280,7 +307,8 @@ async function main() {
         await page.waitForFunction(
           () =>
             window.__citysightMap?.getSource("openmaptiles") &&
-            window.__citysightMap.areTilesLoaded(),
+            window.__citysightMap.areTilesLoaded() &&
+            window.__citysightMap.queryRenderedFeatures().some((f) => f.source === "openmaptiles"),
           null,
           { timeout: 30000 },
         );
