@@ -16,7 +16,7 @@ export function registerAssistantTools(group: Record<string, Handler>) {
 }
 
 export function assistantToolRoute(name: string): string | null {
-  if (name.startsWith("planner_") || ["scenario_save","scenario_restore","scenario_run_comparison"].includes(name)) return "/optimise";
+  if (name.startsWith("planner_") || ["scenario_save","scenario_restore","scenario_overwrite","scenario_run_comparison"].includes(name)) return "/optimise";
   if (name.startsWith("map_")) return "/analysis";
   if (name.startsWith("classic_")) return "/optimise?classic=1";
   return null;
