@@ -42,9 +42,21 @@ async function run() {
     await open.click();
     const field=page.getByRole("textbox",{name:"Planning request"});
     await page.locator("[data-snapshot-id]").first().waitFor();
-    const prompts=process.env.CITY_ASSISTANT_TRIAL==="location"?
-      ["Find Siam Paragon, then show the study rectangle for 500 metres around it. Do not acquire data."]:
-      ["Use the current study area. Set the maximum number of new bins to 3 with a budget of 22500 baht. Generate the budget-constrained layout and show coverage and total cost.","Which bin should we install first, and why? Use the evaluated installation priorities for the current plan."];
+    const trial=process.env.CITY_ASSISTANT_TRIAL || "planning";
+    const tasks={
+      location:["Find Siam Paragon, then show the study rectangle for 500 metres around it. Do not acquire data."],
+      comparison:["Compare budgets of 15000 and 30000 baht in this area. Keep other assumptions the same and save both alternatives.", "Open the report for the higher budget scenario and export its versioned site CSV."],
+      target:["Aim for 50% walking coverage with existing bins fixed. Allow up to five new installations. Generate the layout and explain the target status."],
+      demand:["In the current planner, use grid demand with food weighted at 0.6. Leave the other factors unchanged and identify the highest demand cells."],
+      planning:["Use the current study area. Set the maximum number of new bins to 3 with a budget of 22500 baht. Generate the budget-constrained layout and show coverage and total cost.","Which bin should we install first, and why? Use the evaluated installation priorities for the current plan."],
+    };
+    const prompts=tasks[trial];assert.ok(prompts);
+    // Respond only to an explicit fixed-inventory confirmation in the target trial.
+    if(trial==="target") await page.addLocatorHandler(page.getByRole("button",{name:"Confirm action",exact:true}), async()=>{
+      const panel=page.getByRole("region",{name:"Action confirmation"});
+      const content=await panel.innerText();assert.match(content,/Planning settings|Planner settings/i);assert.match(content,/expansion/i);
+      await panel.getByRole("button",{name:"Confirm action",exact:true}).click();
+    });
     const turns=[];
     for(const [i,message] of prompts.entries()){
       await field.fill(message);await page.getByRole("button",{name:"Send request"}).click();
@@ -57,7 +69,16 @@ async function run() {
       turns.push(compact); console.log(JSON.stringify(compact));
       await fs.mkdir(output,{recursive:true});await fs.writeFile(output+"/turns.json",JSON.stringify(turns,null,2));
       assert.equal(turn.state,"done");assert.equal(turn.fallback,false);
-      if(prompts.length===1) {
+      if(trial==="comparison"){
+        const tool=i?"scenario_report":"scenario_run_comparison";
+        assert.ok(turn.steps.some(s=>s.name===tool&&s.ok),tool);
+      }else if(trial==="target"){
+        const step=turn.steps.find(s=>s.name==="planner_generate"&&s.ok);
+        assert.ok(step);assert.equal(step.data.settings.distanceMode,"network");assert.equal(step.data.settings.objective,"target");assert.equal(step.data.settings.mode,"expansion");assert.equal(step.data.settings.targetCoveragePct,50);
+        assert.ok(engines.some(e=>e.metrics.coveragePct===step.data.metrics.coveragePct));
+      }else if(trial==="demand"){
+        assert.ok(turn.steps.some(s=>s.name==="planner_demand"&&s.ok));
+      }else if(trial==="location") {
         assert.ok(turn.steps.some(s=>s.name==="area_radius"&&s.ok));
         assert.ok(turn.steps.some(s=>s.name==="area_search"&&s.ok));
       } else if(!i){
