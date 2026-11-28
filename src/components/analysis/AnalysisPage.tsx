@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
+import { describeSources } from "../sources/provenance";
 import { SlidersHorizontal } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
 import { useAppState } from "../state/AppState";
@@ -69,6 +71,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
   const appearance: Appearance = display.appearance;
 
   const unavailable = new Set(data.sources.filter((s) => s.status === "unavailable").map((s) => s.id));
+  const provenance = useMemo(() => describeSources(data), [data]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
     for (const f of data.features) c[f.kind] = (c[f.kind] ?? 0) + 1;
@@ -168,6 +171,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
           <h1 className="mt-1 text-[24px] leading-tight">Demand and infrastructure</h1>
           <p className="mt-1.5 text-[12px] leading-relaxed text-muted">Toggle observed, mapped and modelled layers. Click points or cells to inspect provenance.</p>
         </div>
+        <SourceEvidenceCards compact sources={provenance} />
         {controls}
       </aside>
       <div className="relative min-w-0 flex-1">
@@ -213,6 +217,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
           </div>
         )}
         <div className="bg-surface lg:hidden">
+          <SourceEvidenceCards compact sources={provenance} />
           <button type="button" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)} className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-[14px] font-semibold">
             <SlidersHorizontal size={16} /> Layers and display
             <span className="ml-auto text-[12px] font-normal text-muted">{controlsOpen ? "Hide" : "Show"}</span>

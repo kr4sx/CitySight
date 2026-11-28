@@ -2,10 +2,10 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
   outputFileTracingExcludes: {
-    "/api/areas/resolve": ["./data/bangkok/networks/**"],
+    "/api/{areas/resolve,optimize/v2}": ["./data/bangkok/networks/**"],
   },
   outputFileTracingIncludes: {
-    "/api/areas/resolve": [
+    "/api/{areas/resolve,optimize/v2}": [
       "./data/bangkok/areas/*.json",
       "./data/bangkok/objects/*.json.gz",
     ],

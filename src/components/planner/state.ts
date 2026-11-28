@@ -119,7 +119,15 @@ export function plannerReducer(s: PlannerState, a: PlannerAction): PlannerState 
     case "settings": {
       const settings = { ...s.settings, ...a.patch };
       if (a.patch.mode && a.patch.mode !== s.settings.mode) {
-        // Mode changes clear the layout, history and recommendation.
+        if (settings.mode !== "ideal" && s.settings.mode !== "ideal") {
+          const original = new Map(s.observed.map(b => [b.id, b]));
+          const layout = settings.mode === "expansion"
+            ? s.layout.map(b => original.get(b.id) ?? b)
+            : s.layout;
+          return { ...s, settings, layout, past: [], future: [], recommended: null, editSeq: s.editSeq + 1,
+            errorSeq: null, generationError: null };
+        }
+        // Internal ideal-network regression and legacy comparisons use a different inventory.
         return { ...s, settings, layout: initialLayout(settings.mode, s.observed), past: [], future: [], recommended: null, editSeq: s.editSeq + 1, errorSeq: null, selectedId: null, notice: null, generationError: null };
       }
       return { ...s, settings, editSeq: s.editSeq + 1, errorSeq: null };

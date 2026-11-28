@@ -35,13 +35,13 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return UNAVAILABLE;
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return UNAVAILABLE;
-  return new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+  return new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }) + " Bangkok (UTC+7)";
 }
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return UNAVAILABLE;
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return UNAVAILABLE;
-  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" });
 }
 /** Relative age such as "3 h ago"; null when the timestamp is missing or invalid. */
 export function formatAge(iso: string | null | undefined, now = Date.now()): string | null {

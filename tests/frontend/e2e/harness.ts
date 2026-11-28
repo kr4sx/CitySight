@@ -87,7 +87,7 @@ export interface DataControl {
   traffy: "ok" | "unavailable";
 }
 export async function routeData(page: Page, ctl: DataControl) {
-  await page.route("**/api/data?**", async (route: Route) => {
+  await page.route(url => ["/api/data", "/api/areas/resolve"].includes(url.pathname), async (route: Route) => {
     const url = new URL(route.request().url());
     if (ctl.delayMs) await new Promise((r) => setTimeout(r, ctl.delayMs));
     if (url.searchParams.get("mode") === "demo") return route.fulfill({ json: fixtureDemo() });
@@ -97,6 +97,14 @@ export async function routeData(page: Page, ctl: DataControl) {
     if (ctl.traffy === "unavailable") {
       dataset.features = dataset.features.filter((f) => f.source !== "traffy");
       dataset.sources = dataset.sources.map((s) => (s.id === "traffy" ? { ...s, status: "unavailable" as const, fetchedAt: null, recordCount: 0 } : s));
+    }
+    if (url.pathname === "/api/areas/resolve") {
+      if (url.searchParams.get("bbox") !== dataset.bbox.join(",")) {
+        return route.fulfill({status:404,json:{error:"No matching test study area."}});
+      }
+      const network = fixtureCompactNetwork();
+      if (!ctl.evidence) network.ways = network.ways.map(({binPlacement: _b, excludedPlacementNodes: _n, ...way}) => way);
+      return route.fulfill({json:{schemaVersion:"1", snapshotId:`fixture-${ctl.evidence}-${ctl.traffy}`, bbox:dataset.bbox, dataset, network},headers:{"X-Fixture":"synthetic"}});
     }
     return route.fulfill({ json: dataset, headers: { "X-Fixture": "synthetic" } });
   });

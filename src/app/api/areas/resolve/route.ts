@@ -1,20 +1,14 @@
-import path from "node:path";
-import { AreaStore } from "@/lib/data/areas/cache";
 import { InvalidArea, parseArea } from "@/lib/data/areas/geography";
+import { resolveStudyArea } from "@/lib/study-area.server";
+import { InputError } from "@/lib/optimization/spatial";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const store = new AreaStore(path.join(process.cwd(), "data/bangkok"));
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     if (params.size !== 1) throw new InvalidArea("Supply one bbox parameter");
     const box = parseArea(params.get("bbox"));
-    const item = await store.get(box);
-    if (!item)
-      return Response.json(
-        { error: "This Bangkok rectangle has not been prepared." },
-        { status: 404, headers: { "Cache-Control": "public, max-age=15" } },
-      );
+    const item = await resolveStudyArea(box);
     const etag = 'W/"' + item.snapshotId + '"';
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -38,16 +32,16 @@ export async function GET(request: Request) {
     )
       return new Response(null, { status: 304, headers });
     // Next's HTTP server negotiates gzip for JSON. Supplying encoded bytes here double-compresses it.
-    return new Response(new Uint8Array(item.plain), {headers});
+    return Response.json(item, { headers });
   } catch (e) {
-    const invalid = e instanceof InvalidArea;
+    const invalid = e instanceof InvalidArea || e instanceof InputError;
     return Response.json(
       {
         error: invalid
           ? e.message
           : "Verified geographical snapshot temporarily unavailable.",
       },
-      { status: invalid ? 400 : 503, headers: { "Cache-Control": "no-store" } },
+      { status: e instanceof InputError ? e.status : invalid ? 400 : 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

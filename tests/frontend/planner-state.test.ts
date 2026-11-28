@@ -107,3 +107,14 @@ test("expansion cannot remove observed bins; existing bins reset to observed coo
   s = plannerReducer(s, { type: "resetBin", id: "osm:node/1" });
   assert.equal(s.layout[0].lon, 100.53);
 });
+
+test("changing fixed-bin policy preserves new sites and restores original mapped coordinates", () => {
+  let s = plannerReducer(initPlanner(observed), {type:"addBin",lon:100.53,lat:13.742});
+  const added = s.layout[1];
+  s = plannerReducer(s,{type:"settings",patch:{mode:"relocation"}});
+  assert.deepEqual(s.layout[1],added);
+  s = plannerReducer(s,{type:"commitLayout",layout:[{...s.layout[0],lon:s.layout[0].lon+.001},added]});
+  s = plannerReducer(s,{type:"settings",patch:{mode:"expansion"}});
+  assert.deepEqual(s.layout,[observed[0],added]);
+  assert.equal(s.past.length,0);
+});

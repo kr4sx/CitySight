@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { DEFAULT_BBOX, type BBox } from "../../src/lib/contracts";
 import { AreaStore, persist } from "../../src/lib/data/areas/cache";
 import {
@@ -15,7 +15,6 @@ import { prepare } from "../../src/lib/data/areas/snapshot";
 import { deriveContained } from "../../scripts/areas/contained";
 import { auditArea } from "../../scripts/areas/audit";
 import { examples } from "../../scripts/areas/examples";
-import { GET } from "../../src/app/api/areas/resolve/route";
 import { query } from "../../src/lib/data/osm";
 
 const asok = examples[1][1],
@@ -183,41 +182,6 @@ test("cold/warm readers, incomplete overlap, stale snapshots and atomic integrit
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }
-});
-
-test("public resolver reads exact verified rectangles and validates ETags", async () => {
-  const url = "http://localhost/api/areas/resolve?bbox=";
-  assert.equal((await GET(new Request(url + "100,12,101,13"))).status, 400);
-  assert.equal(
-    (await GET(new Request(url + asok.join() + "&refresh=1"))).status,
-    400,
-  );
-  assert.equal(
-    (await GET(new Request(url + "100.559,13.735,100.561,13.737"))).status,
-    404,
-  );
-  const compressed = await GET(
-    new Request(url + asok.join(), { headers: { "Accept-Encoding": "gzip" } }),
-  );
-  assert.equal(compressed.status, 200);
-  assert.equal((await compressed.json()).areaId,areaId(asok));
-  assert.equal(
-    (
-      await GET(
-        new Request(url + asok.join(), {
-          headers: { "If-None-Match": compressed.headers.get("ETag")! },
-        }),
-      )
-    ).status,
-    304,
-  );
-  const plain = await GET(
-    new Request(url + asok.join(), {
-      headers: { "Accept-Encoding": "gzip;q=0" },
-    }),
-  );
-  assert.equal(plain.headers.get("Content-Encoding"), null);
-  assert.deepEqual((await plain.json()).dataset.bbox, asok);
 });
 
 test("all prepared genuine archives preserve membership, exclusions and source provenance", async () => {

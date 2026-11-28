@@ -311,7 +311,7 @@ async function main() {
     }],
     ["relocation: dragging an observed basket is reported as an engine relocation", async () => {
       const { page } = await planner();
-      await page.getByRole("radio", { name: "Relocation" }).click();
+      await page.getByRole("checkbox", { name: "Keep existing bins fixed" }).uncheck();
       await settle(page);
       const m = page.locator(".maplibregl-marker.cs-marker[data-kind=existing]").first();
       await dragTo(page, m, nearestTo(candidates("relocate"), await markerLl(page, m)));
@@ -323,16 +323,23 @@ async function main() {
       await shot(page, "planner-relocation");
       await page.close();
     }],
-    ["ideal network starts empty and generates the requested count", async () => {
+    ["coverage targets preserve inventory under both fixed and movable policies", async () => {
       const { page } = await planner();
-      await page.getByRole("radio", { name: "Ideal" }).click();
-      await page.waitForTimeout(800);
-      assert((await page.locator(".maplibregl-marker.cs-marker").count()) === 0, "ideal starts empty");
-      await page.getByRole("button", { name: /Generate recommended layout/ }).click();
-      await page.locator(".maplibregl-marker.cs-marker").first().waitFor({ timeout: 30000 });
-      await settle(page);
-      assert((await page.locator(".maplibregl-marker.cs-marker").count()) === 20, "20 bins");
-      await shot(page, "planner-ideal");
+      assert(await page.getByRole("radio", { name: "Ideal", exact: true }).count() === 0, "ideal is internal");
+      await page.getByRole("radio", { name: "Reach a target" }).click();
+      const pct = page.getByLabel("Target coverage", {exact:true});
+      await pct.fill("0");
+      await pct.press("Tab");
+      for (const movable of [false,true]) {
+        await page.getByRole("checkbox",{name:"Keep existing bins fixed"}).setChecked(!movable);
+        const response = page.waitForResponse(r => r.url().includes("/api/optimize/v2") && r.request().method()==="POST" && r.request().postDataJSON()?.operation==="generate");
+        await page.getByRole("button", {name:"Generate recommended layout"}).click();
+        const result = await (await response).json();
+        assert(result.plan.target.status === "met" && result.plan.target.installed === 0 && result.plan.target.relocated === 0, "existing coverage meets zero target for free");
+        assert(result.evaluation.layout.length === result.plan.target.retained && result.plan.target.totalTHB === 0, "all observed bins retained");
+        await page.getByRole("region",{name:"Coverage target result"}).getByText("The layout reaches the target.").waitFor();
+      }
+      await shot(page, "planner-target");
       await page.close();
     }],
     ["walking distance uses paired topology and reports reachability", async () => {

@@ -35,8 +35,9 @@ export function context(
         ? Math.round(p.relocationCostTHB * 100)
         : 0;
   }
+  const distancesToGrid = routes.targetDistances(points);
   function distances(b: LayoutBin, radius = Infinity) {
-    return routes.distances(g.plane.project(b.coordinate), points, radius);
+    return distancesToGrid(g.plane.project(b.coordinate), radius);
   }
   return {
     model,

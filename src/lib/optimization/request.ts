@@ -292,6 +292,7 @@ export async function handle<T, R>(
   req: Request,
   schema: z.ZodType<T>,
   run: (input: T) => R,
+  preprocess?: (value: unknown) => Promise<unknown>,
 ) {
   try {
     const max = 2 * 1024 * 1024;
@@ -318,7 +319,7 @@ export async function handle<T, R>(
     } catch {
       throw new InputError("Invalid JSON or UTF-8");
     }
-    const parsed = schema.safeParse(value);
+    const parsed = schema.safeParse(preprocess ? await preprocess(value) : value);
     if (!parsed.success)
       throw new InputError(
         "Invalid request at " + parsed.error.issues[0].path.join("."),

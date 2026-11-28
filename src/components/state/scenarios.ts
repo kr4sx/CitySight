@@ -1,3 +1,4 @@
+import { describeSources, type SourceEvidence } from "../sources/provenance";
 import type { BBox, OptimizationSettings, UrbanDataset } from "@/lib/contracts";
 import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
 import type { EvaluatedBin, LayoutBin, LayoutMetrics, NetworkSummary, PlacementIssue, PlanningWeights } from "@/lib/optimization/v2/contracts";
@@ -8,7 +9,7 @@ export interface DatasetStamp {
   generatedAt: string;
   areaLabel: string;
   bbox: BBox;
-  sources: { id: string; name: string; status: string; fetchedAt: string | null; recordCount: number; attribution: string; note?: string }[];
+  sources: SourceEvidence[];
   warnings: string[];
   fixture: boolean;
 }
@@ -18,7 +19,7 @@ export function stampDataset(d: UrbanDataset, fixture: boolean): DatasetStamp {
     generatedAt: d.generatedAt,
     areaLabel: d.areaLabel,
     bbox: d.bbox,
-    sources: d.sources.map(({ id, name, status, fetchedAt, recordCount, attribution, note }) => ({ id, name, status, fetchedAt, recordCount, attribution, note })),
+    sources: describeSources(d),
     warnings: [...d.warnings],
     fixture,
   };
@@ -86,6 +87,7 @@ export interface SavedV1 extends Base {
   settings: OptimizationSettings;
 }
 export interface SavedV2 extends Base {
+  targetSearch?: import("@/lib/optimization/v2/contracts").TargetCoverageResult;
   kind: "v2";
   settings: PlanningSettingsV2;
   evaluatedLayout: EvaluatedBin[];
