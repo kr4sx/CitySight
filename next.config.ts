@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
   outputFileTracingIncludes: {
-    "/api/{areas/resolve,optimize/v2}": [
+    "/api/{areas/resolve,areas/prepare,optimize/v2}": [
       "./data/bangkok/areas/*.json",
       "./data/bangkok/objects/*.json.gz",
     ],
