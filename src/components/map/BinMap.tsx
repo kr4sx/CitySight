@@ -207,7 +207,7 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
         pitchWithRotate: false,
         touchPitch: false,
         maxZoom: 19,
-        minZoom: areaNavigator ? 8 : 11,
+        minZoom: areaNavigator ? 6 : 11,
         interactive,
       });
       map.touchZoomRotate.disableRotation();
