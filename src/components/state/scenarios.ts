@@ -1,3 +1,4 @@
+import { snapshotReference } from "../lib/snapshot-reference";
 import { describeSources, type SourceEvidence } from "../sources/provenance";
 import type { BBox, OptimizationSettings, UrbanDataset } from "@/lib/contracts";
 import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
@@ -5,6 +6,7 @@ import type { EvaluatedBin, LayoutBin, LayoutMetrics, NetworkSummary, PlacementI
 
 /** Dated provenance kept with every saved result. The raw dataset is never stored. */
 export interface DatasetStamp {
+  snapshotId?: string;
   mode: UrbanDataset["mode"];
   generatedAt: string;
   areaLabel: string;
@@ -16,6 +18,7 @@ export interface DatasetStamp {
 export function stampDataset(d: UrbanDataset, fixture: boolean): DatasetStamp {
   return {
     mode: d.mode,
+    snapshotId: snapshotReference(d, false)?.snapshotId,
     generatedAt: d.generatedAt,
     areaLabel: d.areaLabel,
     bbox: d.bbox,
@@ -120,7 +123,7 @@ export function comparabilityIssues(ref: SavedScenario, s: SavedScenario): strin
   if (ref.id === s.id) return [];
   const out: string[] = [];
   if (ref.dataset.mode !== s.dataset.mode) out.push("Real and demonstration data are mixed.");
-  else if (ref.dataset.generatedAt !== s.dataset.generatedAt) out.push("Built from a different dataset snapshot.");
+  else if (ref.dataset.bbox.join(",") !== s.dataset.bbox.join(",") || ((ref.dataset.snapshotId && s.dataset.snapshotId) ? ref.dataset.snapshotId !== s.dataset.snapshotId : ref.dataset.generatedAt !== s.dataset.generatedAt)) out.push("Built from a different dataset snapshot.");
   if (ref.dataset.fixture !== s.dataset.fixture) out.push("One result uses the local fixture API.");
   if (ref.coverageRadiusM !== s.coverageRadiusM) out.push(`Coverage radius differs (${ref.coverageRadiusM} m vs ${s.coverageRadiusM} m).`);
   if (ref.distanceMode !== s.distanceMode) out.push("Distance method differs (straight-line vs walking).");

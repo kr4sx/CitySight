@@ -4,7 +4,10 @@ import type { UrbanDataset } from "@/lib/contracts";
 import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
 import { describeError, isAbort } from "../lib/http";
 import { evaluatePlan, generatePlan, type CompactNetwork, type PlannerInputs } from "./api-v2";
-import { initPlanner, plannerReducer, wireRecommended, type EditBin } from "./state";
+import { useAppState } from "../state/AppState";
+import { readPreference, writePreference } from "../state/workspace-store";
+import { draftKey, restorePlanner, savePlanner } from "./draft";
+import { plannerReducer, wireRecommended, type EditBin } from "./state";
 
 export const EVAL_DEBOUNCE_MS = 300;
 
@@ -22,7 +25,12 @@ export function observedBins(dataset: UrbanDataset): EditBin[] {
  */
 export function usePlanner(dataset: UrbanDataset, network: CompactNetwork | null, initialSettings?: PlanningSettingsV2) {
   const observed = useMemo(() => observedBins(dataset), [dataset]);
-  const [state, dispatch] = useReducer(plannerReducer, undefined, () => initPlanner(observed, initialSettings));
+  const { snapshotId } = useAppState();
+  const key = draftKey(dataset);
+  const [state, dispatch] = useReducer(plannerReducer, undefined, () => restorePlanner(readPreference(key), dataset, snapshotId ?? "", observed, initialSettings));
+  useEffect(() => {
+    if (snapshotId) writePreference(key, savePlanner(snapshotId, state));
+  }, [key, snapshotId, state.settings, state.layout, state.recommended, state.nextNewId]);
   const latest = useRef(state);
   latest.current = state;
   const evalAbort = useRef<AbortController | null>(null);

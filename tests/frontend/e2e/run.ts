@@ -65,20 +65,16 @@ async function main() {
       await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact: true }).waitFor({ timeout: 15000 });
       await page.close();
     }],
-    ["switching to demo requires confirmation and labels every page", async () => {
+    ["legacy demo preferences restore the genuine area", async () => {
       const page = await open("/");
-      await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact: true }).waitFor({ timeout: 20000 });
-      await page.getByRole("radio", { name: "Demo" }).first().click();
-      await page.getByRole("dialog").getByRole("heading", { name: /demonstration data/ }).waitFor();
-      await page.getByRole("button", { name: "Use synthetic demo" }).click();
-      await page.getByText("DEMO MODE").waitFor({ timeout: 15000 });
-      await page.getByRole("link", { name: "Optimisation" }).click();
-      await page.getByText("DEMO", { exact: true }).first().waitFor({ timeout: 20000 });
-      const walk = page.getByRole("radio", { name: "Walking network" });
-      assert(await walk.isDisabled(), "walking disabled for demo");
-      await shot(page, "demo-planner");
-      await page.getByRole("radio", { name: "Real data" }).first().click();
-      await page.waitForFunction(() => !document.body.innerText.includes("DEMO MODE"), undefined, { timeout: 15000 });
+      await page.evaluate(() => {
+        localStorage.removeItem("citysight.workspace.v2.workspace");
+        sessionStorage.setItem("binsight.session.v1", JSON.stringify({mode:"demo"}));
+      });
+      await page.reload();
+      await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact:true }).waitFor();
+      assert(await page.getByRole("radio", {name:"Demo",exact:true}).count() === 0, "demo selector removed");
+      assert(!/DEMO MODE/.test(await page.locator("body").innerText()), "genuine mode maintained");
       await page.close();
     }],
     ["overview shows observed, mapped and modelled figures with a continuous georeferenced surface", async () => {

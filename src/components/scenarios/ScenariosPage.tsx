@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useAreaPreference } from "../state/preferences";
+import { useMemo } from "react";
 import { AlertTriangle, FileText, Trash2 } from "lucide-react";
 import { useAppState } from "../state/AppState";
 import { comparabilityIssues, costPerPP, DISTANCE_LABEL, PLANNING_MODE_LABEL, type SavedScenario } from "../state/scenarios";
@@ -14,16 +15,16 @@ function weightsLabel(s: SavedScenario) {
   if (!w) return "Fixed V1 weights";
   return `C ${(w.complaint * 100).toFixed(0)} · F ${(w.food * 100).toFixed(0)} · M ${(w.market * 100).toFixed(0)} · R ${(w.retail * 100).toFixed(0)} · T ${(w.transit * 100).toFixed(0)}`;
 }
-function Badge({ children, tone }: { children: React.ReactNode; tone: "demo" | "warn" | "info" }) {
-  const cls = tone === "demo" ? "bg-warning text-forest-deep" : tone === "warn" ? "bg-[#fbeeec] text-[#8d3027]" : "bg-sage text-forest";
+function Badge({ children, tone }: { children: React.ReactNode; tone: "warn" | "info" }) {
+  const cls = tone === "warn" ? "bg-[#fbeeec] text-[#8d3027]" : "bg-sage text-forest";
   return <span className={`rounded px-1.5 py-px text-[10px] font-bold tracking-wide uppercase ${cls}`}>{children}</span>;
 }
 
 export function ScenariosPage() {
   const { scenarios, deleteScenario, selectScenario, storageAvailable } = useAppState();
   const router = useRouter();
-  const [refId, setRefId] = useState<string | null>(null);
-  const [sort, setSort] = useState<"saved" | "gain" | "efficiency">("saved");
+  const [refId, setRefId] = useAreaPreference<string>("comparison-reference", "");
+  const [sort, setSort] = useAreaPreference<"saved" | "gain" | "efficiency">("comparison-sort", "saved");
   const ref = scenarios.find((s) => s.id === refId) ?? scenarios[0] ?? null;
   const rows = useMemo(() => {
     const list = [...scenarios];
@@ -38,7 +39,7 @@ export function ScenariosPage() {
       <PageHeader eyebrow="Scenarios" title="Compare saved plans" actions={<Link href="/optimise" className="inline-flex h-10 items-center rounded-lg bg-forest px-4 text-sm font-medium text-ivory hover:bg-forest-soft">New scenario</Link>}>
         Saved results keep the assumptions and source dates they were computed with; nothing here is recalculated. Gains are modelled coverage, not measured waste outcomes.
       </PageHeader>
-      {!storageAvailable && <Notice tone="warning" className="mt-4">Browser session storage is unavailable, so saved scenarios will be lost on reload.</Notice>}
+      {!storageAvailable && <Notice tone="warning" className="mt-4">Browser storage is unavailable, so saved scenarios will be lost on reload.</Notice>}
       {scenarios.length === 0 ? (
         <div className="card mt-6 flex flex-col items-center px-6 py-14 text-center">
           <CitySketch className="w-64 text-sage-deep" />
@@ -61,7 +62,6 @@ export function ScenariosPage() {
               return <article className="card" key={s.id}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2>{s.name}</h2>
-                  {s.dataset.mode === "demo" && <Badge tone="demo">Demo</Badge>}
                   {s.dataset.fixture && <Badge tone="info">Fixture</Badge>}
                 </div>
                 <p>{PLANNING_MODE_LABEL[s.planningMode]} · {DISTANCE_LABEL[s.distanceMode]} · {s.coverageRadiusM} m</p>
@@ -103,7 +103,6 @@ export function ScenariosPage() {
                         <p className="font-semibold text-ink">{s.name}</p>
                         <p className="mt-0.5 text-[11.5px] text-muted">{formatDateTime(s.savedAt)}</p>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {s.dataset.mode === "demo" && <Badge tone="demo">Demo</Badge>}
                           {s.dataset.fixture && <Badge tone="info">Fixture</Badge>}
                           {s.manuallyModified && <Badge tone="info">Edited</Badge>}
                           {exploratory && <Badge tone="warn">Exploratory</Badge>}

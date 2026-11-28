@@ -28,7 +28,7 @@ export interface PlannerState {
   observed: EditBin[];
   past: Snapshot[];
   future: Snapshot[];
-  recommended: { layout: EditBin[]; result: PlannerResult; settings: PlanningSettingsV2; seq: number } | null;
+  recommended: { layout: EditBin[]; result?: PlannerResult; settings: PlanningSettingsV2; seq: number } | null;
   editSeq: number;
   result: PlannerResult | null;
   resultSeq: number | null;

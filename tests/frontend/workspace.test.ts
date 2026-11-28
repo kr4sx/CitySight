@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fixtureDataset } from "./fixture/dataset";
+import { EDITOR_MODEL, restorePlanner, savePlanner } from "../../src/components/planner/draft";
+import { DEFAULT_SETTINGS, initPlanner, type EditBin } from "../../src/components/planner/state";
+import { validScenario } from "../../src/components/state/restore";
+
+const { dataset } = fixtureDataset();
+const existing: EditBin[] = dataset.features.filter(f => f.kind === "bin").map(f => ({id:f.id,lon:f.lon,lat:f.lat,kind:"existing",existingBinId:f.id}));
+const settings = {...DEFAULT_SETTINGS,objective:"target" as const,targetCoveragePct:45,budgetTHB:80000, mode:"relocation" as const, demand:{ ...DEFAULT_SETTINGS.demand, adjustments:[{id:"paint",lon:100.533,lat:13.745,radiusM:60,delta:0.25,profile:"gaussian" as const}]}};
+const base = initPlanner(existing,settings);
+const edited = { ...base,layout:[{...existing[0],lon:existing[0].lon+0.0001,manual:true},...existing.slice(1),{id:"manual:2",lon:100.533,lat:13.745,kind:"new" as const,manual:true}],nextNewId:3 };
+const draft = savePlanner("snapshot-a",edited);
+test("restore user inputs, original links and exact edited geometry without cached numerical results", ()=>{
+  const s=restorePlanner(draft,dataset,"snapshot-a",existing);
+  assert.deepEqual(s.layout,edited.layout);assert.deepEqual(s.observed,existing);assert.deepEqual(s.settings,settings);
+  assert.equal(s.nextNewId,3);assert.equal(s.result,null);assert.equal(s.resultSeq,null);
+  const serialized=JSON.stringify(draft);
+  for(const field of ["features","topology","cells","metrics","sources","serverToken"]) assert.ok(!serialized.includes('"'+field+'"'));
+});
+test("corrupt, stale or geographically incompatible drafts never restore old proposals",()=>{
+  for(const value of [null,{}, {...draft,model:EDITOR_MODEL+"-old"},{...draft,snapshotId:"older-snapshot"},
+    {...draft,layout:draft.layout.slice(1)}, {...draft,layout:[...draft.layout,{...draft.layout[0]}]},
+    {...draft,settings:{...draft.settings,mode:"expansion"}},{...draft,layout:[...draft.layout,{id:"outside",kind:"new",lon:0,lat:0}]}]){
+    const fresh=restorePlanner(value,dataset,"snapshot-a",existing);
+    assert.deepEqual(fresh.layout,existing);assert.equal(fresh.result,null);assert.ok(fresh.notice);
+  }
+});
+test("report hydration excludes corrupt and legacy artificial scenarios", () => {
+  for(const v of [null,{}, { id:"legacy",dataset:{mode:"demo"} },{id:"broken",dataset:{mode:"real"}}]) assert.equal(validScenario(v),false);
+});

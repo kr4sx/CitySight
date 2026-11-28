@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LayoutDashboard, MapPin, ArrowUpRight, Columns3, Database, FileText, Layers, Menu, Route, X } from "lucide-react";
 import { CitySketch, Wordmark } from "../brand/Brand";
 import { BRAND_MODULE } from "../lib/config";
 import { formatAge } from "../lib/format";
-import { useAppState, type DataMode } from "../state/AppState";
+import { useAppState } from "../state/AppState";
+import { ThemeToggle } from "./ThemeToggle";
+import { StudyAreaPicker } from "./StudyAreaPicker";
+import { clearWorkspace, readPreference, writePreference, subscribeStorage, storageStatus, serverStorageStatus } from "../state/workspace-store";
 import { Button, Dialog } from "../ui";
 
 const NAV = [
@@ -42,64 +45,28 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function ModeSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const { mode, setMode } = useAppState();
+function WorkspaceStatus() {
+  const status = useSyncExternalStore(subscribeStorage, storageStatus, serverStorageStatus);
   const [confirm, setConfirm] = useState(false);
-  const choose = (m: DataMode) => {
-    if (m === mode) return;
-    if (m === "demo") setConfirm(true);
-    else setMode("real");
-  };
-  const light = tone === "light";
-  return (
-    <>
-      <div role="radiogroup" aria-label="Data mode" className={`flex rounded-lg p-0.5 ${light ? "bg-forest-deep/60" : "bg-ivory-deep"}`}>
-        {(["real", "demo"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={mode === m}
-            onClick={() => choose(m)}
-            className={`h-7 flex-1 rounded-md px-3 text-[12px] font-semibold transition-colors ${
-              mode === m ? (light ? "bg-sage text-forest-deep" : "bg-surface text-ink shadow-sm") : light ? "text-sage/70 hover:text-ivory" : "text-muted hover:text-ink"
-            }`}
-          >
-            {m === "real" ? "Real data" : "Demo"}
-          </button>
-        ))}
-      </div>
-      <Dialog
-        open={confirm}
-        title="Switch to demonstration data?"
-        onClose={() => setConfirm(false)}
-        actions={
-          <>
-            <Button onClick={() => setConfirm(false)}>Keep real data</Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setConfirm(false);
-                setMode("demo");
-              }}
-            >
-              Use synthetic demo
-            </Button>
-          </>
-        }
-      >
-        <p>The demo dataset is a tiny synthetic example with one complaint, one basket, one food outlet and one footway. Every page, saved scenario and export will be labelled DEMO.</p>
-        <p className="mt-2 text-muted">Results from demonstration data must never be used for real placement decisions.</p>
-      </Dialog>
-    </>
-  );
+  const { restored } = useAppState();
+  const text = status === "unavailable" ? "Autosave unavailable" : status === "pending" ? "Saving…" :
+    restored ? "Restored · saved locally" : "Saved on this device";
+  return <div className="flex items-center gap-2 text-xs"><span aria-live="polite">{text}</span>
+    <button type="button" onClick={() => setConfirm(true)} className="underline">Reset workspace</button>
+    <Dialog open={confirm} onClose={() => setConfirm(false)} title="Reset this workspace?"
+      actions={<><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" onClick={() => {
+        if (clearWorkspace()) window.location.replace("/"); else setConfirm(false);
+      }}>Reset workspace</Button></>}>
+      This deletes saved layouts, scenarios, map settings and area preferences on this device.
+    </Dialog>
+  </div>;
 }
 
 function StatusBar() {
   const path = usePathname();
-  const { mode, dataset, data, fixture, reloadDataset } = useAppState();
+  const { bbox, setBbox, dataset, data, fixture, reloadDataset } = useAppState();
   let body: ReactNode;
-  if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading {mode === "demo" ? "demonstration" : "pilot"} dataset…</span>;
+  if (dataset.status === "loading" || dataset.status === "idle") body = <span className="text-muted">Loading study area…</span>;
   else if (dataset.status === "error")
     body = (
       <span className="flex flex-wrap items-center gap-x-2 text-critical">
@@ -110,16 +77,8 @@ function StatusBar() {
         </button>
       </span>
     );
-  else if (data && data.mode === "demo")
-    body = (
-      <span className="flex flex-wrap items-center gap-x-2">
-        <span className="rounded bg-warning px-1.5 py-px text-[11px] font-bold tracking-wider text-forest-deep">DEMO MODE</span>
-        <span>Synthetic illustration — not for placement decisions.</span>
-      </span>
-    );
   else if (data) {
     const fresh = data.sources
-      .filter((s) => s.id !== "demo")
       .map((s) => `${s.name.replace(/ — .*/, "")} ${s.status === "unavailable" ? "unavailable" : formatAge(s.fetchedAt) ?? "undated"}`);
     const issues = data.sources.filter((s) => s.status === "unavailable").length;
     body = (
@@ -143,14 +102,14 @@ function StatusBar() {
         </div>
       )}
       <div
-        className={`cs-context-bar flex min-h-9 items-center gap-3 border-b px-4 py-1.5 text-[12px] sm:px-8 ${data?.mode === "demo" ? "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink" : "border-line bg-surface/70"}`}
+        className="cs-context-bar flex min-h-9 flex-wrap items-center gap-3 border-b border-line bg-surface/70 px-4 py-1.5 text-[12px] sm:px-8"
       >
         <div className="cs-breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{NAV.find(n => n.href === path)?.label ?? "CitySight"}</strong></div>
         <div className="min-w-0 flex-1" aria-live="polite">{body}</div>
         {path !== "/optimise" && <Link href="/optimise" className="cs-open-planner">Open planner <ArrowUpRight size={15}/></Link>}
-        <div className="hidden w-[168px] shrink-0 sm:block lg:hidden">
-          <ModeSwitch />
-        </div>
+        <StudyAreaPicker bbox={bbox} onConfirm={setBbox} />
+        <ThemeToggle />
+        <WorkspaceStatus />
       </div>
     </div>
   );
@@ -159,6 +118,29 @@ function StatusBar() {
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  const { data, hydrated } = useAppState();
+  const router = useRouter();
+  const checkedPage = useRef(false);
+  const restoringPath = useRef("");
+  useEffect(() => {
+    if (!hydrated) return;
+    const current = path + (path === "/optimise" && new URLSearchParams(window.location.search).get("classic") === "1" ? "?classic=1" : "");
+    if (!checkedPage.current) {
+      checkedPage.current = true;
+      let freshTab = false;
+      try { freshTab = !sessionStorage.getItem("citysight.tab.v2"); sessionStorage.setItem("citysight.tab.v2","1"); } catch {}
+      const last = readPreference("page");
+      if (freshTab && current === "/" && typeof last === "string" && last !== "/" &&
+          (NAV.some(n => n.href === last) || last === "/optimise?classic=1")) {
+        restoringPath.current = last;
+        router.replace(last);
+        return;
+      }
+    }
+    if (restoringPath.current && current === "/") return;
+    restoringPath.current = "";
+    writePreference("page", current);
+  }, [path, hydrated, router]);
   const drawer = useRef<HTMLDivElement>(null);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -177,14 +159,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <p className="mt-3 text-[11px] font-medium tracking-wide text-sage/80">{BRAND_MODULE}</p>
       </div>
-      <div className="cs-location"><MapPin size={16} /><div><small>Study area</small><strong>Siam–Chula, Bangkok</strong></div></div>
+      <div className="cs-location"><MapPin size={16} /><div><small>Study area</small><strong>{data?.areaLabel ?? "Bangkok"}</strong></div></div>
       <nav aria-label="Primary" className="px-3">
         <NavLinks onNavigate={onNavigate} />
       </nav>
       <div className="mt-auto px-5 pb-5">
         <CitySketch className="cs-contours mb-5 w-full text-sage/20" />
-        <p className="eyebrow mb-2 !text-sage/60">Data mode</p>
-        <ModeSwitch tone="light" />
         <p className="mt-4 text-[10.5px] leading-relaxed text-sage/50">Coverage is modelled. Every proposed site requires field verification.</p>
       </div>
     </div>
