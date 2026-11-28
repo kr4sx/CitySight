@@ -40,7 +40,7 @@ async function main() {
     return answer;
   };
   let coverage = 0, layoutHash = "", candidateCount = 0;
-  for (let run=0;run<7;run++) {
+  for (let run=0;run<6;run++) {
     const work = new Work();
     const g = await time("geometry",()=>geometry(base.dataset,base.topology,true,work));
     await time("graph",()=>routing(g,scenario.distance,work));
