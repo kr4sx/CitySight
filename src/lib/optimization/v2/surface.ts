@@ -50,8 +50,10 @@ export function intensity(f: UrbanFeature, now: number) {
   }[f.complaintSubtype ?? "unknown"];
   return base * (age >= 0 ? 2 ** (-age / 60) : 0.75) * (f.resolved ? 0.5 : 1);
 }
+export type SurfaceInputs = Pick<UrbanDataset, "bbox" | "features" | "sources" | "generatedAt">;
+
 export function surface(
-  dataset: UrbanDataset,
+  dataset: SurfaceInputs,
   o: SurfaceOptions = {},
   work = new Work(),
 ): DemandSurface {
