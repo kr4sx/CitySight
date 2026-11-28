@@ -4,7 +4,8 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import type { BBox } from "../../contracts";
 import { InputError } from "../../optimization/spatial";
 import { rpc } from "../store.server";
-import { acquire } from "./acquire";
+import { acquire, AreaSourceFailure, type ProviderBackoffs } from "./acquire";
+import { AreaPolicyError, type AreaThrottle } from "./policy";
 import { prepare, type PreparedSnapshot } from "./snapshot";
 
 export const hasAreaStore = () => Boolean((process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
@@ -22,27 +23,82 @@ export async function readHostedArea(bbox: BBox): Promise<PreparedSnapshot | nul
   return snap;
 }
 
-export async function acquireInitialArea(bbox:BBox, client:string) {
-  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) throw new InputError("Area acquisition is unavailable.",503);
-  const bucket = createHmac("sha256",secret).update("citysight-area-quota\0"+client).digest("hex");
-  const key = {p_bbox:bbox};
-  const claim = await rpc<{state:string;token?:string}>("citysight_area_claim",{...key,p_client:bucket});
-  if (claim.state==="ready") return;
-  if (claim.state!=="claimed" || !claim.token) throw new InputError("The shared acquisition allowance is in use. Choose a prepared area or try later.",429);
-  const lease = {...key,p_token:claim.token};
+export async function acquireInitialArea(bbox: BBox, client: string) {
+  const secret =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw new InputError("Area acquisition is unavailable.", 503);
+  const bucket = createHmac("sha256", secret)
+    .update("citysight-area-quota\0" + client)
+    .digest("hex");
+  const key = { p_bbox: bbox };
+  const claim = await rpc<
+    AreaThrottle | { state: "ready" } | { state: "claimed"; token: string }
+  >("citysight_area_claim_v2", { ...key, p_client: bucket });
+  if (claim.state === "ready") return;
+  if (claim.state === "throttled") throw new AreaPolicyError(claim);
+  if (claim.state !== "claimed" || !claim.token)
+    throw new Error("Invalid acquisition lease");
+  const lease = { ...key, p_token: claim.token };
+  let backoffs: ProviderBackoffs = {};
+  async function finish(id: string | null, blob: string | null) {
+    const saved = await rpc<boolean>("citysight_area_finish_v2", {
+      ...lease,
+      p_id: id,
+      p_blob: blob,
+      p_provider_backoffs: backoffs,
+    });
+    if (!saved)
+      throw new InputError(
+        "CitySight could not save this acquisition within its lease and storage limits. Open a prepared area or try again later.",
+        503,
+      );
+  }
+  let id: string, blob: string;
   try {
-    const label = "Bangkok · "+bbox.map(n=>n.toFixed(5)).join(", ");
-    const acquisition = await acquire(bbox,label);
-    const {snapshot} = prepare(acquisition.dataset,acquisition.raw,acquisition.upstreamTimestamp,new Date().toISOString());
+    const label = "Bangkok · " + bbox.map((n) => n.toFixed(5)).join(", ");
+    const acquisition = await acquire(bbox, label);
+    backoffs = acquisition.backoffs;
+    const { snapshot } = prepare(
+      acquisition.dataset,
+      acquisition.raw,
+      acquisition.upstreamTimestamp,
+      new Date().toISOString(),
+    );
     const bytes = Buffer.from(JSON.stringify(snapshot));
-    if (bytes.length>4*1024*1024) throw new InputError("The selected area is too dense. Choose a smaller rectangle.",413);
+    if (bytes.length > 4 * 1024 * 1024)
+      throw new InputError(
+        "The selected area is too dense. Choose a smaller rectangle.",
+        413,
+      );
     const compressed = gzipSync(bytes);
-    if (compressed.length>655360) throw new InputError("The snapshot exceeds the storage limit. Choose a smaller rectangle.",413);
-    if (!await rpc<boolean>("citysight_area_finish",{...lease,p_id:snapshot.snapshotId,p_blob:compressed.toString("base64")}))
-      throw new InputError("The acquisition lease expired. Choose a prepared area or retry later.",503);
+    if (compressed.length > 655360)
+      throw new InputError(
+        "The snapshot exceeds the storage limit. Choose a smaller rectangle.",
+        413,
+      );
+    id = snapshot.snapshotId;
+    blob = compressed.toString("base64");
   } catch (error) {
-    await rpc("citysight_area_finish",{...lease,p_id:null,p_blob:null}).catch(()=>{});
+    if (error instanceof AreaSourceFailure) backoffs = error.backoffs;
+    await finish(null, null);
+    if (error instanceof AreaSourceFailure) {
+      const provider =
+        backoffs.osm && backoffs.osm >= (backoffs.traffy ?? 0)
+          ? "osm"
+          : "traffy";
+      if (backoffs[provider])
+        throw new AreaPolicyError({
+          state: "throttled",
+          reason: "provider",
+          provider,
+          retryAfterSeconds: backoffs[provider],
+        });
+      throw new InputError(
+        "CitySight could not acquire usable OpenStreetMap data for this area. Open a prepared area or try again later.",
+        503,
+      );
+    }
     throw error;
   }
+  await finish(id, blob);
 }

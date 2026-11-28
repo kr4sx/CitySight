@@ -1,6 +1,7 @@
-import { parseArea, InvalidArea } from "@/lib/data/areas/geography";
+import { parseArea } from "@/lib/data/areas/geography";
 import { acquireInitialArea } from "@/lib/data/areas/hosted.server";
 import { resolveStudyArea } from "@/lib/study-area.server";
+import { acquisitionErrorResponse } from "@/lib/data/areas/policy";
 import { InputError } from "@/lib/optimization/spatial";
 
 export const runtime = "nodejs";
@@ -35,8 +36,6 @@ export async function POST(request: Request) {
     }
     return Response.json({ready:true},{headers:{"Cache-Control":"no-store"}});
   } catch (e) {
-    const status=e instanceof InvalidArea ? 400 : e instanceof InputError ? e.status : 503;
-    return Response.json({error:e instanceof InvalidArea || e instanceof InputError ? e.message : "The genuine source acquisition could not be completed. Choose a prepared area or retry later."},
-      {status,headers:{"Cache-Control":"no-store",...(status===429?{"Retry-After":"300"}:{})}});
+    return acquisitionErrorResponse(e);
   }
 }

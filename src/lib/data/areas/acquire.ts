@@ -3,9 +3,25 @@ import { BANGKOK_EXTENT } from "../../study-area";
 import { DEFAULT_BBOX } from "../../contracts";
 import { loadOSM, parseOSM, street, tags } from "../osm";
 import { ingest } from "../pedestrian/ingest";
-import { inside, jsonRequest, type Transport } from "../provider";
+import {
+  inside,
+  jsonRequest,
+  ProviderBackoff,
+  type Transport,
+} from "../provider";
 import { fetchTraffy } from "../traffy";
 import { routingBox } from "./geography";
+
+export type ProviderBackoffs = Partial<Record<"osm" | "traffy", number>>;
+
+export class AreaSourceFailure extends Error {
+  constructor(
+    readonly backoffs: ProviderBackoffs,
+    cause: unknown,
+  ) {
+    super("OSM acquisition failed", { cause });
+  }
+}
 
 interface Sample {
   features: UrbanFeature[];
@@ -59,8 +75,17 @@ export async function acquire(
       request,
     ),
   ]);
-  if (map.status === "rejected")
-    throw new Error("OSM acquisition failed", { cause: map.reason });
+  const backoffs: ProviderBackoffs = {};
+  if (
+    tickets.status === "rejected" &&
+    tickets.reason instanceof ProviderBackoff
+  )
+    backoffs.traffy = tickets.reason.retryAfterSeconds;
+  if (map.status === "rejected") {
+    if (map.reason instanceof ProviderBackoff)
+      backoffs.osm = map.reason.retryAfterSeconds;
+    throw new AreaSourceFailure(backoffs, map.reason);
+  }
   const m = map.value,
     c = tickets.status === "fulfilled" ? tickets.value : null;
   const complaintScope =
@@ -106,6 +131,7 @@ export async function acquire(
     dataset,
     raw: m.raw,
     upstreamTimestamp: m.upstreamTimestamp,
+    backoffs,
     complaintFailure:
       tickets.status === "rejected" ? safeError(tickets.reason) : null,
   };

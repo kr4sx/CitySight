@@ -44,6 +44,36 @@ export type Transport = (
   init: RequestInit,
   timeout: number,
 ) => Promise<unknown>;
+/** A provider's explicit pause applies to all acquisitions using the same source. */
+export class ProviderBackoff extends Error {
+  constructor(
+    readonly status: 429 | 503,
+    readonly retryAfterSeconds: number,
+  ) {
+    super("Provider requested a pause (HTTP " + status + ")");
+  }
+}
+
+/** Retry-After accepts an integer number of seconds or an HTTP-date. */
+export function retryAfterSeconds(
+  header: string | null,
+  now = Date.now(),
+): number | undefined {
+  if (!header) return;
+  const value = header.trim();
+  let delay: number;
+  if (/^\d+$/.test(value)) {
+    delay = Number(value);
+  } else {
+    // Date.parse also accepts strings like '1.5', which are invalid Retry-After values.
+    if (!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[, ]/i.test(value)) return;
+    const deadline = Date.parse(value);
+    if (!Number.isFinite(deadline)) return;
+    delay = Math.ceil((deadline - now) / 1000);
+  }
+  return Math.max(1, Math.min(2147483647, delay));
+}
+
 export const jsonRequest: Transport = async (url, init, timeout) => {
   const response = await fetch(url, {
     ...init,
@@ -62,6 +92,14 @@ export const jsonRequest: Transport = async (url, init, timeout) => {
     Number(response.headers.get("content-length")) > max
   ) {
     await response.body?.cancel();
+    const delay = retryAfterSeconds(response.headers.get("retry-after"));
+    if (
+      response.status === 429 ||
+      (response.status === 503 && delay !== undefined)
+    ) {
+      // A 429 without a usable Retry-After still needs a bounded shared pause.
+      throw new ProviderBackoff(response.status, delay ?? 60);
+    }
     throw new Error(
       "Provider response unavailable (HTTP " + response.status + ")",
     );

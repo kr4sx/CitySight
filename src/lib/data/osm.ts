@@ -3,6 +3,7 @@ import type { BBox, Coordinate, StreetWay, UrbanFeature } from "../contracts";
 import {
   coordinate,
   inside,
+  ProviderBackoff,
   jsonRequest,
   object,
   timestamp,
@@ -134,7 +135,8 @@ export async function loadOSM<T>(
   }
   try {
     return await load("overpass");
-  } catch {
+  } catch (error) {
+    if (error instanceof ProviderBackoff) throw error;
     return load("osm-map");
   }
 }
