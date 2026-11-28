@@ -49,7 +49,7 @@ async function main() {
       ctl.delayMs = 2500;
       const page = await open("/");
       await page.getByText("Loading dataset…").first().waitFor({ timeout: 2000 });
-      await page.getByRole("heading", { level: 1 }).first().waitFor({ timeout: 15000 });
+      await page.getByRole("region", { name: "Pilot indicators" }).waitFor({ timeout: 15000 });
       reset();
       await page.close();
     }],

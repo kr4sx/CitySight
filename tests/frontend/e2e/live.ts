@@ -24,7 +24,7 @@ if (!base) {
   const ok = await run("live", [
     ["real dataset loads without fixture or demo labels", async () => {
       await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-      await page.waitForFunction(() => /BASELINE COVERAGE|could not be loaded/i.test(document.body.innerText), undefined, { timeout: 60000 });
+      await page.getByRole("region", { name: "Pilot indicators" }).or(page.getByRole("heading", { name: /could not be loaded/i })).waitFor({ timeout: 60000 });
       const body = await page.locator("body").innerText();
       assert(!/could not be loaded/.test(body), "real dataset unavailable: " + body.slice(0, 300));
       assert(!/LOCAL FIXTURE API|DEMO MODE/.test(body), "fixture or demo shown on a deployment");
