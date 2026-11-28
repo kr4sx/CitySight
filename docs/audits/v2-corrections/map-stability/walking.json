@@ -1,0 +1,119 @@
+{
+  "snapshotId": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+  "origins": [
+    "http://127.0.0.1:3675",
+    "http://127.0.0.1:3277"
+  ],
+  "points": 410,
+  "streetWays": 1183,
+  "moved": {
+    "id": "new:1",
+    "before": [
+      100.532304,
+      13.745047
+    ],
+    "after": [
+      100.532113,
+      13.745109
+    ]
+  },
+  "semanticHashes": {
+    "generate": "79843e4c5fdabc231cbce6cad59ebd1385bbb635343ce8905265a2fc6f20fac6",
+    "evaluate": "b852d9a3d0e9500993cf92bab3200dffffff852d354a806defc56b74ca21e32d",
+    "compare": "0b4bd842585ce4a5614d10d4fdba7a6ae60398a130ddd48d493526cad726ac8d"
+  },
+  "results": {
+    "before.generate": {
+      "samplesMs": [
+        1251,
+        602,
+        565,
+        1175,
+        997,
+        695
+      ],
+      "bytes": 427,
+      "coveragePct": [
+        25.714543425477245
+      ],
+      "repeatMedianMs": 695
+    },
+    "before.evaluate": {
+      "samplesMs": [
+        473,
+        384,
+        321,
+        671,
+        1214,
+        668
+      ],
+      "bytes": 1380,
+      "coveragePct": [
+        25.554005841678634
+      ],
+      "repeatMedianMs": 668
+    },
+    "before.compare": {
+      "samplesMs": [
+        398,
+        501,
+        716,
+        764,
+        1081,
+        848
+      ],
+      "bytes": 2386,
+      "coveragePct": [
+        25.554005841678634,
+        25.714543425477245
+      ],
+      "repeatMedianMs": 764
+    },
+    "after.generate": {
+      "samplesMs": [
+        1479,
+        1415,
+        1405,
+        1073,
+        405,
+        678
+      ],
+      "bytes": 427,
+      "coveragePct": [
+        25.714543425477245
+      ],
+      "repeatMedianMs": 1073
+    },
+    "after.evaluate": {
+      "samplesMs": [
+        734,
+        405,
+        1770,
+        221,
+        402,
+        527
+      ],
+      "bytes": 1380,
+      "coveragePct": [
+        25.554005841678634
+      ],
+      "repeatMedianMs": 405
+    },
+    "after.compare": {
+      "samplesMs": [
+        794,
+        882,
+        1926,
+        758,
+        612,
+        907
+      ],
+      "bytes": 2386,
+      "coveragePct": [
+        25.554005841678634,
+        25.714543425477245
+      ],
+      "repeatMedianMs": 882
+    }
+  }
+}
