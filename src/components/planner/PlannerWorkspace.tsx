@@ -548,22 +548,19 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             </BinMap>
             {inspectorOpen && selectedCell && !inspecting && !brushActive && <a href="#coverage-inspection" className="float-panel absolute right-3 top-3 z-10 px-2 py-1 text-xs text-ink">Cell details · {selectedCell.id} ↓</a>}
             {brushActive && <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-6 w-6 -translate-x-1/2 -translate-y-1/2 opacity-60"><Crosshair size={24} /></div>}
-            {!inspecting && !brushActive && <div className="cs-planner-float float-panel absolute top-3 left-3 z-10 hidden w-[230px] p-3 md:block">{legend}</div>}
-            {inspecting && selectedEdit && (
-              <div className="cs-planner-float float-panel absolute top-3 right-12 z-20 hidden max-h-[calc(100%-56px)] w-[290px] overflow-y-auto p-3 md:block">
-                <BinInspector bin={selectedView} edit={selectedEdit} state={state} dispatch={dispatch} onClose={() => dispatch({ type: "select", id: null })} map={map} candidates={result?.candidates ?? []} onRemove={() => dispatch({ type: "removeBin", id: selectedEdit.id })} editingHeld={editingHeld} />
-              </div>
-            )}
             {!result && (state.evaluatingSeq !== null || state.generatingFrom !== null) && (
               <div className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md bg-surface/95 px-2.5 py-1 shadow-sm"><Spinner label="Evaluating the current network…" size={14} /></div>
             )}
           </div>
           {inspecting && selectedEdit && (
-            <div className="cs-planner-inline border-b border-line bg-surface p-4 md:hidden">
+            <div className="border-b border-line bg-surface p-4">
               <BinInspector bin={selectedView} edit={selectedEdit} state={state} dispatch={dispatch} onClose={() => dispatch({ type: "select", id: null })} map={map} candidates={result?.candidates ?? []} onRemove={() => dispatch({ type: "removeBin", id: selectedEdit.id })} editingHeld={editingHeld} />
             </div>
           )}
-          <div className="cs-planner-inline border-b border-line bg-surface p-4 md:hidden">{legend}</div>
+          <details className="border-b border-line bg-surface px-4 py-2">
+            <summary className="cursor-pointer text-sm font-medium text-ink">Map legend</summary>
+            <div className="max-w-lg py-3">{legend}</div>
+          </details>
         </section>
       </div>
 

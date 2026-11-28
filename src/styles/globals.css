@@ -1073,6 +1073,46 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   .cs-context-bar > [aria-live] { flex: 1 0 100%; }
 }
 
+.cs-fit-area {
+  position: absolute;
+  right: 10px;
+  top: 78px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-radius: 6px;
+  box-shadow: var(--shadow-float);
+}
+.maplibregl-marker.cs-marker {
+  width: var(--cs-bin-size, 15px);
+  height: var(--cs-bin-size, 15px);
+  font-size: var(--cs-bin-rank-size, 0px);
+  border-width: 1.5px;
+}
+.maplibregl-marker.cs-marker::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+.maplibregl-marker.cs-marker:hover, .maplibregl-marker.cs-marker:focus-visible { z-index: 3; }
+.maplibregl-marker.cs-marker[data-selected="true"] { z-index: 4; }
+.cs-bin-picker .maplibregl-popup-content {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding: 10px 24px 10px 10px;
+  font: 500 12px/1.4 var(--font-sans);
+}
+.cs-bin-picker strong { display: block; margin-bottom: 4px; }
+.cs-bin-picker ol { list-style: none; margin: 0; padding: 0; max-height: 140px; overflow-y: auto; }
+.cs-bin-picker ol button { display:block; width:100%; text-align:left; padding:5px; border-radius:4px; }
+.cs-bin-picker ol button:hover, .cs-bin-picker ol button:focus-visible { background:var(--color-ivory-deep); }
+
 /* The workspace's content determines its row height. MapLibre fills only the
    independently sized viewport; additional metrics and tools push the table down. */
 .cs-planner-page, .cs-planner, .cs-configuration, .cs-planning-panel { min-inline-size: 0; }

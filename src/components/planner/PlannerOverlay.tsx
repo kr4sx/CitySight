@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, type Dispatch } from "react";
-import type { Marker, LayerSpecification } from "maplibre-gl";
+import type { Marker, Popup, LayerSpecification } from "maplibre-gl";
 import type { BBox, Coordinate } from "@/lib/contracts";
 import { useGeoJsonLayers, useHeatLayer, useMapContext, type Appearance } from "../map/BinMap";
 import { renderHeatImage, type HeatCell } from "../map/heatmap";
@@ -9,6 +9,8 @@ import type { DemandAdjustment } from "@/lib/contracts-v2";
 import type { PlannerBin, PlannerResult, ViewCandidate } from "./api-v2";
 import type { EditBin, PlannerAction } from "./state";
 import { eraseAlong, makeDabs, sampleStroke, type BrushSettings, type BrushTool } from "./brush";
+
+import { markerDiameter } from "./marker-size";
 
 export const SNAP_PX = 28;
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -38,6 +40,9 @@ export interface OverlayProps {
   dispatch: Dispatch<PlannerAction>;
   onDragState: (id: string | null) => void;
   draggingId: string | null;
+  showExisting?: boolean;
+  showProposed?: boolean;
+  showCandidates?: boolean;
   /** Release-gate hold: no bin may be moved. */
   dragDisabled?: boolean;
 }
@@ -92,6 +97,7 @@ export function PlannerOverlay(p: OverlayProps) {
   /* ------------------------------------------------- ghosts and relocation arrows */
   const ghosts = useMemo<GeoJSON.FeatureCollection>(() => {
     const feats: GeoJSON.Feature[] = [];
+    if (p.showExisting === false) return EMPTY;
     if (p.mode === "ideal") for (const o of p.observed) feats.push({ type: "Feature", properties: { kind: "observed" }, geometry: { type: "Point", coordinates: [o.lon, o.lat] } });
     for (const b of p.bins)
       if (b.action === "relocate" && b.originalLon !== null && b.originalLat !== null) {
@@ -99,7 +105,7 @@ export function PlannerOverlay(p: OverlayProps) {
         feats.push({ type: "Feature", properties: { kind: "arrow" }, geometry: { type: "LineString", coordinates: [[b.originalLon, b.originalLat], [b.lon, b.lat]] } });
       }
     return { type: "FeatureCollection", features: feats };
-  }, [p.mode, p.observed, p.bins]);
+  }, [p.mode, p.observed, p.bins, p.showExisting]);
   const ghostLayers = useMemo<LayerSpecification[]>(
     () =>
       [
@@ -112,8 +118,8 @@ export function PlannerOverlay(p: OverlayProps) {
 
   /* ------------------------------------------------ candidates + snap (during drag) */
   const candidateFC = useMemo<GeoJSON.FeatureCollection>(
-    () => (p.draggingId ? { type: "FeatureCollection", features: p.candidates.map((c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [c.lon, c.lat] } })) } : EMPTY),
-    [p.draggingId, p.candidates],
+    () => (p.draggingId || p.showCandidates ? { type: "FeatureCollection", features: p.candidates.map((c) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [c.lon, c.lat] } })) } : EMPTY),
+    [p.draggingId, p.candidates, p.showCandidates],
   );
   const candLayers = useMemo<LayerSpecification[]>(
     () => [
@@ -147,7 +153,22 @@ export function PlannerOverlay(p: OverlayProps) {
   const tone = dark ? "dark" : "light";
 
   /* ----------------------------------------------------------------- markers */
-  const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement; dragged: boolean }>());
+  const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement; lastDrop: number }>());
+  const picker = useRef<Popup | null>(null);
+  useEffect(() => () => { picker.current?.remove(); picker.current = null; }, [map, p.layout, p.tool, p.showExisting, p.showProposed]);
+  useEffect(() => {
+    if (!map) return;
+    const element = map.getCanvasContainer();
+    const count = p.layout.filter(b => b.kind === "new" ? p.showProposed !== false : p.showExisting !== false).length;
+    const scale = () => {
+      const diameter = markerDiameter(map.getZoom(), count);
+      element.style.setProperty("--cs-bin-size", diameter + "px");
+      element.style.setProperty("--cs-bin-rank-size", diameter < 17 ? "0px" : diameter < 20 ? "9px" : "10px");
+    };
+    scale();
+    map.on("zoom", scale);
+    return () => { map.off("zoom",scale); };
+  }, [map,p.layout,p.showExisting,p.showProposed]);
   useEffect(() => {
     if (!map || !ml) return;
     const current = markers.current;
@@ -155,6 +176,9 @@ export function PlannerOverlay(p: OverlayProps) {
     const seen = new Set<string>();
     let newIndex = 0;
     for (const b of p.layout) {
+      const isNew = b.kind === "new";
+      if (isNew) newIndex++;
+      if (isNew ? p.showProposed === false : p.showExisting === false) continue;
       seen.add(b.id);
       const view = viewById.get(b.id);
       const draggable = !p.dragDisabled && canDrag(b, p.mode, p.fixedIds);
@@ -164,13 +188,41 @@ export function PlannerOverlay(p: OverlayProps) {
         el.type = "button";
         el.className = "cs-marker";
         const marker = new ml.Marker({ element: el, draggable, anchor: "center" }).setLngLat([b.lon, b.lat]).addTo(map);
-        const rec = { marker, el, dragged: false };
+        const rec = { marker, el, lastDrop: -Infinity };
         current.set(b.id, rec);
         el.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (rec.dragged) {
-            rec.dragged = false;
-            return;
+          if (performance.now() - rec.lastDrop < 100) return;
+          picker.current?.remove();
+          if (e.detail > 0) {
+            const pt = map.project(rec.marker.getLngLat());
+            const hitRadius = Math.max(14, el.offsetWidth + 4);
+            const neighbours = [...current.entries()].filter(([,row]) => map.project(row.marker.getLngLat()).dist(pt) <= hitRadius);
+            if (neighbours.length > 1) {
+              // Keep every marker at its observed or modelled location. An explicit chooser
+              // disambiguates overlapping targets, and selecting a row raises that real marker for dragging.
+              const box = document.createElement("div");
+              const title = document.createElement("strong");
+              title.textContent = `Choose from ${neighbours.length} nearby bins`;
+              const list = document.createElement("ol");
+              box.append(title, list);
+              for (const [id,row] of neighbours) {
+                const item = document.createElement("li"), choice = document.createElement("button");
+                choice.type = "button";
+                choice.textContent = row.el.title;
+                choice.dataset.binId = id;
+                choice.addEventListener("click", event => {
+                  event.stopPropagation();
+                  picker.current?.remove();
+                  latest.current.dispatch({ type: "select", id });
+                  row.el.focus({preventScroll:true});
+                });
+                item.append(choice); list.append(item);
+              }
+              picker.current = new ml.Popup({closeOnClick:true, closeOnMove:true, offset:10, className:"cs-bin-picker"})
+                .setLngLat(rec.marker.getLngLat()).setDOMContent(box).addTo(map);
+              return;
+            }
           }
           latest.current.dispatch({ type: "select", id: b.id });
         });
@@ -178,7 +230,7 @@ export function PlannerOverlay(p: OverlayProps) {
           if (e.key === "Escape") latest.current.dispatch({ type: "select", id: null });
         });
         marker.on("dragstart", () => {
-          rec.dragged = true;
+          picker.current?.remove();
           latest.current.onDragState(b.id); // never opens the inspector mid-gesture
         });
         marker.on("drag", () => {
@@ -186,14 +238,13 @@ export function PlannerOverlay(p: OverlayProps) {
           const src = map.getSource("pl-snap") as { setData?: (d: GeoJSON.FeatureCollection) => void } | undefined;
           src?.setData?.(hit ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: hit } }] } : EMPTY);
         });
-        marker.on("dragend", () => onDrop(rec.marker, b.id));
+        marker.on("dragend", () => { rec.lastDrop = performance.now(); onDrop(rec.marker, b.id); });
         entry = rec;
       }
       const { marker, el } = entry;
-      marker.setDraggable(draggable);
-      if (latest.current.draggingId !== b.id) marker.setLngLat([b.lon, b.lat]);
-      const isNew = b.kind === "new";
-      if (isNew) newIndex++;
+      if (marker.isDraggable() !== draggable) marker.setDraggable(draggable);
+      const ll = marker.getLngLat();
+      if (latest.current.draggingId !== b.id && (ll.lng !== b.lon || ll.lat !== b.lat)) marker.setLngLat([b.lon, b.lat]);
       el.dataset.kind = b.kind;
       el.dataset.manual = String(!!b.manual);
       el.dataset.fixed = String(b.kind === "existing" && p.mode === "relocation" && p.fixedIds.includes(b.existingBinId ?? ""));
@@ -201,11 +252,12 @@ export function PlannerOverlay(p: OverlayProps) {
       el.dataset.invalid = String(!!view && !view.valid);
       el.dataset.selected = String(p.selectedId === b.id);
       el.dataset.binId = b.id;
-      el.textContent = isNew ? String(newIndex) : "";
+      const text = isNew ? String(newIndex) : "";
+      if (el.textContent !== text) el.textContent = text;
       const status = view ? (view.status === "kept" ? "kept" : view.status === "relocated" ? "relocated" : "new") : "pending evaluation";
-      el.setAttribute("aria-label", `${isNew ? `New site ${newIndex}` : "Mapped basket"} (${status}${view && !view.valid ? ", invalid" : ""})${draggable ? ", draggable" : ""}. Press Enter to inspect.`);
+      el.setAttribute("aria-label", `${isNew ? `New site ${newIndex}` : `Mapped basket ${b.existingBinId ?? b.id}`} (${status}${view && !view.valid ? ", invalid" : ""})${draggable ? ", draggable" : ""}. Press Enter to inspect.`);
       el.setAttribute("aria-pressed", String(p.selectedId === b.id));
-      el.title = isNew ? `New site ${newIndex}` : "Mapped basket";
+      el.title = isNew ? `New site ${newIndex}` : `Mapped basket · ${b.existingBinId ?? b.id}`;
     }
     for (const [id, entry] of current)
       if (!seen.has(id)) {
