@@ -28,3 +28,16 @@ For unattended HTTPS management, the cloud draft declares `SUPABASE_ACCESS_TOKEN
 | Local validation | `bash tests/data/local.sh` uses Docker for PostGIS and PostgREST. Use the three ordered migrations and `tests/data/scheduler.sql` for the separate Vault/pg_net permissions gate. |
 
 Before applying migrations, record the remote ledger and compare versions, names and schema with the three committed SQL files. A hosted migration API can assign its own versions. Reconcile those entries by name and verified content before using a different runner. Review existing pg_net consumers before revoking queue grants, and verify the final grants before activation. Enable the job only after the production URL, commit, unauthenticated 401 response and successful initial source commits have been checked. Validate the final deployment with the data audit and mathematical HTTP suite, including source dates and counts. Never include an access or preview bypass token in published links.
+
+## Hosted pg_net owner remediation
+
+The management API is working for the existing CitySight project. The hosted third migration is recorded under `20261128120308`. Replaying it as `postgres` cannot revoke the table owner's PUBLIC grant. Keep the refresh enable flag unset and keep the job absent. Supabase Support or the managed table owner must apply the following to project `uzvvtwkmqooienbgvzxl`. This removes queue privileges from the API roles without changing ownership or granting broader database access.
+
+```sql
+REVOKE ALL PRIVILEGES ON TABLE net.http_request_queue
+FROM PUBLIC, anon, authenticated, service_role;
+```
+
+Codex 2 can verify remediation through the management SQL API using `tests/data/scheduler.sql` and direct role privilege checks. Run the Vault and RLS checks again. Set `CITYSIGHT_REFRESH_ENABLED=true` only on an authorised staged production deployment after the gate passes. Keep previews read-only. Verify the exact deployment URL, commit, source commits and real browser workflows before attaching the public production alias. Register the six-hour job only after the real dataset passes acceptance. Setting the enable flag to false and redeploying disables hosted writes. Unschedule the CitySight job separately if it has been created.
+
+The provider integrations use a scoped HTTPS credential placeholder in the Bearer header. Node must use the environment proxy when calling either management API. The native Vercel CLI may reject the placeholder during local token-format validation. The HTTPS API works for this environment. For automatic Git-triggered deployment the Vercel account owner can add GitHub under account Authentication/Login Connections and grant the app access to `kr4sx/CitySight`. Manual source deployment to the verified project does not require that connection.
