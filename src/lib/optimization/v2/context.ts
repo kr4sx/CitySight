@@ -15,8 +15,10 @@ export function context(
     routes = routing(g, scenario.distance, work);
   const points = model.cells.map((c) => g.plane.project(c.coordinate)),
     originals = new Map(g.existing.map((b) => [b.id, b]));
-  const metric = (a: Coordinate, b: Coordinate) =>
-    distance(g.plane.project(a), g.plane.project(b));
+  const metric = (a: Coordinate, b: Coordinate) => {
+    work.add("distance");
+    return distance(g.plane.project(a), g.plane.project(b));
+  };
   function action(b: LayoutBin) {
     const original = originals.get(b.existingBinId ?? "");
     if (!original) return "install";
@@ -33,8 +35,8 @@ export function context(
         ? Math.round(p.relocationCostTHB * 100)
         : 0;
   }
-  function distances(b: LayoutBin) {
-    return routes.distances(g.plane.project(b.coordinate), points);
+  function distances(b: LayoutBin, radius = Infinity) {
+    return routes.distances(g.plane.project(b.coordinate), points, radius);
   }
   return {
     model,

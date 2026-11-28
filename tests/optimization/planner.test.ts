@@ -207,3 +207,66 @@ test("compare returns signed deltas against first input", () => {
   assert.equal(r.deltas[0].costTHB, 0.5);
   assert.equal(r.deltas[0].meanDistanceM, null);
 });
+
+test("replacement rejects a move that gains less demand than the site would lose", () => {
+  const start = { ...observed, lon: 0 },
+    data = {
+      ...d,
+      features: [
+        ...dataset.features,
+        start,
+        {
+          id: "less",
+          kind: "food" as const,
+          source: "demo",
+          lon: 0.002,
+          lat: 0,
+        },
+      ],
+    };
+  const c = context(
+    data,
+    [],
+    {
+      ...scenario,
+      policy: {
+        mode: "relocate",
+        budgetTHB: 5,
+        relocationCostTHB: 0.2,
+        installationCostTHB: 1,
+        maxNewBins: 0,
+        movableBinIds: [start.id],
+      },
+    },
+    new Work(),
+  );
+  const out = evaluate(c, generate(c).layout);
+  assert.deepEqual(out.layout[0].coordinate, [0, 0]);
+  assert.equal(out.costs.relocationTHB, 0);
+  assert.equal(out.metrics.improvementPP, 0);
+});
+
+test("overlap, exclusive coverage, and unreachable demand retain their denominators", () => {
+  const c = context(dataset, [], scenario, new Work()),
+    cells = c.model.cells.slice(0, 3);
+  c.model = {
+    ...c.model,
+    cells: cells.map((cell, i) => ({ ...cell, demand: [0.5, 0.3, 0.2][i] })),
+    scenarioTotal: 1,
+  };
+  c.scenario = { ...scenario, coverageRadiusM: 100 };
+  c.distances = (b) =>
+    b.id === "A" ? [50, 100, Infinity] : [Infinity, 100, Infinity];
+  const r = evaluate(c, [
+    { id: "A", coordinate: [0, 0] },
+    { id: "B", coordinate: [0.002, 0] },
+  ]);
+  assert.equal(r.metrics.coveragePct, 80);
+  assert.equal(r.metrics.reachableDemandPct, 80);
+  assert.equal(r.metrics.weightedMeanDistanceM, 68.75);
+  assert.equal(r.metrics.overlappingDemand, 0.3);
+  assert.deepEqual(
+    r.layout.map((b) => b.exclusiveDemand),
+    [0.5, 0],
+  );
+});
