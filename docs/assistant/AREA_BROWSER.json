@@ -1,4 +1,23 @@
 {
+  "rejectedRadius": {
+    "status": "invalid",
+    "reason": "Rectangle must lie wholly inside Bangkok",
+    "bbox": [
+      100.9640751,
+      13.4891006,
+      100.9659249,
+      13.4908994
+    ],
+    "center": [
+      100.965,
+      13.49
+    ],
+    "radiusM": 100,
+    "approximation": "CitySight uses the bounding rectangle of the requested circle in its local metric projection. Corners extend approximately √2 times the radius from the centre; observations and optimisation include those corners.",
+    "location": null
+  },
+  "manualTheme": "light",
+  "navigated": "/data-sources",
   "prepared": {
     "status": "selected",
     "areaLabel": "Asok",

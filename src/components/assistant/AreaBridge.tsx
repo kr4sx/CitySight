@@ -151,6 +151,9 @@ export default function AreaBridge() {
           Number(a.radiusM),
         );
         const resolved = await readArea(rectangle.bbox, signal);
+        if (resolved.status !== "cached" && resolved.status !== "uncached") {
+          return { ...rectangle, location: place, ...resolved };
+        }
         return {
           ...rectangle,
           location: place,
@@ -169,12 +172,27 @@ export default function AreaBridge() {
       area_select_cached: (a, signal) => select(a, signal, false),
       area_acquire: (a, signal) => select(a, signal, true),
       area_sources: inspect,
-      area_navigate(a) {
+      async area_navigate(a, signal) {
         if (typeof a.page !== "string" || !Object.hasOwn(areaPages, a.page))
           throw new Error("Choose one of the supported dashboard pages.");
         const href = areaPages[a.page as keyof typeof areaPages];
         router.push(href);
-        return { status: "navigation_requested", page: href };
+        for (let attempt = 0; attempt < 240; attempt++) {
+          signal.throwIfAborted();
+          const actual =
+            live.current.page +
+            (live.current.page === "/optimise" &&
+            new URLSearchParams(window.location.search).get("classic") === "1"
+              ? "?classic=1"
+              : "");
+          if (actual === href) return { status: "selected", page: href };
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return {
+          status: "unavailable",
+          reason:
+            "The requested page was not visible before the navigation timeout.",
+        };
       },
       area_theme(a) {
         if (a.theme !== "dark" && a.theme !== "light")

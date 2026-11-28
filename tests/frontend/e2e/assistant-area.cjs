@@ -25,6 +25,16 @@ async function areaAssistantBrowser(page, origin) {
       event = tool("area_search", { query: "Siam Paragon" });
     else if (q.message === "Acquire my custom rectangle")
       event = tool("area_acquire", { bbox: custom }, true);
+    else if (q.message === "Check 100 metres around 100.965 E, 13.49 N")
+      event = tool("area_radius", {
+        locationId: null,
+        coordinate: [100.965, 13.49],
+        radiusM: 100,
+      });
+    else if (q.message === "Open data sources in dark theme")
+      event = tool("area_theme", { theme: "dark" });
+    else if (q.message === "Inspect the current view")
+      event = tool("area_inspect", {});
     else if (q.decision) {
       decisions.push(q.decision);
       event =
@@ -44,7 +54,9 @@ async function areaAssistantBrowser(page, origin) {
           coordinate: null,
           radiusM: 500,
         });
-      else if (q.continuation === "area_radius")
+      else if (q.continuation === "area_theme")
+        event = tool("area_navigate", { page: "sources" });
+      else if (q.continuation === "area_radius" && q.result.ok)
         event = tool("area_select_cached", { bbox: d.bbox });
       else event = done("Completed browser test step.");
     }
@@ -159,7 +171,37 @@ async function areaAssistantBrowser(page, origin) {
     await ready.getAttribute("data-snapshot-id"),
     second.data.snapshotId,
   );
+  await (
+    await say("Check 100 metres around 100.965 E, 13.49 N")
+  ).finish;
+  const invalid = results.at(-1).result;
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.data.status, "invalid");
+  assert.equal(
+    await ready.getAttribute("data-snapshot-id"),
+    second.data.snapshotId,
+  );
+  await (
+    await say("Open data sources in dark theme")
+  ).finish;
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  assert.equal(new URL(page.url()).pathname, "/data-sources");
+  assert.deepEqual(results.at(-1).result.data, {
+    status: "selected",
+    page: "/data-sources",
+  });
+  await page.getByRole("button", { name: "Dark theme", exact: true }).click();
+  await (
+    await say("Inspect the current view")
+  ).finish;
+  const manual = results.at(-1).result.data;
+  assert.equal(manual.theme, "light");
+  assert.equal(manual.page, "/data-sources");
+  assert.equal(manual.snapshotId, second.data.snapshotId);
   return {
+    rejectedRadius: invalid.data,
+    manualTheme: manual.theme,
+    navigated: manual.page,
     prepared: first.data,
     landmark: results.find((x) => x.name === "area_search").result.data
       .matches[0],
