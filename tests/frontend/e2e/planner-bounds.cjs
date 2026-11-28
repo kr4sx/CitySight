@@ -30,6 +30,56 @@ async function main() {
     headless: true,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
+  const access = process.env.CITY_CHECK_ACCESS;
+  if (access)
+    assert.match(
+      origin,
+      /^https:\/\/citysight-[a-z0-9]+-kris33814-1333\.vercel\.app$/,
+    );
+  if (
+    access ||
+    (process.env.CITYSIGHT_BROWSER_PROXY === "1" &&
+      origin.startsWith("https://"))
+  ) {
+    // Match only the approved application origin. Node must not follow redirects
+    // carrying the protection header to a different host.
+    await ctx.route(origin + "/**", async (route) => {
+      const req = route.request(),
+        headers = { ...req.headers() };
+      assert.equal(new URL(req.url()).origin, origin);
+      for (const key of [
+        "host",
+        "content-length",
+        "accept-encoding",
+        "x-vercel-protection-bypass",
+      ])
+        delete headers[key];
+      if (access) headers["x-vercel-protection-bypass"] = access;
+      try {
+        const res = await fetch(req.url(), {
+          method: req.method(),
+          headers,
+          body: req.postDataBuffer() ?? undefined,
+          redirect: "manual",
+          signal: AbortSignal.timeout(60000),
+        });
+        const responseHeaders = Object.fromEntries(res.headers);
+        for (const key of [
+          "content-length",
+          "content-encoding",
+          "transfer-encoding",
+        ])
+          delete responseHeaders[key];
+        await route.fulfill({
+          status: res.status,
+          headers: responseHeaders,
+          body: Buffer.from(await res.arrayBuffer()),
+        });
+      } catch {
+        await route.abort().catch(() => {});
+      }
+    });
+  }
   // Chromium can reach the public tile provider through the task's approved HTTP
   // proxy. Forward only public tile GETs; no cookies or request credentials.
   if (process.env.NODE_USE_ENV_PROXY === "1") {
@@ -333,7 +383,32 @@ async function main() {
           .bottom - table.getBoundingClientRect().top,
       );
     });
+    let keyboardScroll;
+    if (!baseline) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const region = page.getByRole("region", {
+        name: "Bin layout",
+        exact: true,
+      });
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[aria-label="Bin layout"]')?.tabIndex === 0,
+      );
+      await region.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(
+        () =>
+          document.activeElement?.getAttribute("aria-label") === "Bin layout" &&
+          document.activeElement.scrollLeft > 0,
+      );
+      keyboardScroll = await region.evaluate((el) => ({
+        scrollLeft: el.scrollLeft,
+        width: el.clientWidth,
+        contentWidth: el.scrollWidth,
+      }));
+    }
     const interaction = {
+      ...(keyboardScroll ? { keyboardScroll } : {}),
       lastControlReachable,
       generateReachable,
       switchedArea: {
