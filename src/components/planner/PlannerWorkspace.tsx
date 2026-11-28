@@ -14,7 +14,7 @@ import { DataLayers, attributionFor, DEFAULT_VISIBILITY, STREET_CLASSES } from "
 import { HeatLegend } from "../map/MapControls";
 import { maxScale, type HeatCell } from "../map/heatmap";
 import { haversineM } from "../map/geo";
-import { Button, Dialog, Notice, Segmented, Slider, Spinner } from "../ui";
+import { Button, Dialog, Notice, ScrollableTable, Segmented, Slider, Spinner } from "../ui";
 import { formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { ENGINE_GATES, GATE_COPY, hasPlacementExclusions } from "../lib/releaseGates";
 import { MAX_ADJUSTMENTS, walkingEligible, type CompactNetwork, type PlannerBin, type PlannerResult } from "./api-v2";
@@ -575,7 +575,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
         {layoutRows.length === 0 ? (
           <p className="mt-2 text-[13px] text-muted">{s.mode === "ideal" ? "The ideal network starts empty. Generate a recommended layout." : "No bins in the layout yet."}</p>
         ) : (
-          <div className="mt-2 overflow-x-auto">
+          <ScrollableTable label="Bin layout" className="mt-2">
             <table className="w-full min-w-[640px] text-left text-[12.5px]">
               <thead className="text-[11px] tracking-wide text-muted uppercase">
                 <tr className="border-b border-line">
@@ -600,7 +600,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
         )}
         {placementEvidence && (
           <details className="mt-3 text-[12px] text-muted">
