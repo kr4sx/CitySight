@@ -476,7 +476,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             </div>
           </div>
           {displayOpen && !brushActive && (
-            <div className="grid gap-3 border-b border-line bg-surface px-4 py-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="cs-map-options grid gap-3 border-b border-line bg-surface px-4 py-3">
               <div>
                 <p className="field-label mb-1">Basemap</p>
                 <Segmented label="Basemap appearance" size="sm" value={mapTheme} onChange={setAppearance} options={[{ value: "theme", label: "Theme" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "focus", label: "Focus" }]} />
@@ -548,9 +548,9 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             </BinMap>
             {inspectorOpen && selectedCell && !inspecting && !brushActive && <a href="#coverage-inspection" className="float-panel absolute right-3 top-3 z-10 px-2 py-1 text-xs text-ink">Cell details · {selectedCell.id} ↓</a>}
             {brushActive && <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-6 w-6 -translate-x-1/2 -translate-y-1/2 opacity-60"><Crosshair size={24} /></div>}
-            {!inspecting && !brushActive && <div className="float-panel absolute top-3 left-3 z-10 hidden w-[230px] p-3 md:block">{legend}</div>}
+            {!inspecting && !brushActive && <div className="cs-planner-float float-panel absolute top-3 left-3 z-10 hidden w-[230px] p-3 md:block">{legend}</div>}
             {inspecting && selectedEdit && (
-              <div className="float-panel absolute top-3 right-12 z-20 hidden max-h-[calc(100%-56px)] w-[290px] overflow-y-auto p-3 md:block">
+              <div className="cs-planner-float float-panel absolute top-3 right-12 z-20 hidden max-h-[calc(100%-56px)] w-[290px] overflow-y-auto p-3 md:block">
                 <BinInspector bin={selectedView} edit={selectedEdit} state={state} dispatch={dispatch} onClose={() => dispatch({ type: "select", id: null })} map={map} candidates={result?.candidates ?? []} onRemove={() => dispatch({ type: "removeBin", id: selectedEdit.id })} editingHeld={editingHeld} />
               </div>
             )}
@@ -559,11 +559,11 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             )}
           </div>
           {inspecting && selectedEdit && (
-            <div className="border-b border-line bg-surface p-4 md:hidden">
+            <div className="cs-planner-inline border-b border-line bg-surface p-4 md:hidden">
               <BinInspector bin={selectedView} edit={selectedEdit} state={state} dispatch={dispatch} onClose={() => dispatch({ type: "select", id: null })} map={map} candidates={result?.candidates ?? []} onRemove={() => dispatch({ type: "removeBin", id: selectedEdit.id })} editingHeld={editingHeld} />
             </div>
           )}
-          <div className="border-b border-line bg-surface p-4 md:hidden">{legend}</div>
+          <div className="cs-planner-inline border-b border-line bg-surface p-4 md:hidden">{legend}</div>
         </section>
       </div>
 

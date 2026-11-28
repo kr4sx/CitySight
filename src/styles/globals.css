@@ -1104,3 +1104,13 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   .cs-planning-fields { flex: 1 1 0%; min-block-size: 0; overflow-y: auto; }
   .cs-planning-panel > :last-child { flex: none; }
 }
+
+.cs-map-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.cs-map-options > *, .cs-map-tools > * { min-inline-size: 0; max-inline-size: 100%; }
+.cs-map-tools [role="group"] { flex-wrap: wrap; }
+@container planning-surface (max-width: 38rem) {
+  .cs-planner-float { display: none; }
+  .cs-planner-inline { display: block; }
+}
