@@ -4,6 +4,7 @@ import { cachedSurface } from "./cache";
 import { context } from "./context";
 import { evaluate } from "./layout";
 import { generate } from "./generate";
+import { targetResult } from "./target";
 export function plan(r: PlanningRequest): PlanningResponse {
   const work = new Work(),
     base = {
@@ -74,12 +75,15 @@ export function plan(r: PlanningRequest): PlanningResponse {
       evaluation: evaluate(c, r.layout),
     };
   const generated = generate(c);
+  const evaluation = evaluate(c, generated.layout);
+  if (r.scenario.targetCoveragePct !== undefined)
+    generated.plan.target = targetResult(c, evaluation, generated.bounds);
   return {
     ...base,
     operation: r.operation,
     network,
     surface: c.model,
-    evaluation: evaluate(c, generated.layout),
+    evaluation,
     plan: generated.plan,
   };
 }

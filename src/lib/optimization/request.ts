@@ -85,6 +85,7 @@ const source = z.strictObject({
   name: text,
   status: z.enum(["demo", "live", "cached", "unavailable"]),
   fetchedAt: timestamp.nullable(),
+  upstreamTimestamp: timestamp.nullable().optional(),
   recordCount: num.int().nonnegative(),
   attribution: text,
   note: text.optional(),
@@ -189,6 +190,7 @@ const policy = z.discriminatedUnion("mode", [
   z.strictObject({ ...costs, mode: z.literal("ideal"), totalBins: count }),
 ]);
 const scenario = z.strictObject({
+  targetCoveragePct: num.min(0).max(100).optional(),
   surface: surface.optional(),
   distance: z.discriminatedUnion("mode", [
     z.strictObject({ mode: z.literal("straight_line") }),
@@ -266,6 +268,7 @@ export const planning = z
     limit(bins.size <= 150, "inventory");
     const validScenario = (s: z.infer<typeof scenario>) =>
       validSurface(s.surface) &&
+      (s.targetCoveragePct === undefined || s.policy.mode !== "ideal") &&
       (s.policy.mode !== "relocate" ||
         s.policy.movableBinIds.every((i) => bins.has(i)));
     const validLayout = (l: z.infer<typeof layout>) => {
