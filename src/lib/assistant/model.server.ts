@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { comparisonRequest } from "./workflows";
 import { assistantTools, validateTool } from "./registry";
 import {
   reserveCall,
@@ -72,11 +73,9 @@ function modelBody(turn: Turn, context: Record<string, unknown>) {
   const preceding: { tool: string; ok: boolean }[] = [];
   // For an explicit comparative sweep keep the base editor intact. The comparison
   // operation can vary controls independently and saves only fully evaluated batches.
-  const comparison = /\b(compare|comparison|versus|vs)\b/i.test(turn.message)
-    && /\b(budgets?|radii|radius|fixed|relocating|relocation)\b/i.test(turn.message)
-    && !/\b(saved|previous|previously|earlier)\b/i.test(turn.message);
+  const comparison = comparisonRequest(turn.message);
   const available = comparison && !turn.trace.some(step => step.name === "scenario_run_comparison" && step.ok)
-    ? tools.filter(t => !["planner_generate","classic_generate","scenario_save"].includes(t.function.name))
+    ? tools.filter(t => !["planner_settings","planner_generate","classic_generate","scenario_save"].includes(t.function.name))
     : tools;
 
   // Previous actions are presented as native, ordered tool calls and tool messages.

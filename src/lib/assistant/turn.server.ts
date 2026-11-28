@@ -10,6 +10,7 @@ import {
 } from "./accounting.server";
 import { answerText, decide, readText } from "./model.server";
 import { requiresConfirmation } from "./permissions";
+import { acquisitionRequested, comparisonRequest } from "./workflows";
 import { validateTool } from "./registry";
 import {
   contextScope,
@@ -459,6 +460,17 @@ export async function handleTurn(request: Request): Promise<Response> {
             turn.trace.length < MAX_ACTIONS &&
             Date.now() < turn.expiresAt
           ) {
+            if ("result" in input && input.result.ok && ticket) {
+              const operation = ticket.action.name;
+              if (operation === "area_check" && object(input.result.data).status === "uncached" && acquisitionRequested(turn.message)) {
+                const args=validateTool("area_acquire", {bbox:ticket.action.args.bbox});
+                await emitTool({name:"area_acquire",args},false);
+                return;
+              }
+              const comparisonComplete = operation === "scenario_run_comparison" && comparisonRequest(turn.message)
+                && !/\b(report|export|download|print|restore|load|select|paint)\b/i.test(turn.message);
+              if (comparisonComplete) { done(send,groundedSummary(turn),"model"); return; }
+            }
             if (!process.env.OPENAI_API_KEY) {
               done(send, fallback + " " + groundedSummary(turn), "fallback");
               return;
