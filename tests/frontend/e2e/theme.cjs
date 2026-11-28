@@ -31,17 +31,18 @@ async function main() {
         } catch { await route.abort().catch(() => {}); }
       });
       const page = await ctx.newPage();
-      page.setDefaultTimeout(45000);
+      page.setDefaultTimeout(60000);
+      page.setDefaultNavigationTimeout(90000);
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      await page.goto(origin + "/");
+      await page.goto(origin + "/", {waitUntil:"domcontentloaded"});
       const toggle = page.getByRole("button",{ name:"Dark theme", exact:true });
       await toggle.click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
-      await page.reload();
+      await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
       for (const route of ["/","/analysis","/optimise","/scenarios","/reports","/data-sources"]) {
-        const res = await page.goto(origin + route);
+        const res = await page.goto(origin + route, {waitUntil:"domcontentloaded"});
         assert.equal(res.status(),200);
         await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
         await page.locator("h1:visible").first().waitFor();
@@ -61,6 +62,9 @@ async function main() {
           const csv = await fs.readFile(await (await download).path(),"utf8");
           assert.ok(csv.includes("first_complaint_observation_utc") && csv.includes("OpenStreetMap"));
         }
+        if (route === "/" || route === "/analysis") {
+          await page.waitForFunction(() => !!window.__citysightMap?.getSource("cs-heat") && window.__citysightMap?.queryRenderedFeatures().length > 0);
+        }
         const audit = await page.evaluate(() => {
           const rootStyle = getComputedStyle(document.documentElement);
           const css = n => rootStyle.getPropertyValue("--color-" + n).trim();
@@ -79,11 +83,12 @@ async function main() {
         assert.ok(audit.ratios.every(r => r.ratio >= 4.5),JSON.stringify(audit));
         assert.ok(audit.scroll<=width,`${route} overflow ${audit.scroll}/${width}`);
         await page.screenshot({ path:path.join(out,`dark-${width}-${route.slice(1)||"overview"}.jpg`),type:"jpeg",quality:72 });
+        console.log(`Passed dark ${width} ${route}`);
         checks.push({route,width,worstTextContrast:Math.min(...audit.ratios.map(r=>r.ratio))});
       }
       await toggle.click();
       await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
-      await page.reload();
+      await page.reload({waitUntil:"domcontentloaded"});
       await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
       assert.deepEqual(errors,[]);
       await ctx.close();

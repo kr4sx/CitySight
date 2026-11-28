@@ -1060,3 +1060,15 @@ select option { background: var(--color-surface); color: var(--color-ink); }
   [data-theme=dark] .cs-marker[data-invalid=true] { border-color: var(--color-ink); }
   [data-theme=dark] button:disabled { opacity: .76; }
 }
+
+.cs-source-limit summary, .cs-mobile-sources summary {
+  color: var(--color-forest);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cs-mobile-sources { margin-top: 8px; }
+.cs-source-compact dl { margin-bottom: 6px; }
+@media (max-width: 640px) {
+  .cs-context-bar { gap: 6px 10px; }
+  .cs-context-bar > [aria-live] { flex: 1 0 100%; }
+}

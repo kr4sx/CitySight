@@ -15,7 +15,7 @@ import { DEFAULT_DISPLAY, HeatLegend, MapDisplayControls, type DisplayState } fr
 import { useDemandSurface } from "../map/useDemandSurface";
 import { CellDetail, FeatureDetail, nearestCell, type CellInfo } from "../map/SelectionDetail";
 import { circlePolygon } from "../map/geo";
-import { formatInt } from "../lib/format";
+import { formatDateTime, formatInt } from "../lib/format";
 import { Button, Notice, ProvenanceTag, Spinner } from "../ui";
 
 function Heat({ cells, scale, opacity, visible, tone }: { cells: HeatCell[]; scale: number | null; opacity: number; visible: boolean; tone: "light" | "dark" }) {
@@ -187,6 +187,11 @@ function Analysis({ data }: { data: UrbanDataset }) {
         <div className="px-4 pt-4 pb-3 lg:hidden">
           <p className="eyebrow">Analysis</p>
           <h1 className="mt-1 text-[26px] leading-tight">Demand and infrastructure</h1>
+          <details className="cs-mobile-sources">
+            <summary>Source times and inventory</summary>
+            <SourceEvidenceCards compact sources={provenance} />
+          </details>
+          <p className="mt-1 text-xs text-muted">{provenance.map(s => `${s.name} retrieved ${formatDateTime(s.fetchedAt)}`).join(" · ")}</p>
         </div>
         <div className="relative h-[62dvh] min-h-[440px] lg:h-full">
           <BinMap
@@ -226,7 +231,6 @@ function Analysis({ data }: { data: UrbanDataset }) {
           </div>
         )}
         <div className="bg-surface lg:hidden">
-          <SourceEvidenceCards compact sources={provenance} />
           <button type="button" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)} className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-[14px] font-semibold">
             <SlidersHorizontal size={16} /> Layers and display
             <span className="ml-auto text-[12px] font-normal text-muted">{controlsOpen ? "Hide" : "Show"}</span>
