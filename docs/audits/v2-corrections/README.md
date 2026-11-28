@@ -1,5 +1,7 @@
 # CitySight V2 corrective preview
 
+The protected Vercel application runs commit `423ce000d247973c83cbf0f10e1e323eef4b7846`. Sign in with CitySight project access. Public promotion is awaiting manual review. [Protected planner](https://citysight-4gq7k514x-kris33814-1333.vercel.app/optimise) · [Application commit](https://github.com/kr4sx/CitySight/commit/423ce000d247973c83cbf0f10e1e323eef4b7846)
+
 ## Reproducing the photographed result
 
 The earlier planner reached the highest modelled coverage possible at the screened Siam–Chula locations, then kept unnecessary installations. The photographed 100% target was reproduced on the stored 410-observation, 1,183-street snapshot with five fixed mapped bins, a 150 m straight-line radius, balanced demand weights, 75 m Gaussian bandwidth and zero brushes.
@@ -23,7 +25,7 @@ The previous fallback skipped removal of redundant additions on a missed target.
 | User-visible defect | Cause and correction |
 | --- | --- |
 | Objective label overflow | The fixed-height segmented control could wrap a long label past the button. The control now stacks at narrow sidebar widths and both options fit their labels. |
-| Map obscured Layout rows | The allocated grid row could become smaller than the map and tools inside it. The console now reserves their actual space, the map stays inside its pane and the table follows the workspace in normal flow. |
+| Map obscured Layout rows | The allocated grid row could become smaller than the map and tools inside it. The console now reserves their actual space, the map stays inside its pane and the table follows the workspace in normal flow. On a 430 px phone the planner title and action buttons now occupy separate rows. |
 | Analysis flickered and panning failed under the legend | A visibility change discarded and recreated unchanged layers and sources. The passive legend also intercepted gestures. The corrected map updates resident layers, sources and the heat image, keeps application overlays through basemap changes and passes navigation gestures through the legend. |
 | Poor framing and large overlapping markers | The previous camera retained its old automatic fit after a resize and the markers used a fixed 28 px diameter. The fit now follows the available map area until a user moves the camera. Visual marker size and labels respond to zoom and density, and closely spaced sites can be selected individually. |
 | Heatmap could not explain the shortfall | The inspection layer uses exact per-cell results, identifies gaps and displays their reason and nearest qualifying site. Walking inspection uses graph distances and identifies disconnected or unsnappable demand. The smooth heatmap represents interpolated relative demand. |
@@ -41,3 +43,7 @@ A fresh read-only check on the authorised CitySight project passed the snapshot 
 ## Hosted performance
 
 Five alternating rounds measured complete HTTPS responses through the managed proxy on the earlier and corrected protected deployments. Both resolved the same immutable snapshot and every generated result was separately evaluated. Median target generation was 1,572 ms before and 1,676 ms after the added count proof. Ordinary exact evaluation was 801 ms before and 768 ms after. Opting into all per-cell diagnostics on the corrected build took 730 ms median and increased the exact evaluation response from 114,217 to 133,005 bytes. Independent samples include network variability. Walking benchmarks on matched local production builds returned identical coverage and costs after an approximately 22 m edit. [Hosted samples and response sizes](hosted-timings.json) · [Walking and browser timings](map-stability/README.md)
+
+## Visual and local release verification
+
+The final production build passed 105 ordinary tests with zero skipped and all three independent release gates. Those checks use disposable PostGIS/PostgREST services. All 48 generated layouts across the six genuine archived areas matched exact evaluation. The six-page visual matrix used 390, 430, 1,024, 1,280, 1,440 and 1,920 px browser widths, both themes, and additional native browser zoom levels of 80%, 125% and 150%. All 108 corrected scenes passed control clipping, title collision, page overflow and snapshot checks. The galleries contain full-length before-and-after captures at each size. [Visual report and both galleries](visual/README.md) · [Full test and database record](local-acceptance.md) · [Saved target, export and coverage inspection](coverage-inspection/README.md)

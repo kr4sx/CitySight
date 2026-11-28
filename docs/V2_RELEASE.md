@@ -1,6 +1,6 @@
 # CitySight V2 preview
 
-The current protected build is `6759a68bc5b32d43cb6e34c95e4f1d08af722cc8`, Vercel deployment `dpl_5EkPUk9cnwYRqzzmVFLGpT1sNXVX`. Open it with an account that has project access. Production promotion requires separate manual approval. [Corrected preview](https://citysight-lglrooget-kris33814-1333.vercel.app) · [Mathematical, visual and release verification](audits/v2-corrections/README.md)
+The current protected build is `423ce000d247973c83cbf0f10e1e323eef4b7846`, Vercel deployment `dpl_61i5L82nhS3X3iHhntKtJZcSt5Xh`. Open it with an account that has project access. Production promotion requires separate manual approval. [Corrected preview](https://citysight-4gq7k514x-kris33814-1333.vercel.app) · [Mathematical, visual and release verification](audits/v2-corrections/README.md)
 
 ## Earlier preview and baseline
 
