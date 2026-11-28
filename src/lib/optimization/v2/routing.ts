@@ -155,7 +155,7 @@ export function routing(
     snaps.set(key, best);
     return best;
   }
-  function distances(origin: Point, targets: Point[]) {
+  function distances(origin: Point, targets: Point[], radius = Infinity) {
     work.add("distance", targets.length);
     if (options.mode === "straight_line")
       return targets.map((p) => distance(origin, p));
@@ -163,8 +163,9 @@ export function routing(
     if (!from) return targets.map(() => Infinity);
     const costs = new Float64Array(coords.length).fill(Infinity),
       q = new Queue();
+    const remaining = radius - from.d;
     function update(i: number, d: number) {
-      if (d < costs[i]) {
+      if (d <= remaining && d < costs[i]) {
         costs[i] = d;
         q.push([d, i]);
       }
