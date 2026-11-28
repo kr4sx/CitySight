@@ -1,0 +1,195 @@
+{
+  "environment": "Local Next.js production build; Chromium 1440px; genuine packaged snapshots.",
+  "timing": "Single observations. For the first row, navigation; for later rows, confirmation to complete snapshot decode and Overview map readiness respectively, in milliseconds.",
+  "results": [
+    {
+      "name": "Siam\u2013Chula pilot area, Bangkok",
+      "bbox": [
+        100.527,
+        13.738,
+        100.542,
+        13.751
+      ],
+      "responseDecodedMs": 3933,
+      "overviewMapReadyMs": 10914,
+      "snapshotId": "51e5229e0b182d256f8c465ef4d2a56ef914eb177a91f6fd75958698e54495b9",
+      "points": 410,
+      "streets": 1183,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 1561,
+          "fetchedAt": "2026-11-28T13:24:57.786Z"
+        },
+        {
+          "id": "traffy",
+          "count": 32,
+          "fetchedAt": "2026-11-28T13:25:15.165Z"
+        }
+      ],
+      "routingWays": 2281
+    },
+    {
+      "name": "Asok",
+      "bbox": [
+        100.557,
+        13.733,
+        100.565,
+        13.741
+      ],
+      "responseDecodedMs": 1824,
+      "overviewMapReadyMs": 6924,
+      "snapshotId": "e1176ec167cc532b2d60709f2c58ce7412f2e71b4fda4afe582a8b52ebdbf0b1",
+      "points": 222,
+      "streets": 450,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 670,
+          "fetchedAt": "2026-11-28T13:25:19.287Z"
+        },
+        {
+          "id": "traffy",
+          "count": 2,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 1047
+    },
+    {
+      "name": "Silom",
+      "bbox": [
+        100.529,
+        13.724,
+        100.537,
+        13.732
+      ],
+      "responseDecodedMs": 3602,
+      "overviewMapReadyMs": 6934,
+      "snapshotId": "e7a9d091a1bc474ad53cf381e29eb1b76051f6bcf80046cc1e29663c6e1ef5d8",
+      "points": 300,
+      "streets": 523,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 813,
+          "fetchedAt": "2026-11-28T13:26:29.119Z"
+        },
+        {
+          "id": "traffy",
+          "count": 10,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 1518
+    },
+    {
+      "name": "Chatuchak",
+      "bbox": [
+        100.548,
+        13.797,
+        100.556,
+        13.805
+      ],
+      "responseDecodedMs": 1906,
+      "overviewMapReadyMs": 4322,
+      "snapshotId": "ef2a10e78a0c96997cf9d54c6c762e01affaa06ecf454729bfe5e8b12f81fe0a",
+      "points": 72,
+      "streets": 424,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 496,
+          "fetchedAt": "2026-11-28T13:26:56.856Z"
+        },
+        {
+          "id": "traffy",
+          "count": 0,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 765
+    },
+    {
+      "name": "Custom rectangle near Ari",
+      "bbox": [
+        100.54018,
+        13.77531,
+        100.54692,
+        13.78163
+      ],
+      "responseDecodedMs": 1642,
+      "overviewMapReadyMs": 3681,
+      "snapshotId": "9e2897174e689f00adee8fa1d268b52a168a8f817d6252f1aa22259ec7069e9c",
+      "points": 99,
+      "streets": 292,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 388,
+          "fetchedAt": "2026-11-28T13:27:00.415Z"
+        },
+        {
+          "id": "traffy",
+          "count": 3,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 732
+    },
+    {
+      "name": "Min Buri",
+      "bbox": [
+        100.727,
+        13.81,
+        100.735,
+        13.818
+      ],
+      "responseDecodedMs": 2003,
+      "overviewMapReadyMs": 3859,
+      "snapshotId": "82fc820f0933d85924c423a884dc297ac43a0ab0119c2c58ed1b6e049f86d58c",
+      "points": 24,
+      "streets": 223,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 246,
+          "fetchedAt": "2026-11-28T13:27:26.769Z"
+        },
+        {
+          "id": "traffy",
+          "count": 1,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 536
+    },
+    {
+      "name": "Hand-drawn subrectangle",
+      "bbox": [
+        100.728,
+        13.811,
+        100.734,
+        13.817
+      ],
+      "responseDecodedMs": 972,
+      "overviewMapReadyMs": 2680,
+      "snapshotId": "3acab79be62f6a15fd4f63e9dfeb0252ffe71ccbadfb59c25f157cf38c622c27",
+      "points": 15,
+      "streets": 119,
+      "sources": [
+        {
+          "id": "osm",
+          "count": 134,
+          "fetchedAt": "2026-11-28T13:27:26.769Z"
+        },
+        {
+          "id": "traffy",
+          "count": 0,
+          "fetchedAt": "2026-11-28T13:26:00.268Z"
+        }
+      ],
+      "routingWays": 536
+    }
+  ]
+}

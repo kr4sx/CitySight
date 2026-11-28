@@ -1,0 +1,23 @@
+{
+  "suite": "study-areas",
+  "at": "2026-11-28T13:32:53.849Z",
+  "passed": 3,
+  "total": 3,
+  "results": [
+    {
+      "name": "drawing and resizing update the rectangle, cancellation preserves the active snapshot",
+      "ok": true,
+      "ms": 12208
+    },
+    {
+      "name": "rapid switching ignores the late snapshot and fits the selected rectangle",
+      "ok": true,
+      "ms": 13928
+    },
+    {
+      "name": "reopening the page restores the area and camera without reusing another area’s view",
+      "ok": true,
+      "ms": 13224
+    }
+  ]
+}
