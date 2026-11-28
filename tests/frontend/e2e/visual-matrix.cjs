@@ -12,6 +12,8 @@ const baseline = process.env.CITYSIGHT_VISUAL_BASELINE === "1";
 const pages = {overview:"/",analysis:"/analysis",optimise:"/optimise",scenarios:"/scenarios",reports:"/reports",sources:"/data-sources"};
 const sizes = (process.env.CITYSIGHT_VISUAL_SIZES || "1024:1,1280:1,1440:1,1920:1,390:1,430:1,1280:1.25,1024:1.5,1440:0.8").split(",").map(entry=>entry.split(":").map(Number));
 const themes = (process.env.CITYSIGHT_VISUAL_THEMES || "light,dark").split(",");
+const selected=(process.env.CITYSIGHT_VISUAL_PAGES||Object.keys(pages).join(",")).split(",");
+assert.ok(selected.every(name=>Object.hasOwn(pages,name)),"Unknown visual page");
 const results = [], errors = [], checks = {};
 const expected = process.env.CITYSIGHT_EXPECTED_SHA;
 const height = width => width < 700 ? 844 : 940;
@@ -28,6 +30,18 @@ function layout() {
     if (!r.width || !r.height || el.closest("[hidden],.sr-only") || getComputedStyle(el).visibility==="hidden") continue;
     if(el.tagName !== "SELECT" && el.scrollWidth>el.clientWidth+3 && !el.classList.contains("maplibregl-ctrl-icon") && !/auto|scroll/.test(getComputedStyle(el).overflowX))
       issues.push({tag:el.tagName, label:(el.getAttribute("aria-label")||el.textContent).trim().slice(0,80),width:el.clientWidth,content:el.scrollWidth});
+  }
+  const plannerTitle=main.querySelector(".cs-work-header h1");
+  if(plannerTitle){
+    const group=plannerTitle.parentElement;
+    const actions=group.nextElementSibling.getBoundingClientRect();
+    for(const label of group.children) {
+      const content=document.createRange();
+      content.selectNodeContents(label);
+      if([...content.getClientRects()].some(line=>line.right>actions.left+1 && line.left<actions.right-1 && line.bottom>actions.top+1 && line.top<actions.bottom-1)) {
+        issues.push({tag:label.tagName,label:label.textContent,reason:"planner heading intersects actions"});
+      }
+    }
   }
   const tableScroll = [...main.querySelectorAll("table")].map(table=>{
     let el=table.parentElement;
@@ -54,18 +68,26 @@ async function fullShot(page,devtools,id,initial) {
   await scroll(0);
   const strips=[{input:await image(),top:0,left:0}];
   let previous=0;
-  const max=Math.max(0,initial.height-initial.visibleHeight);
+  const maximum=()=>page.evaluate(nested=>{
+    const el=nested ? document.querySelector("main") : document.scrollingElement;
+    return Math.max(0,el.scrollHeight-el.clientHeight);
+  },nested);
+  let max=await maximum();
   const stripeBottom = Math.min(h,mainTop + initial.visibleHeight);
   while(previous<max) {
     // Keep the sticky mobile nav in the first capture only.
     const y=await scroll(Math.min(max,previous+Math.max(80,initial.visibleHeight-110)));
     const delta=Math.round(y-previous);
-    if(delta<=0)break;
+    if(delta<=0) {
+      max=await maximum();
+      break;
+    }
     const crop=await sharp(await image()).extract({left:mainLeft,top:stripeBottom-delta,width:Math.min(mainWidth,w-mainLeft),height:delta}).toBuffer();
     strips.push({input:crop,left:mainLeft,top:h+Math.round(previous)});
     previous=y;
+    max=await maximum();
   }
-  assert.ok(previous>=max-2,id+" scroll end unreachable");
+  assert.ok(previous>=max-2,id+" scroll end unreachable ("+previous+" of "+max+")");
   const bg=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
   await sharp({create:{width:w,height:h+Math.round(previous),channels:3,background:bg.includes("rgba")?"#ffffff":bg}}).composite(strips).webp({quality:64,effort:1}).toFile(path.join(output,id+".webp"));
   await scroll(0);
@@ -137,7 +159,7 @@ async function run(){
     await prepare(page);
     const health=await page.evaluate(async()=>{const r=await fetch("/api/health");return(await r.json()).deployment});
     if(expected)assert.equal(health.commit,expected);checks.deployment=health;
-    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:Object.entries(pages))){
+    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:selected.map(name=>[name,pages[name]]))){
       await page.goto(origin+route,{waitUntil:"domcontentloaded"});
       await page.getByText(checks.area.area,{exact:true}).first().waitFor({state:"attached"});
       if(["overview","analysis","optimise"].includes(name)){

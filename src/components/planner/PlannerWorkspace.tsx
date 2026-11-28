@@ -376,7 +376,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
     <div className="cs-planner">
       {/* header */}
       <header className="cs-work-header flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-ivory px-4 py-3 sm:px-6">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <p className="eyebrow">Optimisation · {data.areaLabel}</p>
           <h1 className="mt-0.5 text-[24px] leading-tight">
             Bin planner
