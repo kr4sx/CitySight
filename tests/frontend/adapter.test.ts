@@ -141,3 +141,20 @@ test("joinCells returns null for values the engine did not provide", () => {
   assert.equal(c.covered, null);
   assert.equal(c.status, null);
 });
+
+test("target objective translates fixed and movable inventories and independent spending cap", () => {
+  const ids = ["a","b","c"];
+  const params = { ...DEFAULT_SETTINGS, objective:"target" as const, targetCoveragePct:72.5, budgetTHB:1,
+    maxNewBins:2, installCostTHB:200, relocationCostTHB:75, fixedBinIds:["a"] };
+  const fixed = toScenario(params, ids);
+  assert.equal(fixed.targetCoveragePct,72.5);
+  assert.equal(fixed.policy.budgetTHB,400);
+  const movable = toScenario({...params,mode:"relocation"}, ids);
+  assert.equal(movable.policy.budgetTHB,550);
+  assert.ok(movable.policy.mode === "relocate");
+  assert.deepEqual(movable.policy.movableBinIds,["b","c"]);
+  const capped = toScenario({...params,targetCoveragePct:0,targetBudgetTHB:0}, ids);
+  assert.equal(capped.policy.budgetTHB,0);
+  assert.equal(capped.targetCoveragePct,0);
+  assert.equal(toScenario({...params,objective:"budget"},ids).targetCoveragePct,undefined);
+});
