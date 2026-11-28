@@ -463,6 +463,10 @@ export async function handleTurn(request: Request): Promise<Response> {
               done(send, message, "model");
               return;
             }
+            // The visible inventory mode and revision come from the mounted editor.
+            // Leaving an already active mode alone cannot discard any moved bins.
+            if (decision.name === "planner_settings" && decision.args.mode === input.context.plannerMode)
+              decision.args.mode = null;
             checkGeography(decision.args, turn, input.context);
             const last = turn.trace.at(-1);
             if (

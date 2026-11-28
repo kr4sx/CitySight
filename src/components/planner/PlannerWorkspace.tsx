@@ -361,7 +361,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const canSave = !!exactBasis;
 
   return (
-    <div className="cs-planner-page" data-assistant-revision={assistantEnabled ? state.editSeq : undefined}>
+    <div className="cs-planner-page" data-assistant-mode={assistantEnabled ? state.settings.mode : undefined} data-assistant-revision={assistantEnabled ? state.editSeq : undefined}>
       <ScenarioPlannerBridge data={data} network={network} state={state} dispatch={dispatch}/>
     <div className="cs-planner">
       {/* header */}

@@ -116,7 +116,7 @@ function modelBody(turn: Turn, context: Record<string, unknown>) {
       service_tier: "default",
       store: false,
       parallel_tool_calls: false,
-      tool_choice: "required",
+      tool_choice: turn.trace.length ? "auto" : "required",
       max_completion_tokens: MAX_OUTPUT_TOKENS,
       messages,
       tools,
@@ -231,6 +231,10 @@ export async function decide(
       };
     const choice = parsed.choices?.[0],
       calls = choice?.message?.tool_calls;
+    // A plain provider completion ends orchestration. Display only the trusted
+    // dashboard receipt, never numerical claims from this prose.
+    if (turn.trace.length && choice?.finish_reason === "stop" && !calls?.length)
+      return { type: "finish", answer: turn.trace.at(-1)?.ok ? "complete" : "failed" };
     if (
       choice?.finish_reason !== "tool_calls" ||
       !Array.isArray(calls) ||

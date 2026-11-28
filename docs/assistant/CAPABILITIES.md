@@ -30,7 +30,7 @@ The browser and server use the same closed schema for each action. The route val
 | Change demand factors, smoothing, presets and hypothetical additions or reductions | `planner_demand`, `planner_brush` |
 | Prepare screened proposals, generate a plan or evaluate an exact layout | `planner_prepare`, `planner_generate`, `planner_evaluate` |
 | Inspect bounds, gaps, priorities, individual sites and their bin types | `planner_diagnostics`, `planner_priorities`, `planner_select` |
-| Modify a bin or undo/redo | `planner_layout` |
+| Modify a bin, undo/redo or change planner overlay visibility | `planner_layout`, `planner_display` |
 | Keep, reopen, replace or delete a saved plan | `scenario_list`, `scenario_save`, `scenario_restore`, `scenario_overwrite`, `scenario_delete` |
 | Compare changes in budget, routing, inventory or service radius | `scenario_run_comparison` (two or three variants) and `scenario_compare_saved` |
 | Open or export a saved report | `scenario_report` (report, print view, current/legacy CSV and source CSV) |

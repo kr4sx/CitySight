@@ -188,6 +188,7 @@ export default function AssistantPanel() {
         context: () => ({
           ...context.current,
           page: window.location.pathname + window.location.search,
+          plannerMode: document.querySelector("[data-assistant-mode]")?.getAttribute("data-assistant-mode") ?? null,
           editSeq:
             document.querySelector("[data-assistant-revision]")?.getAttribute("data-assistant-revision") ?? null,
         }),

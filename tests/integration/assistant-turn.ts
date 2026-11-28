@@ -44,7 +44,7 @@ globalThis.fetch = async (input, init) => {
     assert.equal(body.service_tier, "default");
     assert.equal(body.max_completion_tokens, 450);
     assert.equal(body.parallel_tool_calls, false);
-    assert.equal(body.tool_choice, "required");
+    assert.equal(body.tool_choice, body.messages.some((m:{role:string})=>m.role==="tool") ? "auto" : "required");
     assert.ok(
       body.tools.every(
         (t: { function: { strict?: boolean } }) => t.function.strict,
@@ -65,7 +65,7 @@ globalThis.fetch = async (input, init) => {
       model: replyModel,
       service_tier: "default",
       usage: { prompt_tokens: 1300, completion_tokens: 14 },
-      choices: [
+      choices: action.name==="__plain_completion" ? [{finish_reason:"stop",message:{content:"Unverified 99.9%, do not display this."}}] : [
         {
           finish_reason: "tool_calls",
           message: {
@@ -332,6 +332,12 @@ async function main() {
   }
   assert.match(bounded.text, /bounded planning turn/);
   assert.equal(bounded.end?.type, "done");
+  act("area_inspect");
+  const firstReceipt=tool(await send(initial("Inspect the current area.")));
+  act("__plain_completion");
+  const plain=await send({continuation:firstReceipt.continuation,context,result:{ok:true,data:{area:"Siam"}}});
+  assert.equal(plain.end?.type,"done");
+  assert.ok(!plain.text.includes("99.9"));
   const n = providerCalls;
   choose = () => ({
     name: "select_tools",

@@ -51,19 +51,24 @@ async function run() {
       planning:["Use the current study area. Set the maximum number of new bins to 3 with a budget of 22500 baht. Generate the budget-constrained layout and show coverage and total cost.","Which bin should we install first, and why? Use the evaluated installation priorities for the current plan."],
     };
     const prompts=tasks[trial];assert.ok(prompts);
-    // Respond only to an explicit fixed-inventory confirmation in the target trial.
-    if(trial==="target") await page.addLocatorHandler(page.getByRole("button",{name:"Confirm action",exact:true}), async()=>{
-      const panel=page.getByRole("region",{name:"Action confirmation"});
-      const content=await panel.innerText();assert.match(content,/Planning settings|Planner settings/i);assert.match(content,/expansion/i);
-      await panel.getByRole("button",{name:"Confirm action",exact:true}).click();
-    });
     const turns=[];
     for(const [i,message] of prompts.entries()){
       await field.fill(message);await page.getByRole("button",{name:"Send request"}).click();
-      await page.waitForFunction(n=>{
-        const a=JSON.parse(sessionStorage.getItem("citysight.assistant.thread.v1")||"[]");
-        return a.length===n && ["done","failed","stopped"].includes(a.at(-1).state);
-      },i+1,{timeout:185000});
+      const deadline=Date.now()+180000;
+      for(;;){
+        const state=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("citysight.assistant.thread.v1")||"[]").at(-1));
+        if(state?.user===message && state.state!=="running")break;
+        const prompt=page.getByRole("region",{name:"Action confirmation"});
+        if(await prompt.isVisible()){
+          const details=await prompt.innerText();
+          assert.match(details,/Planning settings|Planner settings/i);
+          assert.match(details,/expansion/i);
+          assert.ok(["planning","target"].includes(trial));
+          await prompt.getByRole("button",{name:"Confirm action",exact:true}).click();
+        }
+        assert.ok(Date.now()<deadline,"Pending dashboard step: "+(state?.status??"opening"));
+        await page.waitForTimeout(300);
+      }
       const turn=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("citysight.assistant.thread.v1")).at(-1));
       const compact={message,state:turn.state,fallback:turn.fallback,status:turn.status,answer:turn.answer,actions:turn.steps.map(s=>({name:s.name,ok:s.ok}))};
       turns.push(compact); console.log(JSON.stringify(compact));
