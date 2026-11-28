@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useDashboardTools } from "../assistant/useDashboardTools";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Layers, MapPin, Store, MessageSquare, Trash2, ScanLine } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
@@ -71,6 +72,14 @@ function Overview({ data }: { data: UrbanDataset }) {
   const complaintMissing = !traffy || traffy.status === "unavailable";
   const coverage = osmMissing ? null : m?.baselineCoveragePct;
   const uncoveredShare = coverage == null ? null : 100 - coverage;
+  useDashboardTools({
+    area_overview: () => ({area:data.areaLabel,mode:data.mode,bbox:data.bbox,sources:data.sources,
+      observed: {complaints:complaintMissing ? null : counts.complaints,unresolved:complaintMissing ? null : unresolved,subtypes:complaintMissing ? null : counts.subtypes},
+      mapped:osmMissing ? null : {bins:counts.bins,food:counts.food,retail:counts.retail,transit:counts.transit,market:counts.market},
+      modelled: {baselineCoveragePct:coverage ?? null,uncoveredPct:uncoveredShare,serviceRadiusM:v1Settings.coverageRadiusM,
+        demandConcentration:surface.status === "ready" ? concentration : null,surfaceStatus:surface.status},
+    }),
+  });
   const kpis = [
     {
       icon: Trash2,

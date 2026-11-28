@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import { useDashboardTools } from "../assistant/useDashboardTools";
 import { useAssistantEnabled } from "../assistant/Enabled";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -55,6 +56,10 @@ function WorkspaceStatus() {
   const status = useSyncExternalStore(subscribeStorage, storageStatus, serverStorageStatus);
   const [confirm, setConfirm] = useState(false);
   const { restored } = useAppState();
+  useDashboardTools({area_review_reset:() => {
+    setConfirm(true);
+    return {status:"awaiting_dashboard_confirmation",message:"Review the reset dialog. Your saved work is still present until you approve the deletion there."};
+  }});
   const text = status === "unavailable" ? "Autosave unavailable" : status === "pending" ? "Saving…" :
     restored ? "Restored · saved locally" : "Saved on this device";
   return <div className="flex items-center gap-2 text-xs"><span aria-live="polite">{text}</span>

@@ -3,6 +3,8 @@ import { z } from "zod";
 const id = z.string().min(1).max(200);
 const layer = z.enum(["complaint","food","bin","retail","market","transit","streets","coverage"]);
 export const dashboardSchemas = {
+  area_overview: z.strictObject({}),
+  area_review_reset: z.strictObject({}),
   map_inspect: z.strictObject({}),
   map_display: z.strictObject({
     layer: layer.nullable(), visible: z.boolean().nullable(), appearance: z.enum(["light","dark","focus"]).nullable(),
@@ -17,6 +19,8 @@ export const dashboardSchemas = {
   classic_save:z.strictObject({name:z.string().trim().min(1).max(80)}),
 };
 const descriptions: Record<keyof typeof dashboardSchemas,string> = {
+  area_overview:"Read the current Overview indicators, genuine observations and source gaps, unresolved complaints, demand concentration and baseline modelled service.",
+  area_review_reset:"Open the dashboard's own device workspace reset dialog only on an explicit request. The user must confirm in that dialog to delete local plans, scenarios and preferences. Opening it does not reset anything.",
   map_inspect:"Read live Analysis display, source counts, selected observation or cell and displayed heatmap status.",
   map_display:"Modify Analysis map layers or heatmap styling. Null preserves current settings. Layer and visible must both be set to change a layer.",
   map_find:"Find real study-area observations by kind or ranked modelled heatmap hotspots. Use returned IDs in map_select or map_camera.",
