@@ -29,3 +29,32 @@ test("corrupt, stale or geographically incompatible drafts never restore old pro
 test("report hydration excludes corrupt and legacy artificial scenarios", () => {
   for(const v of [null,{}, { id:"legacy",dataset:{mode:"demo"} },{id:"broken",dataset:{mode:"real"}}]) assert.equal(validScenario(v),false);
 });
+
+test("a full storage quota keeps the edit pending and retries it successfully", async () => {
+  const { flushWorkspace, readPreference, storageStatus, writePreference, WORKSPACE_PREFIX } = await import("../../src/components/state/workspace-store");
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const originalLocal = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const entries = new Map<string,string>();
+  let blocked = true;
+  const disk = {
+    getItem(name: string) { return entries.get(name) ?? null; },
+    setItem(name: string,value: string) {
+      if (blocked) throw new Error("Quota exceeded");
+      entries.set(name,value);
+    },
+  };
+  try {
+    Object.defineProperty(globalThis,"window",{value:{localStorage:disk},configurable:true});
+    Object.defineProperty(globalThis,"localStorage",{value:disk,configurable:true});
+    writePreference("test-draft",{budget:123});
+    assert.equal(flushWorkspace(),false);
+    assert.equal(storageStatus(),"unavailable");
+    assert.deepEqual(readPreference("test-draft"),{budget:123});
+    blocked = false;
+    assert.equal(flushWorkspace(),true);
+    assert.deepEqual(JSON.parse(entries.get(WORKSPACE_PREFIX+"test-draft")!),{budget:123});
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis,"window",originalWindow); else Reflect.deleteProperty(globalThis,"window");
+    if (originalLocal) Object.defineProperty(globalThis,"localStorage",originalLocal); else Reflect.deleteProperty(globalThis,"localStorage");
+  }
+});
