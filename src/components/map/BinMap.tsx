@@ -6,6 +6,8 @@ import type { HeatImage } from "./heatmap";
 
 export type Appearance = "light" | "dark" | "focus";
 type ML = typeof import("maplibre-gl");
+/** Byte-identical copy of node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs (checked by tests/frontend/assets.test.ts). */
+export const MAPLIBRE_WORKER = "/vendor/maplibre-gl-worker-6.20.0.mjs";
 
 const STYLE_URL: Record<Appearance, string> = {
   light: "https://tiles.openfreemap.org/styles/positron",
@@ -178,7 +180,9 @@ export function BinMap({ bbox, appearance, attribution, className = "", label, p
     let disposed = false;
     let observer: ResizeObserver | null = null;
     (async () => {
-      const ml = (await import("maplibre-gl")).default as unknown as ML;
+      const ml: ML = await import("maplibre-gl");
+      // MapLibre 6 resolves its worker next to the bundled chunk; serve the pinned, self-contained worker asset instead.
+      if (!ml.getWorkerUrl().includes(MAPLIBRE_WORKER)) ml.setWorkerUrl(new URL(MAPLIBRE_WORKER, window.location.origin).href);
       const first = appearanceRef.current;
       const probed = await probeStyle(STYLE_URL[first]);
       if (disposed || !container.current) return;

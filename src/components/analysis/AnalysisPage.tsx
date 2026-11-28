@@ -152,7 +152,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
   );
 
   return (
-    <div className="flex flex-col lg:h-[calc(100dvh-37px)] lg:flex-row">
+    <div className="flex flex-col lg:h-full lg:flex-row">
       <aside className="no-print hidden w-[300px] shrink-0 overflow-y-auto border-r border-line bg-surface lg:block">
         <div className="px-5 pt-5 pb-2">
           <p className="eyebrow">Analysis</p>

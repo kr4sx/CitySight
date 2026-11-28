@@ -32,6 +32,7 @@ export function PlanningPanel({
   onGenerate,
   generating,
   generationError,
+  generateHeld,
 }: {
   settings: PlanningSettingsV2;
   dispatch: Dispatch<PlannerAction>;
@@ -44,6 +45,7 @@ export function PlanningPanel({
   onGenerate: () => void;
   generating: boolean;
   generationError: string | null;
+  generateHeld: string | null;
 }) {
   const set = (patch: Partial<PlanningSettingsV2>) => dispatch({ type: "settings", patch });
   const w = settings.demand.weights;
@@ -65,7 +67,7 @@ export function PlanningPanel({
             options={[
               { value: "expansion", label: "Expansion" },
               { value: "relocation", label: "Relocation" },
-              { value: "ideal", label: "Ideal network" },
+              { value: "ideal", label: "Ideal" },
             ]}
           />
           <p className="mt-2 text-[12px] leading-snug text-muted">{MODE_COPY[settings.mode]}</p>
@@ -213,10 +215,11 @@ export function PlanningPanel({
         )}
       </div>
       <div className="border-t border-line bg-surface p-4">
-        <Button variant="primary" className="w-full" onClick={onGenerate} disabled={generating}>
+        <Button variant="primary" className="w-full" onClick={onGenerate} disabled={generating || !!generateHeld} title={generateHeld ?? undefined}>
           {generating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {generating ? "Generating recommendation…" : "Generate recommended layout"}
         </Button>
+        {generateHeld && <p className="mt-2 text-[12px] leading-snug text-warning-ink">{generateHeld}</p>}
         {generationError && <p className="mt-2 text-[12px] text-critical" role="alert">Generation failed: {generationError}</p>}
         <p className="mt-2 text-[11px] leading-snug text-muted">Greedy marginal-coverage heuristic, not a proven optimum. Edits afterwards are scored exactly without re-optimising.</p>
       </div>

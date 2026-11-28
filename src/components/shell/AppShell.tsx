@@ -212,9 +212,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       )}
-      <div className="lg:pl-[248px]">
+      <div className="app-frame lg:flex lg:h-dvh lg:flex-col lg:pl-[248px]">
         <StatusBar />
-        <main id="main" tabIndex={-1} className="outline-none">
+        <main id="main" tabIndex={-1} className="app-main outline-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           {children}
         </main>
       </div>

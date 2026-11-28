@@ -230,6 +230,13 @@
   .print-only {
     display: block !important;
   }
+  .app-frame,
+  .app-main {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    padding-left: 0 !important;
+  }
   .print-break {
     break-inside: avoid;
   }

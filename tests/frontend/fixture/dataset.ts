@@ -55,7 +55,10 @@ function streets(rand: () => number): FixtureNetwork & { studyWays: StreetWay[] 
       coords.push(p.c); ids.push(p.id); nodes.set(p.id, p.c);
     });
     const id = `osm:way/fx${wayN++}`;
-    ways.push({ id, coordinates: coords, highway, walkable, source: "osm" });
+    const bridge = extra.structure === "bridge";
+    // Placement evidence (independent of routing): bridges excluded; some junctions marked as crossings.
+    const crossings = bridge ? [] : ids.map((_, k) => k).filter((k) => k > 0 && k < ids.length - 1 && ids[k].length === 6 && rand() < 0.25);
+    ways.push({ id, coordinates: coords, highway, walkable, source: "osm", binPlacement: bridge || !walkable ? "excluded" : "requires_field_verification", ...(crossings.length ? { excludedPlacementNodes: crossings } : {}) });
     topology.push({ wayId: id, nodeIds: ids, pedestrianAccess: walkable ? "allowed" : "restricted", structure: extra.structure ?? "at_grade", sidewalk: extra.sidewalk ?? (highway === "footway" ? "unknown" : rand() < 0.3 ? "yes" : "unknown"), wheelchair: "unknown" });
   };
   const majorX = new Set([4, 9]), majorY = new Set([5, 10]);

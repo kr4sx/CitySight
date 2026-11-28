@@ -38,6 +38,8 @@ export interface OverlayProps {
   dispatch: Dispatch<PlannerAction>;
   onDragState: (id: string | null) => void;
   draggingId: string | null;
+  /** Release-gate hold: no bin may be moved. */
+  dragDisabled?: boolean;
 }
 
 export function canDrag(bin: EditBin, mode: OverlayProps["mode"], fixed: string[]) {
@@ -155,7 +157,7 @@ export function PlannerOverlay(p: OverlayProps) {
     for (const b of p.layout) {
       seen.add(b.id);
       const view = viewById.get(b.id);
-      const draggable = canDrag(b, p.mode, p.fixedIds);
+      const draggable = !p.dragDisabled && canDrag(b, p.mode, p.fixedIds);
       let entry = current.get(b.id);
       if (!entry) {
         const el = document.createElement("button");
