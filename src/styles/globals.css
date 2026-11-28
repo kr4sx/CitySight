@@ -208,6 +208,9 @@
 .cs-marker[data-locked="true"] {
   cursor: pointer;
 }
+.cs-painting .cs-marker {
+  pointer-events: none;
+}
 .cs-ghost {
   width: 12px;
   height: 12px;
