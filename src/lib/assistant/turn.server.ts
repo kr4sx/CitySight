@@ -10,7 +10,7 @@ import {
 } from "./accounting.server";
 import { answerText, decide, readText } from "./model.server";
 import { requiresConfirmation } from "./permissions";
-import { acquisitionRequested, comparisonRequest } from "./workflows";
+import { acquisitionRequested, comparisonRequest, standaloneGeneration } from "./workflows";
 import { validateTool } from "./registry";
 import {
   contextScope,
@@ -469,7 +469,8 @@ export async function handleTurn(request: Request): Promise<Response> {
               }
               const comparisonComplete = operation === "scenario_run_comparison" && comparisonRequest(turn.message)
                 && !/\b(report|export|download|print|restore|load|select|paint)\b/i.test(turn.message);
-              if (comparisonComplete) { done(send,groundedSummary(turn),"model"); return; }
+              const generationComplete = operation === "planner_generate" && standaloneGeneration(turn.message);
+              if (comparisonComplete || generationComplete) { done(send,groundedSummary(turn),"model"); return; }
             }
             if (!process.env.OPENAI_API_KEY) {
               done(send, fallback + " " + groundedSummary(turn), "fallback");

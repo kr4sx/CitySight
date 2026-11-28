@@ -28,11 +28,17 @@ test("external acquisition and removal require separate consent", () => {
   assert.equal(requiresConfirmation("planner_layout",{action:"remove"}),true);
 });
 
-import { acquisitionRequested, comparisonRequest } from "../../src/lib/assistant/workflows";
+import { acquisitionRequested, comparisonRequest, standaloneGeneration } from "../../src/lib/assistant/workflows";
 test("explicit acquisition intent can offer consent while a negative request remains cache-only", () => {
   assert.ok(acquisitionRequested("If missing, ask me first and acquire this rectangle."));
   assert.equal(acquisitionRequested("Show the rectangle. Do not acquire new observations."),false);
   assert.equal(acquisitionRequested("Locate Siam"),false);
   assert.ok(comparisonRequest("Compare budgets of 15000 and 30000 baht."));
   assert.equal(comparisonRequest("Compare my saved budgets"),false);
+});
+
+test("ordinary generation completes with its evaluation; requested follow-up work stays open", () => {
+  assert.ok(standaloneGeneration("Generate the layout and explain its target status and total cost."));
+  assert.equal(standaloneGeneration("Generate a plan and save it for my report"),false);
+  assert.equal(standaloneGeneration("Change the site costs"),false);
 });
