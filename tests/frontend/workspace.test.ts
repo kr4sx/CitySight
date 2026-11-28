@@ -13,6 +13,7 @@ const edited = { ...base,layout:[{...existing[0],lon:existing[0].lon+0.0001,manu
 const draft = savePlanner("snapshot-a",edited);
 test("restore user inputs, original links and exact edited geometry without cached numerical results", ()=>{
   const s=restorePlanner(draft,dataset,"snapshot-a",existing);
+  assert.equal(s.notice,"Workspace restored from the matching geographical snapshot.");
   assert.deepEqual(s.layout,edited.layout);assert.deepEqual(s.observed,existing);assert.deepEqual(s.settings,settings);
   assert.equal(s.nextNewId,3);assert.equal(s.result,null);assert.equal(s.resultSeq,null);
   const serialized=JSON.stringify(draft);

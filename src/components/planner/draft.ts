@@ -33,7 +33,7 @@ export function restorePlanner(raw: unknown, dataset: UrbanDataset, snapshotId: 
   return {
     ...initPlanner(observed,d.settings), layout: d.layout, nextNewId: d.nextNewId,
     recommended: d.recommended ? { layout: d.recommended, settings: d.settings, seq: 0 } : null,
-    notice: "Workspace restored. Re-evaluating this layout against the matching snapshot.",
+    notice: "Workspace restored from the matching geographical snapshot.",
   };
 }
 
