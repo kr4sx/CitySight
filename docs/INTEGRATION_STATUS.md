@@ -1,8 +1,10 @@
 # CitySight integration status
 
-**CitySight is public and defaults to the genuine Siam–Chula snapshot.** The unauthenticated health endpoint returned HTTP 200, confirmed Supabase connectivity and identified production application commit `d4ba7b76d908741aa60fe01d84b4896b6d3a3922`. The verified Vercel production deployment is `dpl_8vCDJtHcrFTq6oiYhFwQzmBHZAto`, serving from `iad1`. Later repository commits contain the import, database controls and release evidence. [Public application](https://citysight.vercel.app) · [Production health](https://citysight.vercel.app/api/health)
+**Codex 1’s dashboard redesign is live on the public CitySight domain.** The production health check confirmed application commit `e49de2e49c8e34eff6805de6a3a7eeecf8273f1d`, region `sin1` and Supabase connectivity. The Vercel production deployment is `dpl_59Atb2v47muWaChQUFXEWdAtXw5A`. The public API returned the original import of 410 genuine points and 1,182 street ways, with both source timestamps intact. The SQL snapshot security checks passed and hosted refresh remained disabled. [Public application](https://citysight.vercel.app) · [Production health](https://citysight.vercel.app/api/health) · [Integrated design and test evidence](DESIGN_HANDOFF.md)
 
-## Public release acceptance, 28 November 2026
+Chromium passed all six redesigned pages on the protected preview and again as an anonymous public visitor. Checks covered the new Overview and pilot indicators, expansion, relocation, ideal layouts, drag and paint interactions, walking on 913 routed ways, two saved scenarios, CSV exports, PDF rendering, the classic planner and a 390 px mobile viewport. The production API passed V1, all five V2 operations and invalid-request checks. [Public Overview screenshot](design/integration/public-overview.png)
+
+## First public release acceptance, 28 November 2026
 
 | Check on the public hostname | Observed result |
 | --- | --- |
