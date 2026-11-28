@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { rampCss, type HeatTone } from "./heatmap";
-import { POINT_COLOUR, type PointKind } from "./layers";
+import { pointColour, type PointKind } from "./layers";
 import type { Appearance } from "./BinMap";
 import { Segmented, Slider } from "../ui";
 import { formatDemand } from "../lib/format";
@@ -25,12 +25,12 @@ export function HeatLegend({ scale, tone, scaleNote, method, compact = false, ch
   );
 }
 
-export function PointKey({ kinds }: { kinds: { kind: PointKind; label: string; count: number }[] }) {
+export function PointKey({ kinds, dark = false }: { dark?: boolean; kinds: { kind: PointKind; label: string; count: number }[] }) {
   return (
     <ul className="space-y-1">
       {kinds.map((k) => (
         <li key={k.kind} className="flex items-center gap-2 text-[11px] text-ink">
-          <span className="inline-block h-2.5 w-2.5 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,.15)]" style={{ background: POINT_COLOUR[k.kind] }} aria-hidden="true" />
+          <span className="inline-block h-2.5 w-2.5 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,.15)]" style={{ background: pointColour(k.kind, dark) }} aria-hidden="true" />
           <span className="flex-1">{k.label}</span>
           <span className="num text-muted">{k.count}</span>
         </li>

@@ -177,7 +177,7 @@ function Overview({ data }: { data: UrbanDataset }) {
                   : "Gaussian σ 75 m · 99.5th percentile scale"
               }
             />
-            <PointKey
+            <PointKey dark={tone === "dark"}
               kinds={[
                 ...(!osmMissing ? [{ kind: "bin" as const, label: "Mapped public bin", count: counts.bins }] : []),
                 ...(!complaintMissing

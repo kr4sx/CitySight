@@ -9,7 +9,7 @@ import type { UrbanDataset } from "@/lib/contracts";
 import { useAppState } from "../state/AppState";
 import { DatasetGate } from "../shell/DatasetGate";
 import { BinMap, useHeatLayer, type Appearance } from "../map/BinMap";
-import { CoverageLayer, DataLayers, DEFAULT_VISIBILITY, POINT_COLOUR, STREET_CLASSES, attributionFor, pointLayerId, type PointKind, type Visibility } from "../map/layers";
+import { CoverageLayer, DataLayers, DEFAULT_VISIBILITY, pointColour, STREET_CLASSES, attributionFor, pointLayerId, type PointKind, type Visibility } from "../map/layers";
 import { percentileScale, renderHeatImage, type HeatCell } from "../map/heatmap";
 import { DEFAULT_DISPLAY, HeatLegend, MapDisplayControls, type DisplayState } from "../map/MapControls";
 import { useDemandSurface } from "../map/useDemandSurface";
@@ -123,7 +123,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
               <Toggle
                 key={it.kind}
                 label={it.label}
-                colour={POINT_COLOUR[it.kind]}
+                colour={pointColour(it.kind, tone === "dark")}
                 count={off ? undefined : counts[it.kind] ?? 0}
                 checked={vis[it.kind]}
                 onChange={(v) => setVis({ ...vis, [it.kind]: v })}
@@ -132,7 +132,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
               />
             );
           })}
-          {g.group === "mapped" && <Toggle label="Street network" colour="#287A55" line count={data.ways.length} checked={vis.streets} onChange={(v) => setVis({ ...vis, streets: v })} />}
+          {g.group === "mapped" && <Toggle label="Street network" colour={tone === "dark" ? STREET_CLASSES[0].darkColour : STREET_CLASSES[0].colour} line count={data.ways.length} checked={vis.streets} onChange={(v) => setVis({ ...vis, streets: v })} />}
         </section>
       ))}
       <section className="px-3 py-3">
@@ -163,7 +163,7 @@ function Analysis({ data }: { data: UrbanDataset }) {
         <ul className="mt-2 space-y-1 border-t border-line pt-2 text-[11px]">
           {STREET_CLASSES.map((c) => (
             <li key={c.id} className="flex items-center gap-2">
-              <svg width="18" height="6" aria-hidden="true"><line x1="1" y1="3" x2="17" y2="3" stroke={c.colour} strokeWidth="2" strokeDasharray={c.style === "solid" ? undefined : c.style === "dotted" ? "1 3" : "4 3"} strokeLinecap="round" /></svg>
+              <svg width="18" height="6" aria-hidden="true"><line x1="1" y1="3" x2="17" y2="3" stroke={tone === "dark" ? c.darkColour : c.colour} strokeWidth="2" strokeDasharray={c.style === "solid" ? undefined : c.style === "dotted" ? "1 3" : "4 3"} strokeLinecap="round" /></svg>
               {c.label}
             </li>
           ))}

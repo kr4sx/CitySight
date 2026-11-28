@@ -15,6 +15,9 @@ export const POINT_COLOUR: Record<PointKind, string> = {
   market: "#7A4E7E",
   transit: "#2C6C95",
 };
+export function pointColour(kind: PointKind, dark: boolean) {
+  return dark && kind === "bin" ? "#DCE7DC" : POINT_COLOUR[kind];
+}
 export const POINT_GROUP: Record<PointKind, "observed" | "mapped"> = {
   complaint: "observed",
   bin: "mapped",
@@ -48,9 +51,9 @@ export function excludedVerticesGeoJson(ways: StreetWay[]): GeoJSON.FeatureColle
 }
 /** Street classes: pedestrian routing eligibility and bin-installation eligibility are distinct. */
 export const STREET_CLASSES = [
-  { id: "install", label: "Walkable · installation lead", colour: "#287A55", style: "solid" },
-  { id: "routing", label: "Walkable · routing only (bridge, crossing, steps…)", colour: "#2C6C95", style: "dotted" },
-  { id: "other", label: "Not walkable", colour: "#5F6B65", style: "dashed" },
+  { id: "install", label: "Walkable · installation lead", colour: "#287A55", darkColour: "#9fc4a9", style: "solid" },
+  { id: "routing", label: "Walkable · routing only (bridge, crossing, steps…)", colour: "#2C6C95", darkColour: "#9cc3dd", style: "dotted" },
+  { id: "other", label: "Not walkable", colour: "#5F6B65", darkColour: "#8a9590", style: "dashed" },
 ] as const;
 
 const radius = (base: number) => ["interpolate", ["linear"], ["zoom"], 13, base * 0.6, 15, base, 18, base * 1.7] as unknown as number;
@@ -75,7 +78,7 @@ export function DataLayers({ dataset, visibility, selectedId, appearance }: { da
         filter: ["==", ["get", "kind"], k],
         layout: { visibility: visibility[k] ? "visible" : "none" },
         paint: {
-          "circle-color": k === "bin" && dark ? "#DCE7DC" : POINT_COLOUR[k],
+          "circle-color": pointColour(k, dark),
           "circle-radius": radius(k === "bin" ? 5.5 : k === "complaint" ? 4.5 : 3.5),
           "circle-stroke-color": k === "bin" && dark ? "#123A32" : "#FFFFFF",
           "circle-stroke-width": k === "bin" || k === "complaint" ? 1.6 : 1,
