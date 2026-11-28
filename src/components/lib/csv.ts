@@ -1,0 +1,63 @@
+/**
+ * UTF-8 CSV with BOM and CRLF line endings. The legacy header is retained for compatibility;
+ * walking-distance exports use the versioned header that names the distance method explicitly
+ * (risk F40: never label walking catchments as straight-line).
+ */
+export const LEGACY_HEADER = ["rank", "id", "latitude", "longitude", "cost_thb", "marginal_demand_covered", "site_status", "coverage_radius_m_straight_line", "reasons"] as const;
+export const V2_HEADER = ["rank", "id", "latitude", "longitude", "action", "cost_thb", "covered_demand", "exclusive_demand", "site_status", "distance_method", "coverage_radius_m", "data_mode", "reasons"] as const;
+
+export function csvField(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  const s = typeof v === "number" ? (Number.isFinite(v) ? String(v) : "") : String(v);
+  return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+export function toCsv(rows: unknown[][]): string {
+  return "﻿" + rows.map((r) => r.map(csvField).join(",")).join("\r\n") + "\r\n";
+}
+export const coord6 = (v: number) => v.toFixed(6);
+export const demand4 = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? "" : v.toFixed(4));
+
+export interface CsvRecommendation {
+  rank: number | null;
+  id: string;
+  lat: number;
+  lon: number;
+  costTHB: number;
+  marginalDemandCovered: number | null;
+  siteStatus: string;
+  reasons: string[];
+}
+export function legacyCsv(recs: CsvRecommendation[], coverageRadiusM: number): string {
+  return toCsv([
+    [...LEGACY_HEADER],
+    ...recs.map((r) => [r.rank ?? "", r.id, coord6(r.lat), coord6(r.lon), r.costTHB, demand4(r.marginalDemandCovered), r.siteStatus, coverageRadiusM, r.reasons.join("; ")]),
+  ]);
+}
+export interface CsvLayoutBin {
+  rank: number | null;
+  id: string;
+  lat: number;
+  lon: number;
+  action: string;
+  costTHB: number;
+  coveredDemand: number | null;
+  exclusiveDemand: number | null;
+  siteStatus: string;
+  reasons: string[];
+}
+export function v2Csv(bins: CsvLayoutBin[], distanceMethod: "straight_line" | "walking", coverageRadiusM: number, dataMode: string): string {
+  return toCsv([
+    [...V2_HEADER],
+    ...bins.map((b) => [b.rank ?? "", b.id, coord6(b.lat), coord6(b.lon), b.action, b.costTHB, demand4(b.coveredDemand), demand4(b.exclusiveDemand), b.siteStatus, distanceMethod, coverageRadiusM, dataMode, b.reasons.join("; ")]),
+  ]);
+}
+export function downloadText(filename: string, text: string, type = "text/csv;charset=utf-8") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

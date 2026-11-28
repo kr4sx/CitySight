@@ -1,0 +1,220 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import type { UrbanDataset } from "@/lib/contracts";
+import { useAppState } from "../state/AppState";
+import { DatasetGate } from "../shell/DatasetGate";
+import { BinMap, useHeatLayer, type Appearance } from "../map/BinMap";
+import { CoverageLayer, DataLayers, DEFAULT_VISIBILITY, POINT_COLOUR, attributionFor, pointLayerId, type PointKind, type Visibility } from "../map/layers";
+import { percentileScale, renderHeatImage, type HeatCell } from "../map/heatmap";
+import { DEFAULT_DISPLAY, HeatLegend, MapDisplayControls, type DisplayState } from "../map/MapControls";
+import { useDemandSurface } from "../map/useDemandSurface";
+import { CellDetail, FeatureDetail, nearestCell, type CellInfo } from "../map/SelectionDetail";
+import { circlePolygon } from "../map/geo";
+import { formatInt } from "../lib/format";
+import { Button, Notice, ProvenanceTag, Spinner } from "../ui";
+
+function Heat({ cells, scale, opacity, visible, tone }: { cells: HeatCell[]; scale: number | null; opacity: number; visible: boolean; tone: "light" | "dark" }) {
+  const image = useMemo(() => renderHeatImage(cells, scale, tone), [cells, scale, tone]);
+  useHeatLayer("cs-heat", image, opacity, visible);
+  return null;
+}
+
+const GROUPS: { group: "observed" | "mapped"; title: string; items: { kind: PointKind; label: string; source: string }[] }[] = [
+  { group: "observed", title: "Observed", items: [{ kind: "complaint", label: "Waste complaints", source: "traffy" }] },
+  {
+    group: "mapped",
+    title: "Mapped",
+    items: [
+      { kind: "bin", label: "Public baskets", source: "osm" },
+      { kind: "food", label: "Food outlets", source: "osm" },
+      { kind: "retail", label: "Retail", source: "osm" },
+      { kind: "market", label: "Markets", source: "osm" },
+      { kind: "transit", label: "Transit stops", source: "osm" },
+    ],
+  },
+];
+
+function Toggle({ checked, onChange, label, count, colour, line, disabled, note }: { checked: boolean; onChange: (v: boolean) => void; label: string; count?: number; colour?: string; line?: boolean; disabled?: boolean; note?: string }) {
+  return (
+    <label className={`flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-ivory ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
+      <input type="checkbox" className="h-4 w-4 shrink-0 accent-[#123A32]" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      {colour && <span aria-hidden="true" className={line ? "h-[3px] w-3.5 shrink-0 rounded-full" : "h-2.5 w-2.5 shrink-0 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,.15)]"} style={{ background: colour }} />}
+      <span className="min-w-0 flex-1 text-ink">
+        {label}
+        {note && <span className="block text-[11px] text-critical">{note}</span>}
+      </span>
+      {count !== undefined && <span className="num text-[12px] text-muted">{formatInt(count)}</span>}
+    </label>
+  );
+}
+
+function Analysis({ data }: { data: UrbanDataset }) {
+  const { baseline, v1Settings } = useAppState();
+  const v1 = baseline.status === "ready" ? baseline.value : null;
+  const [vis, setVis] = useState<Visibility>({ ...DEFAULT_VISIBILITY, food: true, transit: true, streets: true });
+  const [display, setDisplay] = useState<DisplayState>(DEFAULT_DISPLAY);
+  const [bandwidth, setBandwidth] = useState(display.bandwidthM);
+  const [selected, setSelected] = useState<{ type: "feature" | "cell"; id: string } | null>(null);
+  const [controlsOpen, setControlsOpen] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setBandwidth(display.bandwidthM), 250);
+    return () => clearTimeout(t);
+  }, [display.bandwidthM]);
+
+  const surfaceOptions = useMemo(() => (display.method === "kde" ? { method: "gaussian" as const, bandwidthM: bandwidth } : { method: "grid" as const }), [display.method, bandwidth]);
+  const surface = useDemandSurface(data, surfaceOptions, v1);
+  const scale = useMemo(() => percentileScale(surface.cells.map((c) => c.value)), [surface.cells]);
+  const tone = display.appearance === "light" ? "light" : "dark";
+  const appearance: Appearance = display.appearance;
+
+  const unavailable = new Set(data.sources.filter((s) => s.status === "unavailable").map((s) => s.id));
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const f of data.features) c[f.kind] = (c[f.kind] ?? 0) + 1;
+    return c;
+  }, [data]);
+
+  const coverage = useMemo<GeoJSON.FeatureCollection | null>(() => {
+    if (!vis.coverage) return null;
+    return {
+      type: "FeatureCollection",
+      features: data.features.filter((f) => f.kind === "bin").map((b) => ({ type: "Feature", properties: { state: "before" }, geometry: { type: "Polygon", coordinates: [circlePolygon([b.lon, b.lat], v1Settings.coverageRadiusM)] } })),
+    };
+  }, [vis.coverage, data, v1Settings.coverageRadiusM]);
+
+  const feature = selected?.type === "feature" ? data.features.find((f) => f.id === selected.id) ?? null : null;
+  const cell: CellInfo | null = useMemo(() => {
+    if (selected?.type !== "cell") return null;
+    const sc = surface.surface?.cells.find((c) => c.id === selected.id);
+    if (sc) return { id: sc.id, demand: sc.demand, observed: sc.observedDemand, adjustment: sc.adjustment, factors: { ...sc.factors } };
+    const vc = v1?.cells.find((c) => c.id === selected.id);
+    return vc ? { id: vc.id, demand: vc.score, factors: vc.factors, covered: vc.coveredBefore } : null;
+  }, [selected, surface.surface, v1]);
+
+  const detail = feature ? <FeatureDetail feature={feature} dataset={data} onClose={() => setSelected(null)} /> : cell ? <CellDetail cell={cell} method={surface.source === "v1-grid" ? "V1 grid" : display.method === "kde" ? `KDE σ ${bandwidth} m` : "50 m grid"} onClose={() => setSelected(null)} /> : null;
+  const methodLabel = surface.source === "v1-grid" ? "grid" : display.method === "kde" ? "gaussian" : "grid";
+
+  const controls = (
+    <div className="divide-y divide-line">
+      {GROUPS.map((g) => (
+        <section key={g.group} className="px-3 py-3">
+          <div className="mb-1 flex items-center gap-2 px-2">
+            <h2 className="font-sans text-[12px] font-semibold tracking-wide text-ink uppercase" style={{ fontFamily: "var(--font-sans)" }}>
+              {g.title}
+            </h2>
+            <ProvenanceTag kind={g.group} />
+          </div>
+          {g.items.map((it) => {
+            const off = unavailable.has(it.source);
+            return (
+              <Toggle
+                key={it.kind}
+                label={it.label}
+                colour={POINT_COLOUR[it.kind]}
+                count={counts[it.kind] ?? 0}
+                checked={vis[it.kind]}
+                onChange={(v) => setVis({ ...vis, [it.kind]: v })}
+                disabled={off}
+                note={off ? "Source unavailable — no input, not zero activity" : (counts[it.kind] ?? 0) === 0 ? "None mapped (completeness unknown)" : undefined}
+              />
+            );
+          })}
+          {g.group === "mapped" && <Toggle label="Street network" colour="#287A55" line count={data.ways.length} checked={vis.streets} onChange={(v) => setVis({ ...vis, streets: v })} />}
+        </section>
+      ))}
+      <section className="px-3 py-3">
+        <div className="mb-1 flex items-center gap-2 px-2">
+          <h2 className="font-sans text-[12px] font-semibold tracking-wide text-ink uppercase" style={{ fontFamily: "var(--font-sans)" }}>
+            Modelled
+          </h2>
+          <ProvenanceTag kind="modelled" />
+        </div>
+        <Toggle label="Demand surface" checked={display.heat} onChange={(heat) => setDisplay({ ...display, heat })} />
+        <Toggle label={`Coverage today (${v1Settings.coverageRadiusM} m, straight-line)`} checked={vis.coverage} onChange={(v) => setVis({ ...vis, coverage: v })} />
+      </section>
+      <section className="px-5 py-4">
+        <h2 className="mb-3 font-sans text-[12px] font-semibold tracking-wide text-ink uppercase" style={{ fontFamily: "var(--font-sans)" }}>
+          Map display
+        </h2>
+        <MapDisplayControls value={display} onChange={setDisplay} showSurface={surface.source !== "v1-grid"} />
+      </section>
+    </div>
+  );
+
+  const legend = (
+    <HeatLegend
+      scale={scale}
+      tone={tone}
+      method={methodLabel}
+      scaleNote={surface.source === "v1-grid" ? "Labelled V1 50 m grid fallback: V2 demand surface unavailable." : `${display.method === "kde" ? `σ ${bandwidth} m. ` : ""}Scale: 99.5th percentile of positive cells (re-fitted per surface).`}
+    />
+  );
+
+  return (
+    <div className="flex flex-col lg:h-[calc(100dvh-37px)] lg:flex-row">
+      <aside className="no-print hidden w-[300px] shrink-0 overflow-y-auto border-r border-line bg-surface lg:block">
+        <div className="px-5 pt-5 pb-2">
+          <p className="eyebrow">Analysis</p>
+          <h1 className="mt-1 text-[24px] leading-tight">Demand and infrastructure</h1>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-muted">Toggle observed, mapped and modelled layers. Click points or cells to inspect provenance.</p>
+        </div>
+        {controls}
+      </aside>
+      <div className="relative min-w-0 flex-1">
+        <div className="px-4 pt-4 pb-3 lg:hidden">
+          <p className="eyebrow">Analysis</p>
+          <h1 className="mt-1 text-[26px] leading-tight">Demand and infrastructure</h1>
+        </div>
+        <div className="relative h-[62dvh] min-h-[440px] lg:h-full">
+          <BinMap
+            bbox={data.bbox}
+            appearance={appearance}
+            attribution={attributionFor(data)}
+            label="Analysis map"
+            className="absolute inset-0"
+            pickLayers={(["complaint", "bin", "food", "retail", "market", "transit"] as PointKind[]).filter((k) => vis[k]).map(pointLayerId)}
+            onPick={(hit, lngLat) => {
+              if (hit) return setSelected({ type: "feature", id: hit.id });
+              const c = nearestCell(surface.cells.length ? surface.cells : (v1?.cells ?? []).map((x) => ({ id: x.id, lon: x.lon, lat: x.lat, value: x.score })), lngLat);
+              setSelected(c ? { type: "cell", id: c.id } : null);
+            }}
+          >
+            <Heat cells={surface.cells} scale={scale} opacity={display.opacity} visible={display.heat} tone={tone} />
+            <CoverageLayer data={coverage} visible={vis.coverage} appearance={appearance} />
+            <DataLayers dataset={data} visibility={vis} selectedId={feature?.id ?? null} appearance={appearance} />
+          </BinMap>
+          {!detail && <div className="float-panel absolute top-3 left-3 z-10 hidden w-[240px] p-3 md:block">{legend}</div>}
+          {detail && <div className="float-panel absolute top-3 left-3 z-10 hidden max-h-[calc(100%-60px)] w-[290px] overflow-y-auto p-3 md:block">{detail}</div>}
+          {surface.status === "loading" && (
+            <div className="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md bg-surface/95 px-2.5 py-1 shadow-sm">
+              <Spinner label="Computing surface…" size={14} />
+            </div>
+          )}
+        </div>
+        <div className="space-y-3 border-b border-line bg-surface p-4 md:hidden">
+          {detail}
+          {legend}
+        </div>
+        {surface.status === "error" && (
+          <div className="absolute right-3 bottom-10 left-3 z-10 md:left-auto md:w-[360px]">
+            <Notice tone="critical" title="Demand surface failed" action={<Button size="sm" onClick={surface.retry}>Retry</Button>}>
+              {surface.error}
+            </Notice>
+          </div>
+        )}
+        <div className="bg-surface lg:hidden">
+          <button type="button" aria-expanded={controlsOpen} onClick={() => setControlsOpen(!controlsOpen)} className="flex w-full items-center gap-2 border-b border-line px-4 py-3 text-[14px] font-semibold">
+            <SlidersHorizontal size={16} /> Layers and display
+            <span className="ml-auto text-[12px] font-normal text-muted">{controlsOpen ? "Hide" : "Show"}</span>
+          </button>
+          {controlsOpen && controls}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AnalysisPage() {
+  return <DatasetGate>{(d) => <Analysis data={d} />}</DatasetGate>;
+}
