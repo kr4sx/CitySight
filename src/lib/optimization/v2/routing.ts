@@ -175,7 +175,14 @@ export function routing(
     snaps.set(key, best);
     return best;
   }
-  function distances(origin: Point, targets: Point[], radius = Infinity) {
+  // One context owns one immutable projected demand grid. Resolve its graph positions
+  // when the first routable source is encountered, then reuse them for every candidate.
+  function targetDistances(targets: Point[]) {
+    let targetSnaps: (Snap | null)[] | undefined;
+    return (origin: Point, radius = Infinity) =>
+      distances(origin, targets, radius, () => targetSnaps ??= targets.map(snap));
+  }
+  function distances(origin: Point, targets: Point[], radius = Infinity, targetSnaps = () => targets.map(snap)) {
     work.add("distance", targets.length);
     if (options.mode === "straight_line")
       return targets.map((p) => distance(origin, p));
@@ -199,8 +206,7 @@ export function routing(
       work.add("route", adj[i].length);
       for (const [j, len] of adj[i]) update(j, d + len);
     }
-    return targets.map((p) => {
-      const to = snap(p);
+    return targetSnaps().map((to) => {
       if (!to) return Infinity;
       return (
         from.d +
@@ -213,5 +219,5 @@ export function routing(
       );
     });
   }
-  return { network, snap, distances };
+  return { network, snap, distances, targetDistances };
 }

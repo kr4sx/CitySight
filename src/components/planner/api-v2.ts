@@ -7,6 +7,9 @@
 import type { BBox, Coordinate, StreetWay, UrbanDataset } from "@/lib/contracts";
 import type { DemandAdjustment, DemandWeights, EvaluatedBin as ViewBin, PlanningSettingsV2 } from "@/lib/contracts-v2";
 import type { CandidateSite, DemandBrush, DemandSurface, LayoutBin, LayoutEvaluation, NetworkSummary, PlacementIssue, PlanningRequest, PlanningResponse, PlanningScenario, SurfaceOptions, WayTopology } from "@/lib/optimization/v2/contracts";
+import { datasetKey, snapshotReference } from "../lib/snapshot-reference";
+import { wireDataset, type ReferencedRequest } from "@/lib/optimization/v2/transport";
+export { datasetKey, wireDataset };
 import { apiUrl } from "../lib/config";
 import { ApiFailure, postJson } from "../lib/http";
 import { haversineM } from "../map/geo";
@@ -119,14 +122,6 @@ export function toScenario(s: PlanningSettingsV2, observedBinIds: string[]): Pla
 export function toWireLayout(layout: { id: string; lon: number; lat: number; existingBinId?: string }[]): LayoutBin[] {
   return layout.map((b) => (b.existingBinId ? { id: b.id, coordinate: [b.lon, b.lat], existingBinId: b.existingBinId } : { id: b.id, coordinate: [b.lon, b.lat] }));
 }
-const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
-/** V2 keeps exact observation coordinates; only street vertices are rounded (risk F20). */
-export function wireDataset(dataset: UrbanDataset, net: CompactNetwork | null, walking: boolean): { dataset: UrbanDataset; topology?: WayTopology[] } {
-  const ways = walking && net ? net.ways : dataset.ways;
-  const rounded = ways.map((w) => ({ ...w, coordinates: w.coordinates.map(([x, y]) => [r6(x), r6(y)] as Coordinate) }));
-  return walking && net ? { dataset: { ...dataset, ways: rounded }, topology: net.topology } : { dataset: { ...dataset, ways: rounded } };
-}
-
 /* ------------------------------------------------------------------- view model */
 export interface ViewCell {
   id: string;
@@ -246,9 +241,9 @@ export function clearPlannerCaches() {
   surfaces.clear();
   candidates.clear();
 }
-export const datasetKey = (d: UrbanDataset) => `${d.mode}|${d.generatedAt}|${d.features.length}|${d.ways.length}`;
 
-async function call<T extends PlanningResponse["operation"]>(req: PlanningRequest, signal?: AbortSignal): Promise<Extract<PlanningResponse, { operation: T }>> {
+
+async function call<T extends PlanningResponse["operation"]>(req: PlanningRequest | ReferencedRequest, signal?: AbortSignal): Promise<Extract<PlanningResponse, { operation: T }>> {
   const res = await postJson<PlanningResponse>("/api/optimize/v2", req, signal);
   if (res?.version !== "2" || res.operation !== req.operation) throw new ApiFailure("Planner returned an unexpected response envelope.", 200);
   return res as Extract<PlanningResponse, { operation: T }>;
@@ -263,13 +258,17 @@ const observedIds = (d: UrbanDataset) => d.features.filter((f) => f.kind === "bi
 function request(inp: PlannerInputs) {
   const walking = inp.settings.distanceMode === "network";
   if (walking && !walkingEligible(inp.dataset, inp.network)) throw new ApiFailure("Walking distance needs the real pilot dataset and its pedestrian network.", 0);
-  return { ...wireDataset(inp.dataset, inp.network, walking), scenario: toScenario(inp.settings, observedIds(inp.dataset)) };
+  const datasetRef = snapshotReference(inp.dataset, walking);
+  const spatial = datasetRef ? { datasetRef } : wireDataset(inp.dataset, inp.network, walking);
+  return { ...spatial, scenario: toScenario(inp.settings, observedIds(inp.dataset)) };
 }
 
 /** Demand surface for display (memoised by dataset + full surface options). */
 export function demandSurface(dataset: UrbanDataset, surface: SurfaceOptions): Promise<DemandSurface> {
   return memo(surfaces, datasetKey(dataset) + "|" + JSON.stringify(surface), async () => {
-    const r = await call<"demand">({ version: "2", operation: "demand", dataset: wireDataset(dataset, null, false).dataset, surface });
+    const datasetRef = snapshotReference(dataset, false);
+    const spatial = datasetRef ? { datasetRef } : wireDataset(dataset, null, false);
+    const r = await call<"demand">({ version: "2", operation: "demand", ...spatial, surface });
     return r.surface;
   });
 }
