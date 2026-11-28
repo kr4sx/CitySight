@@ -42,6 +42,10 @@ export interface UrbanFeature {
 }
 
 export interface StreetWay {
+  /** Optional placement evidence, independent of pedestrian passage. */
+  binPlacement?: "excluded" | "requires_field_verification";
+  /** Zero-based indices of excluded vertices in coordinates. */
+  excludedPlacementNodes?: number[];
   id: string;
   coordinates: Coordinate[];
   highway: string;

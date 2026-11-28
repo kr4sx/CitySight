@@ -16,7 +16,10 @@ export function project(snapshot: PedestrianSnapshot) {
       members.every((n) => n.passage === "allowed") &&
       Object.values(w.footDirections).every((v) => v === "allowed");
     const wayId = "osm:way/" + w.id;
+    const excludedPlacementNodes = members.flatMap((node, i) => node.binPlacement === "excluded" ? [i] : []);
     ways.push({
+      binPlacement: w.binPlacement,
+      ...(excludedPlacementNodes.length ? {excludedPlacementNodes} : {}),
       id: wayId,
       coordinates: members.map((n) => n.coordinate),
       highway: w.highway,

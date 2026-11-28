@@ -1,3 +1,4 @@
+import {placement} from "./placement";
 import { DEFAULT_BBOX, type BBox } from "../../contracts";
 import {
   osmId,
@@ -46,20 +47,6 @@ function direction(t: Tags, base: Access, forward: boolean): Access {
     return "blocked";
   if (Object.keys(t).some((k) => k.includes(":conditional"))) return "unknown";
   return positive.test(foot) ? "allowed" : base;
-}
-function placement(t: Tags, eligible: boolean) {
-  const elevated =
-    [t.bridge, t.tunnel, t.conveying].some((v) => v && v !== "no") ||
-    [t.layer, t.level].some((v) => v && v !== "0");
-  return eligible &&
-    !elevated &&
-    (!t.barrier || t.barrier === "no") &&
-    !t.crossing &&
-    !["steps", "crossing"].includes(t.highway) &&
-    t.footway !== "crossing" &&
-    t.sidewalk !== "separate"
-    ? "requires_field_verification"
-    : "excluded";
 }
 function insert<T extends { id: string }>(map: Map<string, T>, item: T) {
   const old = map.get(item.id);

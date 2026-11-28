@@ -143,11 +143,11 @@ export function rows({ features, ways }: Records) {
       observed_at: observedAt,
       payload: { kind, ...extra },
     })),
-    ...ways.map(({ id, source, coordinates, highway, walkable }) => ({
+    ...ways.map(({ id, source, coordinates, highway, walkable, binPlacement, excludedPlacementNodes }) => ({
       source_record_id: id.slice(source.length + 1),
       family: "street",
       geometry: { type: "LineString", coordinates },
-      payload: { highway, walkable },
+      payload: { highway, walkable, binPlacement, excludedPlacementNodes },
     })),
   ];
 }
