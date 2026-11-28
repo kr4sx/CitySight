@@ -5,10 +5,9 @@ import { Download, Printer } from "lucide-react";
 import { useAppState } from "../state/AppState";
 import { DISTANCE_LABEL, PLANNING_MODE_LABEL, stampDataset, type SavedScenario, type SavedV1 } from "../state/scenarios";
 import { Button, ScrollableTable, Notice, PageHeader } from "../ui";
-import { BRAND } from "../lib/config";
+import { exportScenario } from "./exports";
 import { SourceEvidenceCards } from "../sources/SourceEvidenceCards";
 import { ADVICE_NOTE, BIN_TYPES } from "@/lib/optimization/v2/bin-advice";
-import { downloadText, legacyCsv, sourcesCsv, v2Csv } from "../lib/csv";
 import { formatDateTime, formatDemand, formatInt, formatMetres, formatPct, formatPP, formatTHB, UNAVAILABLE } from "../lib/format";
 import { V1_MODEL_VERSION } from "../lib/v1";
 import { targetConclusion } from "../planner/coverage-diagnostics";
@@ -58,9 +57,9 @@ function Table({ rows }: { rows: [string, React.ReactNode, React.ReactNode?][] }
 }
 
 export function ReportsPage() {
-  const { scenarios, selectedScenarioId, selectScenario, classic, data, version, fixture } = useAppState();
+  const { scenarios, allScenarios, comparisonIds, selectedScenarioId, selectScenario, classic, data, version, fixture } = useAppState();
   const latest = classic.status === "ready" && data && classic.value.datasetVersion === version ? classicAsScenario(data, classic.value, fixture) : null;
-  const options: SavedScenario[] = useMemo(() => [...scenarios, ...(latest ? [latest] : [])].filter(o => o.dataset.mode === "real"), [scenarios, latest]);
+  const options: SavedScenario[] = useMemo(() => [...scenarios, ...allScenarios.filter(s => comparisonIds.includes(s.id) && !scenarios.some(area => area.id === s.id)), ...(latest ? [latest] : [])].filter(o => o.dataset.mode === "real"), [scenarios, latest, allScenarios, comparisonIds]);
   const s = options.find((o) => o.id === selectedScenarioId) ?? options[0] ?? null;
 
   if (!s)
@@ -84,10 +83,9 @@ export function ReportsPage() {
   const requestedLowerBound = search?.status === "infeasible_on_candidates" ? null : search?.lowerBoundNewBins ?? null;
   const fallbackMinimum = search?.fallbackMinimumCertified ? search.installed : null;
   const exploratory = s.warnings.filter((w) => w.startsWith("Not a valid recommendation"));
-  const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${s.dataset.fixture ? "-FIXTURE" : ""}`;
   const csvRows = s.report.rows;
-  const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: s.kind === "v2" ? r.installation?.rank ?? null : r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
-  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: s.kind === "v2" ? r.installation?.rank ?? null : r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, installation:r.installation, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: requestedLowerBound, upperBoundPct: search?.upperBoundPct ?? null, certificate: search?.certificate ?? null, minimumNewBinsForAttainedCoverage: fallbackMinimum, status: search?.status ?? (s.manuallyModified ? "edited_layout" : "search_evidence_unavailable"), installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
+  const exportLegacy = () => exportScenario(s, "legacy_csv");
+  const exportV2 = () => exportScenario(s, "csv");
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
@@ -213,7 +211,7 @@ export function ReportsPage() {
         <section className="print-break mt-8">
           <h3 className="text-[19px]">Sources and provenance</h3>
           <SourceEvidenceCards sources={s.dataset.sources} />
-          <Button size="sm" className="no-print" onClick={() => downloadText(`${base}-sources.csv`, sourcesCsv(s.dataset.sources))}><Download size={14} /> Source metadata CSV</Button>
+          <Button size="sm" className="no-print" onClick={() => exportScenario(s, "sources_csv")}><Download size={14} /> Source metadata CSV</Button>
           {(s.dataset.warnings.length > 0 || s.warnings.length > 0) && (
             <>
               <p className="mt-4 text-[13px] font-semibold">Warnings recorded with this result</p>

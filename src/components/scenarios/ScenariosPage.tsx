@@ -22,7 +22,8 @@ function Badge({ children, tone }: { children: React.ReactNode; tone: "warn" | "
 }
 
 export function ScenariosPage() {
-  const { scenarios, deleteScenario, selectScenario, storageAvailable } = useAppState();
+  const { scenarios: areaScenarios, allScenarios, comparisonIds, setComparisonIds, deleteScenario, selectScenario, storageAvailable } = useAppState();
+  const scenarios = useMemo(() => comparisonIds.length ? comparisonIds.flatMap(id => allScenarios.filter(s => s.id === id)) : areaScenarios, [allScenarios, comparisonIds, areaScenarios]);
   const router = useRouter();
   const [refId, setRefId] = useAreaPreference<string>("comparison-reference", "");
   const [sort, setSort] = useAreaPreference<"saved" | "gain" | "efficiency">("comparison-sort", "saved");
@@ -56,6 +57,7 @@ export function ScenariosPage() {
             </div>
             {ref && <p className="text-[12px] text-muted">Comparability reference: <strong className="text-ink">{ref.name}</strong></p>}
           </div>
+          {comparisonIds.length > 0 && <Button size="sm" className="mt-3" onClick={() => setComparisonIds([])}>Show all plans for this area</Button>}
           {anyIssues && <Notice tone="warning" className="mt-3" title="Some scenarios are not directly comparable">Rows marked with a warning differ from the reference in data, radius, distance method, demand model or manual edits. Compare their figures with care.</Notice>}
           <section className="cs-comparisons" aria-label="Saved coverage comparisons">
             {rows.map(s => {
