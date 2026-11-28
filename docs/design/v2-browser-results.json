@@ -1,0 +1,88 @@
+{
+  "suite": "v2-local",
+  "at": "2026-11-28T12:15:53.405Z",
+  "passed": 16,
+  "total": 16,
+  "results": [
+    {
+      "name": "existing network is evaluated (not optimised) on load",
+      "ok": true,
+      "ms": 6703
+    },
+    {
+      "name": "expansion: generate recommended layout",
+      "ok": true,
+      "ms": 1419
+    },
+    {
+      "name": "legal drag snaps to a candidate and runs exactly one exact evaluation",
+      "ok": true,
+      "ms": 4545
+    },
+    {
+      "name": "inspector opens only after the drop and shows engine contribution",
+      "ok": true,
+      "ms": 298
+    },
+    {
+      "name": "illegal drag outside the study area is rejected and reverted",
+      "ok": true,
+      "ms": 2523
+    },
+    {
+      "name": "undo and redo a move",
+      "ok": true,
+      "ms": 2115
+    },
+    {
+      "name": "stale responses never overwrite a newer edit",
+      "ok": true,
+      "ms": 7568
+    },
+    {
+      "name": "evaluation failure keeps the last result, does not retry forever, and Retry recovers",
+      "ok": true,
+      "ms": 4210
+    },
+    {
+      "name": "painting adds, reduces and erases scenario demand without touching observations",
+      "ok": true,
+      "ms": 10257
+    },
+    {
+      "name": "weight preset and bandwidth changes re-evaluate with explicit weights",
+      "ok": true,
+      "ms": 2601
+    },
+    {
+      "name": "save scenario, compare and export the report CSV",
+      "ok": true,
+      "ms": 2485
+    },
+    {
+      "name": "relocation: dragging an observed basket is reported as an engine relocation",
+      "ok": true,
+      "ms": 6458
+    },
+    {
+      "name": "ideal network starts empty and generates the requested count",
+      "ok": true,
+      "ms": 4874
+    },
+    {
+      "name": "walking distance uses paired topology and reports reachability",
+      "ok": true,
+      "ms": 5326
+    },
+    {
+      "name": "attribution stays unobstructed at 1440×960 and 390 px",
+      "ok": true,
+      "ms": 6028
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "ms": 0
+    }
+  ]
+}
