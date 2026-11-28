@@ -79,6 +79,7 @@ async function main() {
       });
       await page.reload();
       await page.getByRole("region", { name: "Pilot indicators" }).getByText("Mapped public bins", { exact:true }).waitFor();
+      await page.waitForFunction(() => !sessionStorage.getItem("binsight.session.v1") && !!localStorage.getItem("citysight.workspace.v2.workspace"));
       assert(await page.getByRole("radio", {name:"Demo",exact:true}).count() === 0, "demo selector removed");
       assert(!/DEMO MODE/.test(await page.locator("body").innerText()), "genuine mode maintained");
       await page.close();

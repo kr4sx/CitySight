@@ -42,6 +42,10 @@ export function flushWorkspace(): boolean {
     for (const [key, value] of pending) {
       localStorage.setItem(WORKSPACE_PREFIX + key, JSON.stringify(value));
       pending.delete(key);
+      if (key === "workspace") {
+        // Remove the old mode selection only after its compatible saved reports are durable.
+        try { sessionStorage.removeItem(LEGACY_KEY); } catch { /* Session storage may be disabled independently. */ }
+      }
     }
     publish("saved");
     return true;
