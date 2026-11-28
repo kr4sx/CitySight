@@ -38,14 +38,19 @@ function layout() {
     height:root.scrollHeight, visibleHeight:root.clientHeight, scroll:root.scrollTop, mainTop:Math.round(bounds.top),
     mainLeft:Math.round(bounds.left),mainWidth:Math.round(bounds.width), clip:issues, tableScroll};
 }
-async function fullShot(page,id,initial) {
+async function fullShot(page,devtools,id,initial) {
   const {cssWidth:w,cssHeight:h,nested,mainTop,mainLeft,mainWidth}=initial;
   const scroll=async(y)=>page.evaluate(({y,nested})=>{
     const el=nested ? document.querySelector("main") : document.scrollingElement;
     el.scrollTo({top:y,behavior:"instant"});
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(el.scrollTop))));
   },{nested,y});
-  const image=async()=>sharp(await page.screenshot({type:"jpeg",quality:74,timeout:30000})).resize(w,h,{fit:"fill"}).jpeg({quality:78}).toBuffer();
+  // A Playwright page screenshot applies a CSS clip to a device-pixel canvas at
+  // page zoom. Direct compositor capture keeps sticky elements at their real positions.
+  const image=async()=>{
+    const shot=await devtools.send("Page.captureScreenshot",{format:"jpeg",quality:74,captureBeyondViewport:false});
+    return sharp(Buffer.from(shot.data,"base64")).resize(w,h,{fit:"fill"}).jpeg({quality:78}).toBuffer();
+  };
   await scroll(0);
   const strips=[{input:await image(),top:0,left:0}];
   let previous=0;
@@ -110,7 +115,7 @@ async function run(){
   await fs.mkdir(output,{recursive:true});
   const ctx=await chromium.launchPersistentContext("",{executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",viewport:{width:1440,height:940},colorScheme:"light",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
   try{
-    await registerTransport(ctx);const page=await ctx.newPage();
+    await registerTransport(ctx);const page=await ctx.newPage();const devtools=await ctx.newCDPSession(page);
     const zoomPage=await ctx.newPage();await zoomPage.goto("chrome://settings/appearance");await page.bringToFront();
     page.on("pageerror",e=>errors.push(e.message));page.setDefaultTimeout(60000);
     await prepare(page);
@@ -153,7 +158,7 @@ async function run(){
             await page.waitForFunction(label=>document.querySelector('[aria-label="'+label+'"]').scrollLeft>0,await table.getAttribute("aria-label"));
             await table.evaluate(el=>el.scrollLeft=0);
           }
-          const screens=await fullShot(page,id,shape);
+          const screens=await fullShot(page,devtools,id,shape);
           const evidence=await page.evaluate(()=>({area:document.querySelector("[data-snapshot-id]")?.getAttribute("data-snapshot-id")??null,
             dates:[...document.querySelectorAll("time[datetime]")].map(t=>t.dateTime)}));
           results.push({name,theme,width,zoom,id,screens,...shape,...evidence});
