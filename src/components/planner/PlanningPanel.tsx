@@ -213,7 +213,7 @@ export function PlanningPanel({
         </Button>
         {generateHeld && <p className="mt-2 text-[12px] leading-snug text-warning-ink">{generateHeld}</p>}
         {generationError && <p className="mt-2 text-[12px] text-critical" role="alert">Generation failed: {generationError}</p>}
-        <p className="mt-2 text-[11px] leading-snug text-muted">Greedy marginal-coverage heuristic, not a proven optimum. Edits afterwards are scored exactly without re-optimising.</p>
+        <p className="mt-2 text-[11px] leading-snug text-muted">Changes you make to a generated layout are scored at the positions you choose.</p>
       </div>
     </div>
   );
