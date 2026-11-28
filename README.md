@@ -1,5 +1,7 @@
 # CitySight
 
+[Open the public Bangkok pilot](https://citysight.vercel.app)
+
 CitySight is a municipal infrastructure planning platform. The first planning model covers public waste baskets in the Siam–Chula pilot area of Bangkok. See [the engineering handoff](docs/AGENT_HANDOFF.md), [wire contracts](docs/CONTRACTS.md), [integration evidence](docs/INTEGRATION_STATUS.md) and [operations](docs/OPERATIONS.md).
 
 Run Node 24 and npm 11, then `npm ci`, `npm test`, `npm run typecheck`, `npm run build` and `npm start`. The mathematical endpoints accept self-contained datasets and work without cloud credentials.

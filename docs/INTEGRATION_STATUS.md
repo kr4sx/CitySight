@@ -1,6 +1,20 @@
 # CitySight integration status
 
-**The protected release candidate serves genuine stored Bangkok observations.** The initial acquisition and the security checks below supersede the earlier empty-store results. [Protected Singapore preview](https://citysight-37bml9vih-kris33814-1333.vercel.app)
+**CitySight is public and defaults to the genuine Siam–Chula snapshot.** The unauthenticated health endpoint returned HTTP 200, confirmed Supabase connectivity and identified production application commit `d4ba7b76d908741aa60fe01d84b4896b6d3a3922`. The verified Vercel production deployment is `dpl_8vCDJtHcrFTq6oiYhFwQzmBHZAto`, serving from `iad1`. Later repository commits contain the import, database controls and release evidence. [Public application](https://citysight.vercel.app) · [Production health](https://citysight.vercel.app/api/health)
+
+## Public release acceptance, 28 November 2026
+
+| Check on the public hostname | Observed result |
+| --- | --- |
+| Default data | A fresh visitor session loaded real data on all six pages. Every dataset request in the browser selected real mode. Both source counts and timestamps matched the committed Supabase snapshot. |
+| Browser workflows | Chromium passed Overview, Analysis, Optimisation, Scenarios, Reports and Data Sources. Expansion and relocation produced feasible layouts under 150,000 THB, and the three-bin ideal layout cost 22,500 THB. Pointer dragging, exact re-evaluation, demand painting, walking routes and the classic V1 planner passed. Two locally saved scenarios survived navigation and could be compared. Both CSV downloads and the PDF print layout passed. The V2 CSV identified the real dataset. |
+| Map and screens | Desktop 1,440 px and mobile 390 px passed. Mobile optimisation generated a layout with no horizontal overflow. The map rendered the continuous image heatmap, received HTTP 200 from OpenFreeMap and rendered 1,056 vector basemap features in an independently sampled planner viewport. |
+| Public APIs | V1 and all five V2 operations, invalid-input and method checks passed. The real-data walking audit routed 913 ways in 137 connected components. Generation and exact evaluation agreed at 25.71% modelled demand coverage for 60,000 THB. Both topology endpoints matched the checked-in OSM artifact. |
+| Writes and queue | Public refresh returned 401 without authorisation and 403 for a bearer probe. The hosted snapshot security assertions passed immediately before attaching the public domain and again after public browser acceptance. Temporary Vercel acceptance credentials were revoked. Scheduled and authenticated hosted refresh remain disabled. |
+
+The public browser used an empty profile and no automation bypass. Its network requests used the cloud environment’s trusted HTTPS proxy to reach the real application and tile service. The public release uses the existing production build from the same commit exercised on the protected Singapore preview. Vercel returned HTTP 422 for explicit promotion of that preview. The operator verified the production build under protection, attached the project’s verified domain, then repeated acceptance through the public hostname.
+
+[Desktop planner](audits/public-release/desktop-real-planner.png) · [Mobile planner](audits/public-release/mobile-real-planner.png) · [Scenario comparison](audits/public-release/desktop-real-comparison.png) · [Report](audits/public-release/desktop-real-report.png) · [Source attribution](audits/public-release/desktop-real-sources.png) · [Public stored-data and walking audit](audits/public-release/stored-data-audit.jsonl)
 
 ## One-time genuine import, 28 November 2026
 
@@ -16,7 +30,7 @@ Both acquisitions began at 12:24:01.711 UTC. The operator used the existing adap
 
 The preview returned both sources as cached with the exact database counts and timestamps. The served full and compact OSM topology matched. The stored-data audit sent the preview’s own observations to its walking planner. Generate and exact evaluate agreed at 25.71% modelled coverage under the audit’s 60,000 THB budget. The displayed coverage and mapped baskets remain model estimates and an incomplete inventory, respectively.
 
-The application includes Claude’s six-page frontend at `8d7bef5f9fd98fb630de359befb9ad3874fb6c51`, Codex 1’s network acquisition at `ba207cdc738938f05037fca3b7cdd74a8f64500c` and the audited mathematical engine. Main retains the shared foundation.
+The application includes Claude’s six-page frontend at `8d7bef5f9fd98fb630de359befb9ad3874fb6c51`, Codex 1’s network acquisition at `ba207cdc738938f05037fca3b7cdd74a8f64500c` and the audited mathematical engine.
 
 ## Source and routing evidence, 28 November 2026
 
