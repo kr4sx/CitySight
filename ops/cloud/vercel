@@ -1,0 +1,3 @@
+#!/bin/sh
+# Official Vercel binary for this cloud Linux x64 image.
+exec "$(dirname "$0")/node_modules/@vercel/vc-native-linux-x64/bin/vercel" "$@"

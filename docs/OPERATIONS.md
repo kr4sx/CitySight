@@ -10,7 +10,7 @@ Only Codex 2 operates the named projects. Supabase ref uzvvtwkmqooienbgvzxl, org
 
 ## Cloud operator access
 
-Use the existing CitySight checkout and the published integration revision. The cloud install script at `ops/cloud/install.sh` installs the application lockfile and the separate operator lockfile, then type-checks, tests and builds the app. The operator tools are Supabase CLI 3.4.0 and Vercel CLI 68.0.0. They are outside the application dependency tree. Node 24, npm 11 and Docker are available in the prepared machine.
+Use the existing CitySight checkout and the published integration revision. The cloud install script at `ops/cloud/install.sh` installs the application lockfile and the separate operator lockfile, then type-checks, tests and builds the app. The operator tools are Supabase CLI 3.4.0 (`ops/cloud/node_modules/.bin/supabase`) and the official Linux x64 Vercel CLI 68.0.0 (`ops/cloud/vercel`). The Vercel launcher runs the native binary directly. They are outside the application dependency tree. Node 24, npm 11 and Docker are available in the prepared machine.
 
 Prefer the provider OAuth plugins when available in the active task. Scope Supabase to the project ref above. The official MCP endpoints are `https://mcp.supabase.com/mcp?project_ref=uzvvtwkmqooienbgvzxl` and `https://mcp.vercel.com`. Connecting an account in another client does not grant this task access. Use only provider operations actually exposed by the connection.
 
