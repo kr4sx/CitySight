@@ -1,0 +1,35 @@
+{
+  "verifiedAt": "2026-11-28T14:21:36.583Z",
+  "production": "e49de2e49c8e34eff6805de6a3a7eeecf8273f1d",
+  "hostedReadOnlyGate": "passed",
+  "checks": [
+    {
+      "active_jobs": 0,
+      "queued_requests": 0,
+      "managed_queue_anon_select": true,
+      "managed_queue_authenticated_select": true
+    }
+  ],
+  "ledger": [
+    {
+      "version": "20261128120255",
+      "name": "binsight_data"
+    },
+    {
+      "version": "20261128120302",
+      "name": "binsight_refresh_scheduler"
+    },
+    {
+      "version": "20261128120308",
+      "name": "binsight_refresh_queue_permissions"
+    },
+    {
+      "version": "20261128122319",
+      "name": "binsight_disable_network_refresh"
+    },
+    {
+      "version": "20261128133447",
+      "name": "citysight_initial_area_cache"
+    }
+  ]
+}

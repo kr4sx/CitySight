@@ -1,6 +1,10 @@
 # CitySight V2 preview
 
-The release candidate runs at [the protected Vercel preview](https://citysight-bn92ppan1-kris33814-1333.vercel.app). Sign in with project access to open it. The application commit is `f9467d5a647b244520a323fc2ec4606668a18d52`, deployment `dpl_9kHtxLVmgMWKJLeR6M2nQN9uRyWu`. Work is published on `integration-citysight-v2`. Git reserves the requested slash-separated name because the existing `integration` branch occupies its prefix.
+The current protected build is `6759a68bc5b32d43cb6e34c95e4f1d08af722cc8`, Vercel deployment `dpl_5EkPUk9cnwYRqzzmVFLGpT1sNXVX`. Open it with an account that has project access. Production promotion requires separate manual approval. [Corrected preview](https://citysight-lglrooget-kris33814-1333.vercel.app) · [Mathematical, visual and release verification](audits/v2-corrections/README.md)
+
+## Earlier preview and baseline
+
+The earlier release candidate ran at [the protected Vercel preview](https://citysight-bn92ppan1-kris33814-1333.vercel.app). Sign in with project access to open it. The application commit is `f9467d5a647b244520a323fc2ec4606668a18d52`, deployment `dpl_9kHtxLVmgMWKJLeR6M2nQN9uRyWu`. Work is published on `integration-citysight-v2`. Git reserves the requested slash-separated name because the existing `integration` branch occupies its prefix.
 
 ## What to try
 
