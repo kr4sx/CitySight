@@ -13,6 +13,9 @@ async function run() {
     const context=await browser.newContext({viewport:{width:1440,height:940},colorScheme:"light"});
     const originRequests=[];
     const engines=[];
+    const acquired=[];
+    const areaReads=[];
+    let acquisitionsConfirmed=0;
     const errors=[];
     await context.route("https://**/*", async route => {
       const req=route.request(),url=new URL(req.url()),headers={...await req.allHeaders()};
@@ -23,6 +26,14 @@ async function run() {
         const data=Buffer.from(await r.arrayBuffer());
         if(url.origin===origin && url.pathname.startsWith("/api/")){
           originRequests.push({path:url.pathname,status:r.status});
+          if(url.pathname==="/api/areas/resolve" && r.ok && acquisitionsConfirmed){
+            const resolved=JSON.parse(data);
+            if(resolved.bbox?.join(",")==="100.497,13.719,100.499,13.721")areaReads.push(resolved);
+          }
+          if(url.pathname==="/api/areas/prepare"){
+            assert.equal(acquisitionsConfirmed,1);
+            if(r.ok) acquired.push(JSON.parse(data));
+          }
           if(url.pathname==="/api/optimize/v2" && r.ok){
             const value=JSON.parse(data);
             if(value.operation==="generate")engines.push(value.evaluation);
@@ -44,6 +55,7 @@ async function run() {
     await page.locator("[data-snapshot-id]").first().waitFor();
     const trial=process.env.CITY_ASSISTANT_TRIAL || "planning";
     const tasks={
+      acquisition:["Use the exact Bangkok study rectangle [100.4970, 13.7190, 100.4990, 13.7210]. Check storage first; if this area is missing, ask me for confirmation, acquire it, select it and show its source counts."],
       location:["Find Siam Paragon, then show the study rectangle for 500 metres around it. Do not acquire data."],
       comparison:["Compare budgets of 15000 and 30000 baht in this area. Keep other assumptions the same and save both alternatives.", "Open the report for the higher budget scenario and export its versioned site CSV."],
       target:["Aim for 50% walking coverage with existing bins fixed. Allow up to five new installations. Generate the layout and explain the target status."],
@@ -53,6 +65,7 @@ async function run() {
     const prompts=tasks[trial];assert.ok(prompts);
     const turns=[];
     for(const [i,message] of prompts.entries()){
+      const download=trial==="comparison" && i===1 ? page.waitForEvent("download",{timeout:155000}).catch(()=>null) : null;
       await field.fill(message);await page.getByRole("button",{name:"Send request"}).click();
       const deadline=Date.now()+180000;
       for(;;){
@@ -61,6 +74,13 @@ async function run() {
         const prompt=page.getByRole("region",{name:"Action confirmation"});
         if(await prompt.isVisible()){
           const details=await prompt.innerText();
+          if(trial==="acquisition"){
+            assert.match(details,/acquisition/i);
+            for(const coordinate of [100.497,13.719,100.499,13.721]) assert.ok(details.includes(String(coordinate)));
+            acquisitionsConfirmed++; assert.equal(acquisitionsConfirmed,1);
+            await prompt.getByRole("button",{name:"Confirm action",exact:true}).click();
+            continue;
+          }
           assert.match(details,/Planning settings|Planner settings/i);
           assert.match(details,/expansion/i);
           assert.ok(["planning","target"].includes(trial));
@@ -74,9 +94,17 @@ async function run() {
       turns.push(compact); console.log(JSON.stringify(compact));
       await fs.mkdir(output,{recursive:true});await fs.writeFile(output+"/turns.json",JSON.stringify(turns,null,2));
       assert.equal(turn.state,"done");assert.equal(turn.fallback,false);
-      if(trial==="comparison"){
+      if(trial==="acquisition"){
+        const receipt=turn.steps.find(s=>s.name==="area_acquire"&&s.ok);
+        assert.ok(receipt,"a confirmed genuine acquisition must complete");
+        assert.equal(acquired.length,1);assert.equal(acquisitionsConfirmed,1);
+        assert.equal(acquired[0].ready,true);const snap=areaReads.at(-1);assert.ok(snap);assert.equal(snap.snapshotId,receipt.data.snapshotId);
+        assert.equal(snap.dataset.mode,"real");assert.ok(snap.dataset.ways.length);
+        await fs.writeFile(output+"/snapshot.json",JSON.stringify({snapshotId:snap.snapshotId,bbox:snap.bbox,points:snap.dataset.features.length,streets:snap.dataset.ways.length,sources:snap.dataset.sources.map(({id,recordCount,fetchedAt,attribution})=>({id,recordCount,fetchedAt,attribution})),confirmed:acquisitionsConfirmed},null,2));
+      }else if(trial==="comparison"){
         const tool=i?"scenario_report":"scenario_run_comparison";
         assert.ok(turn.steps.some(s=>s.name===tool&&s.ok),tool);
+        if(download){const file=await download;assert.ok(file);assert.ok(file.suggestedFilename().endsWith(".csv"));const csv=await fs.readFile(await file.path(),"utf8");assert.ok(csv.length>100);await fs.writeFile(output+"/export.json",JSON.stringify({bytes:Buffer.byteLength(csv),format:"CSV"}));}
       }else if(trial==="target"){
         const step=turn.steps.find(s=>s.name==="planner_generate"&&s.ok);
         assert.ok(step);assert.equal(step.data.settings.distanceMode,"network");assert.equal(step.data.settings.objective,"target");assert.equal(step.data.settings.mode,"expansion");assert.equal(step.data.settings.targetCoveragePct,50);
@@ -99,7 +127,7 @@ async function run() {
     }
     assert.deepEqual(errors,[]);
     assert.ok(originRequests.some(r=>r.path==="/api/assistant/turn"&&r.status===200));
-    assert.ok(!originRequests.some(r=>r.path==="/api/areas/prepare"));
+    const writes=originRequests.filter(r=>r.path==="/api/areas/prepare");assert.equal(writes.length,trial==="acquisition"?1:0);
     console.log("Live OpenAI to dashboard browser acceptance passed.");
   }finally{await browser.close();}
 }

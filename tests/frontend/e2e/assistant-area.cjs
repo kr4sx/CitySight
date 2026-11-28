@@ -70,7 +70,7 @@ async function areaAssistantBrowser(page, origin) {
       new URL(route.request().url()).searchParams.get("bbox") !==
       custom.join(",")
     )
-      return route.continue();
+      return route.fallback();
     return route.fulfill({
       status: 404,
       json: {
