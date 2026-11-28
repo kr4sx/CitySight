@@ -12,6 +12,7 @@ type Action = { name: string; args: Record<string, unknown> };
 export interface Trace extends Action {
   ok: boolean;
   output: string;
+  evaluationSummary?: string;
 }
 export interface Turn {
   id: string;

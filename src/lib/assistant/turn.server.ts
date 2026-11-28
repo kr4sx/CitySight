@@ -151,41 +151,91 @@ function traceResult(
     text.length <= 2700
       ? text
       : text.slice(0, 2600) + " … [bounded dashboard result]";
-  turn.trace.push({ ...action, ok: result.ok, output: summary });
+  const evaluationSummary =
+    result.ok && ["planner_generate", "planner_evaluate"].includes(action.name)
+      ? describeEvaluation(object(result.data))
+      : undefined;
+  turn.trace.push({
+    ...action,
+    ok: result.ok,
+    output: summary,
+    evaluationSummary,
+  });
+}
+/** Numeric fields come from the returned dashboard evaluation, before truncating lists for the model. */
+function describeEvaluation(result: Record<string, unknown>) {
+  const facts: string[] = [];
+  function percentage(value: unknown, label: string) {
+    if (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      value <= 100
+    )
+      facts.push(label + " " + String(value) + "%.");
+  }
+  percentage(object(result.baseline).coveragePct, "The mapped baseline covers");
+  percentage(object(result.metrics).coveragePct, "Modelled coverage is");
+  const cost = object(result.costs).totalTHB;
+  if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0)
+    facts.push("Evaluated expenditure is THB " + String(cost) + ".");
+  const counts = object(result.counts);
+  if (
+    ["install", "retain", "relocate"].every(
+      (k) => Number.isSafeInteger(counts[k]) && Number(counts[k]) >= 0,
+    )
+  )
+    facts.push(
+      "The evaluated layout includes " +
+        counts.install +
+        " new, " +
+        counts.retain +
+        " retained and " +
+        counts.relocate +
+        " relocated bins.",
+    );
+  const target = object(object(result.plan).target);
+  percentage(target.requestedPct, "The requested target is");
+  percentage(target.upperBoundPct, "The screened-site coverage upper bound is");
+  if (target.status === "met")
+    facts.push("The evaluated feasible layout reaches the target.");
+  if (target.status === "heuristic_shortfall")
+    facts.push(
+      "The search stopped below the target. Whether another feasible layout reaches it remains unresolved.",
+    );
+  if (target.status === "infeasible_on_candidates") {
+    const reasons: Record<string, string> = {
+      site_union:
+        "Even the union of eligible sites cannot cover the target demand.",
+      budget_bound:
+        "The installation lower bound exceeds what the budget permits.",
+      installation_bound:
+        "The installation lower bound exceeds the permitted installation count.",
+    };
+    if (
+      typeof target.certificate === "string" &&
+      Object.hasOwn(reasons, target.certificate)
+    )
+      facts.push(reasons[target.certificate]);
+    if (target.fallbackMinimumCertified === true)
+      facts.push(
+        "The engine certified the minimum number of installations for its attainable fallback coverage.",
+      );
+  }
+  if (result.feasible === false)
+    facts.push("The submitted layout fails at least one feasibility check.");
+  facts.push("Proposed sites require field verification.");
+  return facts.join(" ");
 }
 function groundedSummary(turn: Turn) {
-  const evaluation = turn.trace.findLast(
-    (x) => x.ok && ["planner_generate", "planner_evaluate"].includes(x.name),
-  );
   const last = turn.trace.at(-1);
   if (!last) return "No dashboard action has been executed.";
   if (!last.ok)
     return "The last dashboard operation could not be completed. Its result card shows the cause. Earlier completed changes are still available.";
-  if (evaluation === last) {
-    let result: Record<string, unknown> = {};
-    try {
-      result = object(JSON.parse(evaluation.output));
-    } catch {
-      /* The original result card retains every displayed field. */
-    }
-    const coverage = object(result.metrics).coveragePct;
-    const cost = object(result.costs).totalTHB;
-    const facts = [];
-    if (
-      typeof coverage === "number" &&
-      Number.isFinite(coverage) &&
-      coverage >= 0 &&
-      coverage <= 100
-    )
-      facts.push("Modelled coverage is " + String(coverage) + "%.");
-    if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0)
-      facts.push("Evaluated expenditure is THB " + String(cost) + ".");
-    return [
-      ...facts,
-      "The dashboard shows the exact evaluated layout and its constraints. Proposed sites require field verification.",
-    ].join(" ");
-  }
-  return "The completed dashboard actions and their returned results are shown above.";
+  return (
+    last.evaluationSummary ??
+    "The completed dashboard actions and their returned results are shown above."
+  );
 }
 type Send = (event: AssistantEvent) => void;
 function done(send: Send, message: string, mode: "model" | "fallback") {

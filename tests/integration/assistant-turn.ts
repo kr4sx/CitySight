@@ -273,7 +273,21 @@ async function main() {
     context,
     result: {
       ok: true,
-      data: { metrics: { coveragePct: 42.5173 }, costs: { totalTHB: 127.48 } },
+      data: {
+        metrics: { coveragePct: 42.5173 },
+        costs: { totalTHB: 127.48 },
+        baseline: { coveragePct: 10 },
+        counts: { install: 3, retain: 2, relocate: 0 },
+        details: "x".repeat(2800),
+        plan: {
+          target: {
+            status: "infeasible_on_candidates",
+            certificate: "budget_bound",
+            requestedPct: 80,
+            upperBoundPct: 95,
+          },
+        },
+      },
     },
   });
   assert.ok(
@@ -281,6 +295,8 @@ async function main() {
       actual.end.message.includes("42.5173%") &&
       actual.end.message.includes("THB 127.48"),
   );
+  assert.match(actual.text, /lower bound exceeds what the budget permits/);
+  assert.match(actual.text, /screened-site coverage upper bound is 95%/);
   assert.ok(!actual.text.includes("99.99"));
   assert.ok(lastPayload.includes("42.5173"));
   assert.ok(actual.events.some((e) => e.type === "text"));
