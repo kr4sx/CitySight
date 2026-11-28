@@ -14,4 +14,13 @@ psql=(docker exec -i "$name" psql -Xq -v ON_ERROR_STOP=1 -U postgres -d citysigh
 "${psql[@]}" -1 < supabase/migrations/20261128104932_binsight_data.sql
 "${psql[@]}" -1 < supabase/migrations/20261128133000_citysight_initial_area_cache.sql
 "${psql[@]}" < tests/integration/initial-area-cache.sql
-echo "Initial area-cache SQL and contention checks passed"
+# Exercise upgrading a populated database and completing a pre-migration lease.
+"${psql[@]}" <<'SQL'
+insert into binsight.prepared_areas(bbox,client_bucket,attempted_at,lease,snapshot_id,payload) values
+  (array[100.5,13.7,100.506,13.706],repeat('a',64),clock_timestamp()-interval '25 hours',null,repeat('1',64),'a'),
+  (array[100.51,13.7,100.516,13.706],repeat('b',64),clock_timestamp()-interval '2 hours',null,null,null),
+  (array[100.52,13.7,100.526,13.706],repeat('c',64),clock_timestamp(), '00000000-0000-4000-a000-000000000001',null,null);
+SQL
+"${psql[@]}" -1 < supabase/migrations/20261128152000_citysight_area_acquisition_v2.sql
+"${psql[@]}" < tests/integration/initial-area-cache.v2.sql
+echo "Area-cache SQL, versioned quotas and contention checks passed"
