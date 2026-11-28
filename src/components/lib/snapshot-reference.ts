@@ -7,11 +7,21 @@ const identities = new WeakMap<UrbanDataset, number>();
 let nextIdentity = 0;
 export function registerSnapshot(dataset: UrbanDataset, snapshotId: string) {
   // The supported transport version uses a SHA-256 content digest. Other formats remain usable explicitly.
-  if (dataset.mode === "real" && /^[a-f0-9]{64}$/.test(snapshotId)) snapshots.set(dataset, snapshotId);
+  if (dataset.mode === "real" && /^[a-f0-9]{64}$/.test(snapshotId))
+    snapshots.set(dataset, snapshotId);
 }
-export function snapshotReference(dataset: UrbanDataset, walking: boolean): DatasetReference | null {
+export function snapshotReference(
+  dataset: UrbanDataset,
+  walking: boolean,
+): DatasetReference | null {
   const snapshotId = snapshots.get(dataset);
-  return snapshotId ? { snapshotId, bbox: dataset.bbox, geometry: walking ? "walking" : "observations" } : null;
+  return snapshotId
+    ? {
+        snapshotId,
+        bbox: dataset.bbox,
+        geometry: walking ? "walking" : "observations",
+      }
+    : null;
 }
 export function datasetKey(dataset: UrbanDataset) {
   const snapshotId = snapshots.get(dataset);
