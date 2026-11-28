@@ -15,6 +15,9 @@ const checks = [];
 const dataCounts = {};
 const addCheck = name => { checks.push(name); console.log("Passed", name); };
 assert.equal(new URL(origin).protocol, "https:");
+if (process.env.CITY_CHECK_ACCESS) {
+  assert.match(new URL(origin).hostname,/^citysight-[a-z0-9-]+-kris33814-1333\.vercel\.app$/, "Automation credentials require the authorised CitySight preview hostname");
+}
 assert.ok(Array.isArray(other) && other.length === 4 && other.every(Number.isFinite));
 assert.notDeepEqual(other,pilot);
 
