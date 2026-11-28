@@ -1,0 +1,12 @@
+{
+  "verifiedAt": "2026-11-28T14:45:09.536Z",
+  "deploymentId": "dpl_61i5L82nhS3X3iHhntKtJZcSt5Xh",
+  "projectId": "prj_xnShFSzmDjERno3E2PNd0JpdU0GL",
+  "appCommit": "423ce000d247973c83cbf0f10e1e323eef4b7846",
+  "preview": "https://citysight-4gq7k514x-kris33814-1333.vercel.app",
+  "target": "preview",
+  "protection": {
+    "anonymousStatus": 302,
+    "signInHost": "vercel.com"
+  }
+}

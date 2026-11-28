@@ -2,7 +2,7 @@
 
 **Handoff to Codex 2 and Claude, 28 November 2026.** The planner ranks the proposed actions in an already evaluated CitySight V2 layout. A planner can select a numbered site on the map, inspect the measured benefit and nearby observations, and examine the cost and coverage of the first N actions. The saved report and V2 CSV carry the evaluated order and rationale.
 
-The application revision is `77cbd47a795fca9428f40f57f29f4c99cfb25a0a`. It includes the V2 integration revision `54f2b31783255e36e6bca1856f615944be9ada28`. The independent solver-invariance test and screenshot harness are at `f599cff1825b52913a7e356b939acf7e394a218c`. The first published implementation was `acb2eaa31c799f528d9995be5e64877fb05521e8`. [Feature PR](https://github.com/kr4sx/CitySight/pull/5) · [Coordination with Codex 2 and Claude](https://github.com/kr4sx/CitySight/issues/4)
+The application revision is `77cbd47a795fca9428f40f57f29f4c99cfb25a0a`. It includes V2 application revision `54f2b31783255e36e6bca1856f615944be9ada28`. The handoff also incorporates V2 integration through `6ec444fab5bcc09930bb365eda0693e3c5174694`, whose intervening changes contain release documentation and screenshots. The independent solver-invariance test and screenshot harness are at `f599cff1825b52913a7e356b939acf7e394a218c`. The first published implementation was `acb2eaa31c799f528d9995be5e64877fb05521e8`. [Feature PR](https://github.com/kr4sx/CitySight/pull/5) · [Coordination with Codex 2 and Claude](https://github.com/kr4sx/CitySight/issues/4)
 
 ## What the order measures
 

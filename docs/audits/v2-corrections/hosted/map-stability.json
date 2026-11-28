@@ -1,0 +1,116 @@
+{
+  "origin": "https://citysight-4gq7k514x-kris33814-1333.vercel.app",
+  "mode": "after",
+  "pages": {
+    "analysis": {
+      "start": [
+        100.53449999999998,
+        13.74450009018301,
+        15.322236254878236
+      ],
+      "moved": [
+        100.53338443935422,
+        13.744966878342751,
+        15.322236254878236
+      ],
+      "userPose": [
+        100.53358532163429,
+        13.744778111587209,
+        15.745860953294697
+      ],
+      "mapInstances": 1,
+      "legendHit": "CANVAS",
+      "legendPanDelta": 0.000831705247719583,
+      "controlSequenceMs": 3796,
+      "updates": {
+        "counts": {
+          "setLayoutProperty": 10,
+          "setPaintProperty": 2,
+          "updateImage": 1
+        },
+        "events": [],
+        "frames": 11,
+        "pointSourcePending": 3,
+        "absent": 0,
+        "errors": [],
+        "removed": 0,
+        "instances": 1
+      },
+      "poseAfterControls": [
+        100.53275361638657,
+        13.745126124761583,
+        15.745860953294697
+      ],
+      "styleChanges": {
+        "styleResets": 3,
+        "missingOverlayFrames": 0,
+        "errors": [],
+        "instances": 1
+      },
+      "mobileTouchPanDelta": 0.0007677279212430221
+    },
+    "overview": {
+      "start": [
+        100.53449999999998,
+        13.744500090183024,
+        14.028165848296796
+      ],
+      "moved": [
+        100.53176443403072,
+        13.745644741493237,
+        14.028165848296796
+      ],
+      "userPose": [
+        100.5321896039128,
+        13.745471807689981,
+        14.451790546713255
+      ],
+      "mapInstances": 1
+    },
+    "planner": {
+      "start": [
+        100.53449999999998,
+        13.744500090183024,
+        14.765131442463002
+      ],
+      "moved": [
+        100.53285866040505,
+        13.745186881641857,
+        14.765131442463002
+      ],
+      "userPose": [
+        100.53314779600214,
+        13.745012127141578,
+        15.18875614087946
+      ],
+      "mapInstances": 1
+    },
+    "classic": {
+      "start": [
+        100.53449999999998,
+        13.744500090183053,
+        14.720907442206318
+      ],
+      "moved": [
+        100.5328075681357,
+        13.745208260324944,
+        14.720907442206318
+      ],
+      "userPose": [
+        100.53306595260756,
+        13.74503460207751,
+        15.144532140622777
+      ],
+      "mapInstances": 1
+    },
+    "scenarios": {
+      "mapInstances": 0
+    },
+    "reports": {
+      "mapInstances": 0
+    },
+    "sources": {
+      "mapInstances": 0
+    }
+  }
+}
