@@ -5,6 +5,7 @@ import type { Map as MLMap } from "maplibre-gl";
 import { Brush, Eraser, Eye, Minus, MousePointer2, Plus, Redo2, RefreshCw, RotateCcw, Save, Settings2, Undo2, X, Crosshair, Trash2, LocateFixed, Columns3 } from "lucide-react";
 import type { UrbanDataset } from "@/lib/contracts";
 import type { PlanningSettingsV2 } from "@/lib/contracts-v2";
+import { useTheme } from "../shell/ThemeToggle";
 import { useAreaPreference } from "../state/preferences";
 import { useAppState } from "../state/AppState";
 import { stampDataset, type SavedV2, type ReportRow } from "../state/scenarios";
@@ -161,7 +162,7 @@ function BinInspector({ bin, edit, state, dispatch, onClose, map, candidates, on
       {bin && bin.issues.length > 0 && (
         <ul className="mt-2 space-y-1.5">
           {bin.issues.map((i, k) => (
-            <li key={k} className={`rounded-md border px-2 py-1.5 text-[12px] leading-snug ${i.severity === "error" ? "border-[#e6c2bd] bg-[#fbeeec] text-[#8d3027]" : "border-[#ecd3a8] bg-[#fbf3e4] text-warning-ink"}`}>
+            <li key={k} className={`rounded-md border px-2 py-1.5 text-[12px] leading-snug ${i.severity === "error" ? "border-critical-line bg-critical-soft text-critical" : "border-warning-line bg-warning-soft text-warning-ink"}`}>
               <strong className="font-semibold">{i.severity === "error" ? "Invalid" : "Warning"}:</strong> {ISSUE_COPY[i.code] ?? i.message}
             </li>
           ))}
@@ -270,7 +271,9 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
   const [map, setMap] = useState<MLMap | null>(null);
   const [tool, setTool] = useState<BrushTool>("select");
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
-  const [appearance, setAppearance] = useAreaPreference<Appearance>("planner.appearance", "light");
+  const theme = useTheme();
+  const [mapTheme, setAppearance] = useAreaPreference<Appearance | "theme">("planner.appearance", "theme");
+  const appearance = mapTheme === "theme" ? theme : mapTheme;
   const [showHeat, setShowHeat] = useAreaPreference("planner.showHeat", true);
   const [opacity, setOpacity] = useAreaPreference("planner.opacity", 0.85);
   const [showCoverage, setShowCoverage] = useAreaPreference("planner.showCoverage", true);
@@ -374,7 +377,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
         </div>
       </header>
       {saved && (
-        <div className="border-b border-line bg-[#eef5ef] px-4 py-1.5 text-[12.5px] text-success sm:px-6" role="status">
+        <div className="border-b border-line bg-success-soft px-4 py-1.5 text-[12.5px] text-success sm:px-6" role="status">
           Saved “{saved}”. <Link href="/scenarios" className="font-semibold underline">Compare scenarios</Link> or <Link href="/reports" className="font-semibold underline">open the report</Link>.
         </div>
       )}
@@ -464,7 +467,7 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
             <div className="grid gap-3 border-b border-line bg-surface px-4 py-3 sm:grid-cols-2 xl:grid-cols-4">
               <div>
                 <p className="field-label mb-1">Basemap</p>
-                <Segmented label="Basemap appearance" size="sm" value={appearance} onChange={setAppearance} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "focus", label: "Focus" }]} />
+                <Segmented label="Basemap appearance" size="sm" value={mapTheme} onChange={setAppearance} options={[{ value: "theme", label: "Theme" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "focus", label: "Focus" }]} />
               </div>
               <div>
                 <p className="field-label mb-1">Demand shown</p>
@@ -472,9 +475,9 @@ export function PlannerWorkspace({ data, network }: { data: UrbanDataset; networ
               </div>
               <Slider label="Surface opacity" min={0.2} max={1} step={0.05} value={opacity} onChange={setOpacity} format={(v) => `${Math.round(v * 100)}%`} disabled={!showHeat} />
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
-                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[#123A32]" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /> Demand</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[#123A32]" checked={showCoverage} onChange={(e) => setShowCoverage(e.target.checked)} /> Coverage</label>
-                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-[#123A32]" checked={showAdjustments} onChange={(e) => setShowAdjustments(e.target.checked)} /> Edit outlines</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /> Demand</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showCoverage} onChange={(e) => setShowCoverage(e.target.checked)} /> Coverage</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" className="h-4 w-4 accent-forest" checked={showAdjustments} onChange={(e) => setShowAdjustments(e.target.checked)} /> Edit outlines</label>
                 <Button size="sm" onClick={() => setHeatScale(currentMax)} disabled={!currentMax}><Eye size={13} /> Rescale</Button>
               </div>
             </div>

@@ -77,11 +77,12 @@ export function ReportsPage() {
   const m = s.report.metrics;
   const walking = s.distanceMode === "walking";
   const v2 = s.kind === "v2" ? s : null;
+  const target = v2?.settings.objective === "target" ? v2.settings.targetCoveragePct ?? 80 : null;
   const exploratory = s.warnings.filter((w) => w.startsWith("Not a valid recommendation"));
   const base = `${BRAND.toLowerCase()}-${s.planningMode}-${s.savedAt.slice(0, 10)}${s.dataset.fixture ? "-FIXTURE" : ""}`;
   const csvRows = s.report.rows;
   const exportLegacy = () => downloadText(`${base}-legacy.csv`, legacyCsv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, costTHB: r.costTHB, marginalDemandCovered: r.marginalDemandCovered ?? r.coveredDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.coverageRadiusM, s.dataset.sources));
-  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources));
+  const exportV2 = () => downloadText(`${base}-${s.distanceMode}.csv`, v2Csv(csvRows.map((r) => ({ rank: r.rank, id: r.id, lat: r.lat, lon: r.lon, action: r.action, costTHB: r.costTHB, coveredDemand: r.coveredDemand ?? r.marginalDemandCovered, exclusiveDemand: r.exclusiveDemand, siteStatus: r.siteStatus, reasons: r.reasons })), s.distanceMode, s.coverageRadiusM, s.dataset.fixture ? "fixture" : "real", s.dataset.sources, target === null ? undefined : { requestedPct: target, achievedPct: m.proposedCoveragePct, lowerBoundNewBins: v2?.targetSearch?.lowerBoundNewBins ?? null, status: v2?.targetSearch?.status ?? "edited_layout", installationTHB: v2?.costs.installationTHB, relocationTHB: v2?.costs.relocationTHB, totalTHB: m.totalCostTHB }));
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8 sm:py-8">
@@ -105,7 +106,7 @@ export function ReportsPage() {
       </div>
 
       <article className="cs-report card relative mt-6 p-6 sm:p-10 print:border-0 print:p-0">
-        {s.dataset.fixture && <div className="mb-5 rounded-md border border-[#2b2f5c] px-3 py-2 text-center text-[12px] font-semibold text-[#2b2f5c]">LOCAL FIXTURE API — synthetic development data</div>}
+        {s.dataset.fixture && <div className="mb-5 rounded-md border border-scenario-line px-3 py-2 text-center text-[12px] font-semibold text-scenario">LOCAL FIXTURE API — synthetic development data</div>}
         <header className="cs-report-head border-b border-line pb-5">
           <Wordmark />
           <div className="min-w-0 flex-1">
@@ -138,8 +139,10 @@ export function ReportsPage() {
             <h3 className="text-[19px]">Budget and assumptions</h3>
             <Table rows={[
               ["Planning mode", PLANNING_MODE_LABEL[s.planningMode]],
+              ["Objective", target === null ? "Maximise coverage within budget" : `Reach ${formatPct(target)} with the fewest installations`],
+              ...(target !== null ? [["Retained bins", formatInt(m.existingMappedBins - m.relocations)], ["New-installation lower bound", formatInt(v2?.targetSearch?.lowerBoundNewBins)], ["Installation expenditure", formatTHB(v2?.costs.installationTHB, true)], ["Relocation expenditure", formatTHB(v2?.costs.relocationTHB, true)]] as [string,string][] : []),
               ["Distance method", DISTANCE_LABEL[s.distanceMode]],
-              ["Budget", formatTHB(m.budgetTHB, true)],
+              ["Spending limit", m.budgetTHB === null ? "No explicit cap" : formatTHB(m.budgetTHB, true)],
               ["Total cost", formatTHB(m.totalCostTHB, true)],
               ["New installations / relocations", `${m.newInstallations} / ${m.relocations}`],
               ...(v2 ? [["Installation / relocation cost", `${formatTHB(v2.settings.installCostTHB, true)} / ${formatTHB(v2.settings.relocationCostTHB, true)}`] as [string, string]] : s.kind === "v1" ? [["Cost per bin", formatTHB(s.settings.costPerBinTHB, true)] as [string, string]] : []),

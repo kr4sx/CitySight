@@ -25,7 +25,19 @@
   --color-warning: #d59a40;
   --color-warning-ink: #8a5a14;
   --color-critical: #b74d43;
-  --color-demand: #c27a2c;
+  --color-demand: #a36219;
+  --color-critical-soft: #fbeeea;
+  --color-critical-line: #e7c3bb;
+  --color-warning-soft: #fbf3e4;
+  --color-warning-line: #e3cea7;
+  --color-success-soft: #e8f3ec;
+  --color-scenario: #654a7b;
+  --color-scenario-line: #d7c8e6;
+  --color-highlight: #edf3e8;
+  --color-hero: #fbf1e1;
+  --color-graph-rest: #dbe6c9;
+  --color-primary-ink: #fff;
+  --color-marker-ink: #fff;
 
   /* Map point hues: muted so the continuous demand surface stays the dominant signal. */
   --color-pt-complaint: #b74d43;
@@ -106,7 +118,7 @@
     color: var(--color-ink);
   }
   .float-panel {
-    background: rgb(255 255 255 / 0.96);
+    background: color-mix(in srgb, var(--color-surface) 96%, transparent);
     border: 1px solid var(--color-line);
     border-radius: 10px;
     box-shadow: var(--shadow-float);
@@ -182,7 +194,7 @@
   border: 2px solid #fff;
   font: 600 11px/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
-  color: #fff;
+  color: var(--color-marker-ink);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
   cursor: grab;
   touch-action: none;
@@ -322,7 +334,7 @@ header .cs-wordmark {
 @media (min-width: 1024px) {
   .cs-context-bar {
     min-height: 52px;
-    background: white;
+    background: var(--color-surface);
     gap: 20px;
   }
   .cs-breadcrumb {
@@ -343,7 +355,7 @@ header .cs-wordmark {
     padding: 9px 13px;
     border-radius: 7px;
     background: var(--color-forest);
-    color: white;
+    color: var(--color-primary-ink);
     font-weight: 600;
   }
   .cs-open-planner:hover {
@@ -360,9 +372,9 @@ header .cs-wordmark {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid #d8dfc9;
+  border: 1px solid var(--color-line-strong);
   border-radius: 12px;
-  background: #fbf1e1;
+  background: var(--color-hero);
 }
 .cs-hero::before {
   content: "";
@@ -392,13 +404,13 @@ header .cs-wordmark {
   font-weight: 550;
   letter-spacing: -0.045em;
   line-height: 1.14;
-  color: #12392d;
+  color: var(--color-ink);
 }
 .cs-hero-copy > p:nth-of-type(2) {
   max-width: 42ch;
   font-size: 13px;
   line-height: 1.5;
-  color: #425248;
+  color: var(--color-muted);
 }
 .cs-study {
   display: inline-flex;
@@ -407,13 +419,13 @@ header .cs-wordmark {
   margin-top: 13px;
   font-size: 11px;
   font-weight: 600;
-  color: #365446;
+  color: var(--color-forest);
 }
 .cs-kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 16px 0;
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 11px;
   overflow: hidden;
@@ -436,7 +448,7 @@ header .cs-wordmark {
   gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #40564c;
+  color: var(--color-muted);
 }
 .cs-kpis svg {
   color: var(--color-sage-accent);
@@ -464,7 +476,7 @@ header .cs-wordmark {
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  color: #795217;
+  color: var(--color-warning-ink);
   margin: -4px 0 12px;
 }
 .cs-source-note span {
@@ -544,7 +556,7 @@ header .cs-wordmark {
   width: 81%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: white;
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -581,7 +593,7 @@ header .cs-wordmark {
   margin-right: 7px;
 }
 .cs-split > div + div dt::before {
-  background: #dbe6c9;
+  background: var(--color-graph-rest);
 }
 .cs-split dd,
 .cs-bar strong {
@@ -592,7 +604,7 @@ header .cs-wordmark {
   padding: 12px 0;
   margin: 9px 19px 0;
   border-top: 1px solid var(--color-line);
-  color: #45574d;
+  color: var(--color-muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -603,7 +615,7 @@ header .cs-wordmark {
   margin: auto 15px 14px;
   justify-content: space-between;
   padding: 10px 12px;
-  background: #edf3e8;
+  background: var(--color-highlight);
   border-radius: 6px;
 }
 .cs-dash-details {
@@ -639,7 +651,7 @@ header .cs-wordmark {
 }
 .cs-bar i {
   height: 5px;
-  background: #edf0e8;
+  background: var(--color-ivory-deep);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -723,7 +735,7 @@ header .cs-wordmark {
 
 .cs-page-header {
   padding: 4px 0 19px;
-  border-bottom: 1px solid #ccd7c9;
+  border-bottom: 1px solid var(--color-line-strong);
 }
 .cs-page-header .eyebrow,
 .cs-work-header .eyebrow,
@@ -739,7 +751,7 @@ header .cs-wordmark {
 .cs-work-header,
 .cs-analysis-head,
 .cs-plan-mode {
-  background: #eef2e8;
+  background: var(--color-highlight);
 }
 .cs-work-header h1,
 .cs-analysis-head h1 {
@@ -750,17 +762,17 @@ header .cs-wordmark {
   border-bottom: 1px solid var(--color-line);
 }
 .cs-analysis label:has(input:checked):hover {
-  background: #edf4e9;
+  background: var(--color-highlight);
 }
 .cs-display-details summary {
   color: var(--color-forest);
 }
 .cs-segmented {
-  background: #edf0e9;
+  background: var(--color-ivory-deep);
 }
 .cs-segmented [aria-checked="true"] {
-  color: #123f30;
-  outline: 1px solid #cfdbce;
+  color: var(--color-forest);
+  outline: 1px solid var(--color-line-strong);
 }
 .cs-stat .eyebrow {
   font-size: 9px;
@@ -793,7 +805,7 @@ header .cs-wordmark {
   min-width: 0;
 }
 .cs-comparisons h2,
-.cs-source-list h2 {
+.cs-source-list h3 {
   font-size: 21px;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -814,7 +826,7 @@ header .cs-wordmark {
   margin: 7px 0;
 }
 .cs-comparison-bar i {
-  background: #edf0ea;
+  background: var(--color-ivory-deep);
   height: 6px;
   border-radius: 3px;
   overflow: hidden;
@@ -822,7 +834,7 @@ header .cs-wordmark {
 .cs-comparison-bar b {
   display: block;
   height: 100%;
-  background: #8eac76;
+  background: var(--color-sage-accent);
 }
 .cs-comparison-bar + .cs-comparison-bar b {
   background: var(--color-forest);
@@ -959,4 +971,92 @@ header .cs-wordmark {
   margin: 10px 0;
   border-radius: 4px;
   background: var(--color-ivory-deep);
+}
+
+.cs-theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 8px;
+}
+.cs-theme-toggle:hover { background: var(--color-highlight); }
+.cs-source-compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 12px;
+}
+.cs-source-compact article { padding: 12px; }
+.cs-source-compact header h3 { font-size: 17px; }
+.cs-source-compact dl { gap: 8px; padding: 8px 0; margin: 8px 0; }
+.cs-source-compact dl > div { width: 100%; }
+.cs-source-compact dd { font-size: 12px; margin: 2px 0 0; }
+.cs-source-compact p { font-size: 11px; margin: 4px 0; }
+input[type=checkbox], input[type=radio] { accent-color: var(--color-forest); }
+select option { background: var(--color-surface); color: var(--color-ink); }
+@media screen {
+  html[data-theme=dark] {
+    color-scheme: dark;
+    --color-ivory: #101b18;
+    --color-ivory-deep: #283a33;
+    --color-surface: #192923;
+    --color-ink: #eff4ec;
+    --color-muted: #b6c6bd;
+    --color-line: #3c5147;
+    --color-line-strong: #688072;
+    --color-forest: #9addb7;
+    --color-forest-soft: #b0e8c7;
+    --color-forest-deep: #071910;
+    --color-sage-accent: #91cb9d;
+    --color-sage: #2b4538;
+    --color-sage-deep: #51715c;
+    --color-highlight: #243b30;
+    --color-hero: #1d3027;
+    --color-graph-rest: #4d6252;
+    --color-success: #95dfb0;
+    --color-success-soft: #213d2f;
+    --color-warning: #efbb6a;
+    --color-warning-ink: #ffcf88;
+    --color-warning-soft: #382f23;
+    --color-warning-line: #766344;
+    --color-critical: #ffaca2;
+    --color-critical-soft: #432d29;
+    --color-critical-line: #8a5a53;
+    --color-scenario: #ddbbf2;
+    --color-scenario-line: #796585;
+    --color-demand: #f4bd74;
+    --color-primary-ink: #10291b;
+    --color-marker-ink: #101b18;
+    --shadow-float: 0 2px 4px rgb(0 0 0 / .25), 0 8px 24px rgb(0 0 0 / .30);
+  }
+  html[data-theme=light] { color-scheme: light; }
+  [data-theme=dark] .cs-sidebar, [data-theme=dark] header.bg-forest {
+    --color-forest: #103e33;
+    --color-forest-soft: #30634f;
+    --color-sage: #e1ede1;
+    --color-ivory: #f4f7ef;
+    --color-primary-ink: #f4f7ef;
+    color: var(--color-ivory);
+  }
+  [data-theme=dark] .cs-sidebar .text-sage\/50 { color: #bcd0c4; }
+  [data-theme=dark] .cs-hero::before { filter: brightness(.57) saturate(.75); }
+  [data-theme=dark] .cs-report-head .cs-wordmark { content: url("/brand/citysight-logo-light.svg"); }
+  [data-theme=dark] .maplibregl-ctrl-group, [data-theme=dark] .maplibregl-popup-content {
+    background: var(--color-surface); color: var(--color-ink);
+  }
+  [data-theme=dark] .maplibregl-ctrl-group button + button { border-color: var(--color-line-strong); }
+  [data-theme=dark] .maplibregl-ctrl-group button:hover { background-color: var(--color-highlight); }
+  [data-theme=dark] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+  [data-theme=dark] .maplibregl-ctrl-attrib {
+    color: var(--color-ink); background: var(--color-surface);
+  }
+  [data-theme=dark] .maplibregl-ctrl-attrib a { color: var(--color-forest); }
+  [data-theme=dark] .cs-marker[data-kind=new][data-manual=true] { background: var(--color-ivory); }
+  [data-theme=dark] .cs-marker { border-color: var(--color-ink); }
+  [data-theme=dark] .cs-marker[data-invalid=true] { border-color: var(--color-ink); }
+  [data-theme=dark] button:disabled { opacity: .76; }
 }

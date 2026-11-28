@@ -55,7 +55,7 @@ export function DataSourcesPage() {
               {(!ENGINE_GATES.placement || !ENGINE_GATES.walking) && <p className="mt-2 text-[12px] leading-snug text-muted">{!ENGINE_GATES.walking && GATE_COPY.walking} {!ENGINE_GATES.placement && evidence && GATE_COPY.placement}</p>}
             </section>
           </div>
-          <section className="mt-5 rounded-[14px] border border-[#ecd3a8] bg-[#fbf3e4] p-5 text-warning-ink">
+          <section className="mt-5 rounded-[14px] border border-warning-line bg-warning-soft p-5 text-warning-ink">
             <h2 className="text-[20px] text-warning-ink">Limitations</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px]">
               <li>OpenStreetMap public baskets (amenity=waste_basket, public access) are an incomplete inventory, not a municipal register.</li>
