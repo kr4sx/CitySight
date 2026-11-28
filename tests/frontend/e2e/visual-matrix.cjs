@@ -111,6 +111,22 @@ async function switchArea(page,option) {
   await page.locator('[data-snapshot-id="'+area.snapshotId+'"]').waitFor();
   return {area:area.dataset.areaLabel,id:area.snapshotId,points:area.dataset.features.length,streets:area.dataset.ways.length};
 }
+async function inspectAnalysis(page,devtools) {
+  await page.setViewportSize({width:1280,height:940});
+  await page.goto(origin+"/analysis",{waitUntil:"domcontentloaded"});
+  await page.locator('[data-snapshot-id="'+checks.area.id+'"]').waitFor();
+  const aside=page.locator("main aside:visible");
+  await aside.hover();
+  await page.mouse.wheel(0,4000);
+  await page.waitForFunction(()=>{const el=document.querySelector("main aside");return el.scrollTop>=el.scrollHeight-el.clientHeight-2});
+  checks.analysisSidebar=await aside.evaluate(el=>({height:el.scrollHeight,visible:el.clientHeight,bottom:el.scrollTop}));
+  await fullShot(page,devtools,"analysis-desktop-controls",await page.evaluate(layout));
+  await page.setViewportSize({width:390,height:844});
+  const controls=page.getByRole("button",{name:/Layers and display/});
+  if(await controls.getAttribute("aria-expanded")==="false")await controls.click();
+  assert.equal(await controls.getAttribute("aria-expanded"),"true");
+  await fullShot(page,devtools,"analysis-mobile-controls",await page.evaluate(layout));
+}
 async function run(){
   await fs.mkdir(output,{recursive:true});
   const ctx=await chromium.launchPersistentContext("",{executablePath:process.env.CHROMIUM_PATH||"/usr/bin/chromium",viewport:{width:1440,height:940},colorScheme:"light",args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
@@ -121,7 +137,7 @@ async function run(){
     await prepare(page);
     const health=await page.evaluate(async()=>{const r=await fetch("/api/health");return(await r.json()).deployment});
     if(expected)assert.equal(health.commit,expected);checks.deployment=health;
-    for(const [name,route] of Object.entries(pages)){
+    for(const [name,route] of (process.env.CITYSIGHT_VISUAL_INTERACTIONS_ONLY==="1"?[]:Object.entries(pages))){
       await page.goto(origin+route,{waitUntil:"domcontentloaded"});
       await page.getByText(checks.area.area,{exact:true}).first().waitFor({state:"attached"});
       if(["overview","analysis","optimise"].includes(name)){
@@ -167,6 +183,7 @@ async function run(){
       }
       await zoomPage.evaluate(()=>chrome.settingsPrivate.setDefaultZoom(1));await page.setViewportSize({width:1440,height:940});
     }
+    if(!baseline)await inspectAnalysis(page,devtools);
     await page.setViewportSize({width:390,height:844});
     for(const route of Object.values(pages)) {
       await button(page,"Open navigation").click();
@@ -178,6 +195,8 @@ async function run(){
     if(!baseline) {
       const alternate=await switchArea(page,2);
       assert.notEqual(alternate.id,checks.area.id);
+      await button(page,"Snapshot details").click();
+      await fullShot(page,devtools,"asok-source-evidence",await page.evaluate(layout));
       const initial=await switchArea(page,1);
       assert.equal(initial.id,checks.area.id);
       checks.areaSwitch={alternate,restored:initial};
