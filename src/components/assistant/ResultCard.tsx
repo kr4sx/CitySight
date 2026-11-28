@@ -9,7 +9,7 @@ export interface Activity { name:string; data:Data; ok:boolean; }
 const labels:Record<string,string>={
   area_inspect:"Workspace context",area_search:"Location matches",area_prepared:"Prepared study areas",area_radius:"Study rectangle",area_check:"Stored snapshot check",area_select_cached:"Selected study area",area_acquire:"Study area acquisition",area_sources:"Data provenance",area_navigate:"Dashboard navigation",area_theme:"Dashboard appearance",
   planner_generate:"Generated layout",planner_evaluate:"Exact layout evaluation",planner_configure:"Planning settings",planner_priorities:"Installation priorities",planner_select:"Selected site",planner_inspect:"Planner context",
-  scenario_save:"Saved scenario",scenario_list:"Saved scenarios",scenario_restore:"Restored scenario",scenario_run_comparison:"Scenario comparison",scenario_compare_saved:"Saved scenario comparison",scenario_report:"Planning report",
+  scenario_delete:"Removed saved scenario",scenario_overwrite:"Replaced saved scenario",scenario_save:"Saved scenario",scenario_list:"Saved scenarios",scenario_restore:"Restored scenario",scenario_run_comparison:"Scenario comparison",scenario_compare_saved:"Saved scenario comparison",scenario_report:"Planning report",
 };
 export function toolLabel(name:string) {
   if(labels[name])return labels[name];
@@ -40,7 +40,7 @@ export default function ResultCard({step,onNavigate}:{step:Activity;onNavigate:(
   const change=typeof m.coveragePct==="number" && typeof baseline.coveragePct==="number" ? m.coveragePct-baseline.coveragePct : null;
   const targetExplanation:Record<string,string>={
     met:"The exact evaluation meets the requested target.",
-    infeasible_on_candidates:"The certified upper bound is below the requested target under the current screening and constraints.",
+    infeasible_on_candidates:target.certificate==="site_union"?"Even the union of all screened sites and fixed bins falls short of the requested target.":target.certificate==="budget_bound"?"The lower bound on required installations exceeds what the spending limit can fund.":target.certificate==="installation_bound"?"The lower bound on required installations exceeds the installation limit.":"The engine certified that the target is infeasible under the current constraints.",
     heuristic_shortfall:"The search stopped below the target. Feasibility remains unresolved.",
     undefined:"Coverage is undefined for this demand surface.",
   };
